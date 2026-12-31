@@ -52,7 +52,7 @@
       method: 'POST',
       cache: 'no-store',
       headers: { 'X-Tide': 'personal-mine', ...headers },
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(action === 'adjust' ? 90000 : 12000),
     })
     if (!response.ok) throw Error()
     return response.json()
@@ -103,9 +103,12 @@
         clearTimeout(expiryTimer)
         job.view = {
           state: 'error',
-          label: /不一致/.test(state.label)
-            ? '当前 Box 与本机进度不一致，请等 Chrome 保存后再同步。'
-            : state.label || '规划未完成，请重新同步。',
+          label:
+            window.islandBridge && /更新本机存档|不一致/.test(state.label)
+              ? '本机未保留这份完整存档，请同步本机 Box 或重新导入。'
+              : /不一致/.test(state.label)
+                ? '当前 Box 与本机进度不一致，请等 Chrome 保存后再同步。'
+                : state.label || '规划未完成，请重新同步。',
         }
       } else {
         if (
@@ -121,7 +124,10 @@
             () => request(job, 'status'),
             document.hidden ? 3500 : page === 'mine' ? 900 : 2200,
           )
-        } else job.completed = time()
+        } else {
+          job.completed = time()
+          if (state.adjustable) job.original = state
+        }
         checkExpiry(job)
       }
     } catch {
@@ -157,6 +163,7 @@
     const now = time()
     const reusable =
       previous?.key === key &&
+      !previous?.overrides &&
       previous.day === paris() &&
       !force &&
       ['running', 'done'].includes(previous.view.state) &&
@@ -173,6 +180,69 @@
     })
     draw()
     request(job, 'start', force)
+  }
+  // The solver always starts from the original dispatches, never from a
+  // half-edited response. Reverting all choices needs no new request.
+  async function adjust(trip, start) {
+    const job = current
+    if (!enabled || checking || !job?.original || job.pending || job.view.state !== 'done') return
+    checkExpiry(job)
+    if (job.view.state !== 'done') return
+    const before = job.view.result
+    const overrides = trip ? { ...job.overrides } : {}
+    if (trip) {
+      const row = before.rows.find((x) => x.trip === trip)
+      if (
+        !row?.team?.length ||
+        row.start === start ||
+        !row.starts?.some((x) => x.start === start && validStart(x))
+      )
+        return
+      if (row.recommendedStart === start) delete overrides[trip]
+      else overrides[trip] = start
+    }
+    const changed = Object.keys(overrides).length > 0
+    job.notice = null
+    job.pending = trip || -1
+    try {
+      let state = job.original
+      if (changed || time() >= job.original.result.recheckAt) {
+        draw(trip)
+        state = await post('adjust', {
+          'X-Job': job.original.id,
+          'X-Snapshot': String(job.tick),
+          'X-Starts': JSON.stringify(overrides),
+        })
+        if (current !== job || job.view.state !== 'done' || checking) return
+        checkExpiry(job)
+        if (job.view.state !== 'done') return
+        if (state.state === 'error') {
+          job.notice = { trip, error: state.label || '调整失败，本次更改未应用。' }
+          return
+        }
+        if (
+          state.state !== 'done' ||
+          state.id !== job.original.id ||
+          state.tick !== job.tick ||
+          !state.result?.rows?.length ||
+          !Object.entries(overrides).every(([n, value]) =>
+            state.result.rows.some((x) => x.trip === +n && x.start === value),
+          )
+        ) {
+          job.notice = { trip, error: '进度与当前路线不一致，请重新同步。' }
+          return
+        }
+      }
+      job.view = state
+      job.overrides = changed ? overrides : null
+      job.notice = { trip, before }
+      checkExpiry(job)
+    } catch {
+      job.notice = { trip, error: '本次未修改，连接超时或中断，请重试。' }
+    } finally {
+      job.pending = null
+      if (current === job && job.view.state === 'done' && !checking) draw(trip)
+    }
   }
   function stop() {
     if (current?.view.state !== 'running' || !current.view.id) return
@@ -211,7 +281,10 @@
     host.id = 'personalMine'
     host.setAttribute('aria-label', '至尊晶洞派遣')
     host.onclick = async (event) => {
-      const action = event.target.closest('button')?.dataset.pm
+      const target = event.target.closest('button')
+      const action = target?.dataset.pm
+      if (action === 'adjust') return adjust(+target.closest('.pmTrip').dataset.trip, +target.dataset.start)
+      if (action === 'restore') return adjust()
       if (action === 'enable') {
         if (Site.publicPage && !(await Site.chooseRules())) return
         enabled = true
@@ -220,7 +293,7 @@
       }
       if (action === 'disable') {
         enabled = false
-        if (current?.view?.state === 'running' && current.view.id)
+        if (['running', 'done'].includes(current?.view?.state) && current.view.id)
           post('stop', { 'X-Job': current.view.id }).catch(() => {})
         reset()
         if (window.islandBridge) islandBridge.refreshMine()
@@ -286,27 +359,78 @@
       ? `<span class="pmHit">至尊 · ${row.hits.map((x) => fmt(x)).join('、')} 层</span>`
       : '<span class="pmQuiet">无至尊</span>'
   }
+  const validStart = (x) =>
+    Number.isInteger(x.start) &&
+    Number.isInteger(x.floor) &&
+    Number.isFinite(x.minutes) &&
+    Array.isArray(x.hits) &&
+    x.hits.every((n) => n >= x.start && n <= x.floor)
+  const rangeText = (a, b) => (b > a ? fmt(a) + '–' + fmt(b) : fmt(a))
+  const totalText = (r) => rangeText(r.total, r.high)
+  function wholeTime(r) {
+    const minutes = Math.ceil(Math.max(...r.rows.map((x) => x.end ?? x.at + x.minutes)))
+    return (minutes >= 60 ? Math.floor(minutes / 60) + '时' : '') + (minutes % 60) + '分'
+  }
+  function difference(before, after) {
+    return `<span>全程至尊 ${totalText(before)} → ${totalText(after)} 颗</span><span>总用时 ${wholeTime(before)} → ${wholeTime(after)}</span>`
+  }
+  function feedback(row) {
+    const { notice, pending, view } = current
+    if (pending === row.trip) return '<div class="pmChange" role="status">正在重新核算整条路线…</div>'
+    if (notice?.trip !== row.trip) return ''
+    return notice.error
+      ? `<div class="pmChange pmError" role="alert">${esc(notice.error)}</div>`
+      : `<div class="pmChange" role="status">${difference(notice.before, view.result)}</div>`
+  }
+  function startButton(row, x, fastest, recommended) {
+    const selected = x.start === row.start,
+      original = x.start === recommended.start
+    const tags = [original && '推荐', x.minutes === fastest && '最快'].filter(Boolean).join(' · ')
+    const lost = recommended.hits.length - x.hits.length
+    const status = selected ? '当前' : original ? '恢复推荐' : '选这层'
+    const { min, max } = x.materials || {}
+    const legend = min ? rangeText(min.geodes[3], max.geodes[3]) : fmt(x.legend)
+    const candy = min ? rangeText(min.candy, max.candy) : fmt(x.candy)
+    return `<button type="button" class="pmStart" data-pm="adjust" data-start="${x.start}" aria-pressed="${selected}" ${selected || current.pending ? 'disabled' : ''}>
+      <span class="pmPickTop"><strong>${fmt(x.start)} 层出发</strong>${tags ? '<em>' + tags + '</em>' : ''}</span>
+      <span class="pmReach">${x.floor < x.start ? '首层未过' : '预计通过 ' + fmt(x.floor) + ' 层'}<span>${passageDuration(x.minutes)}</span></span>
+      <b>至尊 ×${fmt(x.hits.length)}${x.hits.length ? ' · ' + x.hits.map((n) => fmt(n)).join('、') + ' 层' : ''}</b>
+      <span>${min ? '' : '基础 '}传说 ${legend} · 神奇糖果 ${candy}</span>
+      <span class="pmPickFoot"><span class="${lost > 0 ? 'pmLoss' : ''}">${lost ? (lost > 0 ? '少 ' : '多 ') + fmt(Math.abs(lost)) + ' 颗至尊' : original ? '' : '至尊相同'}</span><strong>${status}</strong></span>
+    </button>`
+  }
   function choices(row) {
     const starts = row.starts || [],
       options = row.options || []
-    if (!options.length && starts.length < 2) return ''
-    const items = options.length ? options : starts
-    return `<details class="pmOptions" data-detail="${row.trip}"><summary>${options.length ? '可能刷到的洞窟' : '对比其他起点'} · ${items.length}</summary><div>${items
+    if (row.team?.length) {
+      if (!starts.length || current.view.state !== 'done') return ''
+      const recommended = starts.find((x) => x.start === row.recommendedStart)
+      if (!current.original || !recommended || !starts.every(validStart))
+        return '<small class="pmNote">请点上方「重算」后对比起点。</small>'
+      if (starts.length < 2) return ''
+      const fastest = Math.min(...starts.map((x) => x.minutes))
+      const label =
+        row.start === recommended.start
+          ? '同队换起点 · ' + starts.length + ' 档'
+          : '已改为 ' + fmt(row.start) + ' 层 · 原推荐 ' + fmt(recommended.start) + ' 层'
+      return `<details class="pmOptions pmChooser" data-detail="${row.trip}"><summary>${label}</summary>
+        ${feedback(row)}<div class="pmStarts">${starts.map((x) => startButton(row, x, fastest, recommended)).join('')}</div></details>`
+    }
+    if (!options.length) return ''
+    return `<details class="pmOptions" data-detail="${row.trip}"><summary>可能刷到的洞窟 · ${options.length}</summary><div>${options
       .map(
-        (x) => `<div class="${!options.length && row.start === x.start ? 'pmPicked' : ''}">
+        (x) => `<div>
       ${x.theme ? esc(caveName(x.theme)) + '　' : ''}${fmt(x.start)} 层出发${x.floor ? ' → ' + fmt(x.floor) + ' 层' : ''}
       ${x.hits?.length ? '<b>至尊 ' + x.hits.map((n) => fmt(n)).join('、') + ' 层</b>' : '<small>无至尊</small>'}
-    ${window.MinePlans && options.length ? '<small>' + MinePlans.shortLoot(x.materials) + '</small>' : ''}</div>`,
+    ${window.MinePlans ? '<small>' + MinePlans.shortLoot(x.materials) + '</small>' : ''}</div>`,
       )
-      .join(
-        '',
-      )}</div>${!options.length ? '<small>只列可能的命中层，仍要实际通过该层。</small>' : ''}</details>`
+      .join('')}</div></details>`
   }
   function rowView(row, r) {
     const team = row.team || [],
       pending = row.conditional || !team.length
     const fixed = !!team.length,
-      hasRoute = row.floor > 0
+      hasRoute = row.floor > 0 || (fixed && row.floor === 0 && row.start > 0)
     const cave = row.theme ? caveName(row.theme) : '待刷新'
     const minutes = row.minutes > 0 ? (fixed ? '' : '最长 ') + passageDuration(row.minutes) : ''
     const depart =
@@ -318,9 +442,11 @@
     const routeStart =
       row.start > 0 ? fmt(row.start) + ' <small>层出发</small>' : '<small>按洞窟选起点</small>'
     const routeEnd = fixed
-      ? fmt(row.floor) + ' <small>层通过</small>'
+      ? row.floor < row.start
+        ? '<small>首层未过</small>'
+        : fmt(row.floor) + ' <small>层通过</small>'
       : '<small>最低通过</small> ' + fmt(row.floor) + ' <small>层 · 参考</small>'
-    return `<article class="pmTrip ${pending ? 'pmFuture' : ''}">
+    return `<article class="pmTrip ${pending ? 'pmFuture' : ''}" data-trip="${row.trip}">
       <div class="pmPlace"><div class="pmTitle"><span>第 ${fmt(row.trip)} 趟</span>${row.bay ? fmt(row.bay) + ' 号坑 · ' : ''}${esc(cave)}</div>
         ${hasRoute ? `<div class="pmFloor">${routeStart} → ${routeEnd}</div>` : ''}
         <small>${[depart, minutes].filter(Boolean).join(' · ')}</small>
@@ -359,7 +485,7 @@
       })
       .join('')
     const { total, high, known, parallel, remaining, covered } = r
-    const range = high > total ? fmt(total) + '–' + fmt(high) : fmt(total)
+    const range = rangeText(total, high)
     const estimate =
       r.samples > 0
         ? r.exact
@@ -380,11 +506,19 @@
       : ''
     return (
       metrics +
+      (current.notice?.error && !current.notice.trip
+        ? `<div class="pmChange pmError" role="alert">${esc(current.notice.error)}</div>`
+        : '') +
+      (current.overrides
+        ? `<div class="pmRestore"><strong>已改 ${Object.keys(current.overrides).length} 趟</strong>
+        ${difference(current.original.result, r)}
+        <button class="pmAction" data-pm="restore" ${current.pending ? 'disabled' : ''}>全部恢复推荐</button></div>`
+        : '') +
       (window.MinePlans?.fullLoot(r.materials) || '') +
       (r.message ? '<div class="pmInfo">' + esc(r.message) + '</div>' : '') +
       rows +
       (rows
-        ? `<footer>${estimate} · 借员 ${fmt(r.loans)} 只 · ${fmt(r.checked)} 场快算 ${r.verified ? ' · ' + fmt(r.verified) + ' 队复核' : ''} <span>按同步时的存档推算，实际结果以游戏为准。</span></footer>`
+        ? `<footer>${estimate} · 借员 ${fmt(r.loans)} 只 · ${fmt(r.checked)} 场快算 ${r.verified ? ' · ' + fmt(r.verified) + ' 场复核' : ''} <span>按同步时的存档推算，实际结果以游戏为准。</span></footer>`
         : '')
     )
   }
@@ -396,7 +530,7 @@
       return this.summary(info)?.state === 'done' ? current.view.result : null
     },
     forget() {
-      if (current?.view?.state === 'running' && current.view.id)
+      if (['running', 'done'].includes(current?.view?.state) && current.view.id)
         post('stop', { 'X-Job': current.view.id }).catch(() => {})
       enabled = false
       reset()
@@ -411,16 +545,22 @@
       return { state, total: r.total, high: r.high, parallel: r.parallel, remaining: r.remaining }
     },
   }
-  function draw() {
-    window.islandBridge?.updateCaves?.()
+  function draw(trip) {
     const el = $('#personalMine')
+    const anchor = () => trip && el?.querySelector('.pmChooser[data-detail="' + trip + '"]')
+    const top = anchor()?.getBoundingClientRect().top
+    window.islandBridge?.updateCaves?.()
     if (!el || page !== 'mine') return
     if (!enabled) {
       el.innerHTML =
         '<div class="pmHead pmClosed">' +
         gem +
         '<div><h2>' +
-        (window.islandBridge ? '至尊优先 · 存档推演' : '至尊晶洞优先') +
+        (window.islandBridge
+          ? islandBridge.premiumDay()
+            ? '今日至尊 · 推演已暂停'
+            : '今日至尊 · 存档推演'
+          : '至尊晶洞优先') +
         '</h2><small>预读抽选结果违反游戏规则，可能被清档。</small></div><div class="pmButtons">' +
         button(
           'enable',
@@ -440,7 +580,7 @@
     const active = view.state === 'running',
       result = view.result
     const body = `<div class="pmHead">
-      ${gem}<div><h2>至尊晶洞优先</h2><small>${result?.now ? '计算于 ' + caveClock(result.now) + ' · ' : ''}今日剩余派遣 · 本页同步时重算</small></div>
+      ${gem}<div><h2>${window.islandBridge ? '今日至尊 · 存档推演' : '至尊晶洞优先'}</h2><small>${result?.now ? '计算于 ' + caveClock(result.now) + ' · ' : ''}同步后重算</small></div>
       <div class="pmButtons">${button('disable', '关闭推演')}${window.islandBridge ? '' : button('average', '长期均值 ↓')}
         ${
           active
@@ -459,6 +599,14 @@
     el.rendered = body
     el.innerHTML = body
     for (const d of el.querySelectorAll('details')) if (opened.includes(d.dataset.detail)) d.open = true
-    if (focus) el.querySelector('[data-pm="' + focus + '"]')?.focus({ preventScroll: true })
+    if (focus === 'adjust') anchor()?.querySelector('summary')?.focus({ preventScroll: true })
+    else if (focus) el.querySelector('[data-pm="' + focus + '"]')?.focus({ preventScroll: true })
+    if (top !== undefined && anchor()) {
+      let parent = el.parentElement
+      while (parent && !/(auto|scroll)/.test(getComputedStyle(parent).overflowY))
+        parent = parent.parentElement
+      const box = parent || document.scrollingElement
+      box.scrollTop += anchor().getBoundingClientRect().top - top
+    }
   }
 })()

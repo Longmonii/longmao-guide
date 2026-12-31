@@ -280,13 +280,170 @@
   color: var(--text);
   border-radius: 7px;
 }
-.pmOptions > div .pmPicked {
-  outline: 1px solid var(--accent);
-  background: var(--tint);
-}
 .pmOptions b {
   display: block;
   color: var(--pmWarm);
+}
+.pmChooser summary {
+  padding: 6px 9px;
+  background: var(--pmMint);
+  color: var(--pmTeal);
+  border-radius: 8px;
+  font-weight: 650;
+}
+.pmChooser > .pmStarts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 9px 4px;
+}
+.pmStarts .pmStart {
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 4px;
+  padding: 10px 12px;
+  color: var(--text);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 480;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.pmStart:not(:disabled):hover {
+  background: var(--soft);
+  border-color: var(--pmTeal);
+}
+.pmStart[aria-pressed='true'] {
+  background: var(--pmMint);
+  border-color: var(--pmTeal);
+  cursor: default;
+  opacity: 1;
+}
+.pmPickTop,
+.pmPickFoot,
+.pmRestore,
+.pmChooser > .pmChange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 8px;
+}
+.pmPickTop strong {
+  font-size: 14px;
+}
+.pmReach > span {
+  white-space: nowrap;
+}
+.pmReach > span::before {
+  content: ' · ';
+}
+.pmPickTop em {
+  color: var(--pmTeal);
+  font-size: 11px;
+  font-weight: 690;
+  font-style: normal;
+}
+.pmPickFoot {
+  margin-top: auto;
+  color: var(--pmPlus);
+}
+.pmPickFoot strong {
+  padding: 4px 9px;
+  border-radius: 7px;
+  color: white;
+  background: var(--pmTeal);
+}
+.night .pmPickFoot strong {
+  color: #113b36;
+}
+[aria-pressed='true'] > .pmPickFoot strong {
+  background: transparent;
+  color: var(--pmTeal);
+  padding-right: 0;
+}
+.pmRestore,
+.pmChooser > .pmChange {
+  justify-content: flex-start;
+  gap: 4px 18px;
+  background: var(--soft);
+  color: var(--pmTeal);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 8px 12px;
+}
+.pmChooser > .pmChange {
+  border-radius: 9px;
+  margin-top: 8px;
+}
+.pmStart .pmLoss,
+.pmChooser .pmError {
+  color: var(--pmMinus);
+}
+.pmRestore .pmAction {
+  margin-left: auto;
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--pmTeal);
+}
+@container geodes (max-width: 718px) {
+  .pmChooser > .pmStarts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container geodes (min-width: 1080px) {
+  .pmChooser > .pmStarts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@container geodes (min-width:1080px) or (max-width: 450px) {
+  .pmStarts .pmStart {
+    padding: 9px 8px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+  .pmPickTop strong {
+    font-size: 13px;
+  }
+  .pmChooser .pmPickFoot {
+    font-size: 11px;
+  }
+  .pmPickFoot strong {
+    padding: 4px 6px;
+  }
+  .pmStart > span:not(.pmPickFoot, .pmPickTop),
+  .pmStart > b {
+    text-wrap: balance;
+  }
+}
+@container geodes (max-width: 319px) {
+  .pmChooser > .pmStarts {
+    gap: 6px;
+  }
+  .pmStarts .pmStart {
+    font-size: 11px;
+    padding: 8px 6px;
+  }
+  .pmPickTop strong {
+    font-size: 12px;
+  }
+  .pmPickTop,
+  .pmPickFoot {
+    gap: 3px;
+  }
+}
+@container geodes (max-width: 392px) {
+  .pmReach > span {
+    display: block;
+  }
+  .pmReach > span::before {
+    content: '用时 ';
+  }
 }
 #personalMine footer {
   justify-content: space-between;
@@ -398,7 +555,7 @@
   .pmFloor {
     font-size: 14px;
   }
-  .pmOptions summary {
+  .pmOptions:not(.pmChooser) summary {
     padding: 6px 0;
   }
 }
@@ -436,6 +593,7 @@
   font-size: 1.45em;
   line-height: 1.18;
 }
-#personalMine .pmLoot small, #personalMine .pmWho small {
+#personalMine .pmLoot small,
+#personalMine .pmWho small {
   display: block;
 }

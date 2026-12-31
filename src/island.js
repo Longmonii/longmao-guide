@@ -1981,6 +1981,10 @@
       try { await navigator.clipboard.writeText(address); copyButton.textContent='已复制' }
       catch { copyButton.textContent='请手动复制' }
     }
+    if (window.downloadBox) {
+      download.onclick = () => window.downloadBox(download)
+      return
+    }
     download.onclick = async () => {
       download.disabled = true
       download.textContent = '正在打包…'
