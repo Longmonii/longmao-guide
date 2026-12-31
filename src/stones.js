@@ -10,29 +10,69 @@
         (a, b) => Number(!!b.pending) - Number(!!a.pending) || Number(a.done) - Number(b.done) || a.id - b.id,
       )
     const methods = [...new Set(rows.map((r) => r.method))]
+    const methodIcons = {
+      章节首领: 'M7 3h10v6a5 5 0 1 1-10 0zM7 5H3v2q0 5 5 5m9-7h4v2q0 5-5 5M12 14v6m-5 1h10',
+      晶洞: 'M2 9l5-6h10l5 6-10 12zM2 9h20m-14 0 4-6 4 6-4 12z',
+      击败: 'm14 2-10 12h7l-1 8L20 9h-7z',
+      调查: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
+      游戏城: 'm12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+      里程碑: 'M5 22V3q4-2 8 0t7 0v10q-4 2-7 0t-8 0',
+      剧情: 'M4 4q4-2 8 1 4-3 8-1v15q-4-2-8 1-4-3-8-1V4m8 1v15',
+    }
+    const drawIcon = (k) =>
+      methodIcons[k]
+        ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${methodIcons[k]}"/></svg>`
+        : ''
+    const counts = {
+      all: rows.length,
+      missing: rows.filter((r) => !r.done).length,
+      normal: rows.filter((r) => !r.normal).length,
+      shiny: rows.filter((r) => !r.shiny).length,
+      done: rows.filter((r) => r.done).length,
+    }
+    const ownedTabs = [
+      ['', `全部 ${counts.all}`, ''],
+      ['missing', `未集齐 ${counts.missing}`, ''],
+      ['normal', `缺普通 ${counts.normal}`, 'rock-dot-normal'],
+      ['shiny', `✦ 缺异色 ${counts.shiny}`, 'rock-dot-shiny'],
+      ['done', `✓ 已集齐 ${counts.done}`, 'rock-dot-done'],
+    ]
+    const methodTabs = [['', '全部来源'], ...methods.map((m) => [m, m]), ['剧情', '剧情']]
+    let ownedVal = '',
+      methodVal = ''
     root.innerHTML = `<div class="stone-desk">
       <div class="rock-head">
         <b>普通 ${data.normal} / ${rows.length}</b><b>异色 ${data.shiny} / ${rows.length}</b>
         <small>${data.open ? '掉率与保底按有效次数计算，首领按对应颜色获胜计。' : '通关卡洛斯后解锁常规掉落。'}</small>
       </div>
-      <div class="rock-filter">
-        <input type="search" data-rock-find placeholder="精灵、石头或地点" aria-label="精灵、石头或地点">
-        <select data-rock-owned aria-label="收藏状态">
-          <option value="">全部状态</option><option value="missing">尚未集齐</option>
-          <option value="normal">缺普通</option><option value="shiny">缺异色</option>
-          <option value="done">已集齐</option>
-        </select>
-        <select data-rock-method aria-label="获取方式">
-          <option value="">全部来源</option>${methods.map((m) => `<option>${esc(m)}</option>`).join('')}
-          <option>剧情</option>
-        </select>
+      <div class="rock-filters" data-rock-filters>
+        <div class="rock-filter-top">
+          <input type="search" data-rock-find placeholder="精灵、石头或地点" aria-label="精灵、石头或地点">
+          <div class="rock-owned-seg" role="group" aria-label="收藏状态" data-rock-owned-bar></div>
+        </div>
+        <div class="rock-method-tags" role="group" aria-label="获取方式" data-rock-method-bar></div>
       </div>
       <div class="rock-list" data-rock-list></div>
     </div>`
     const list = root.querySelector('[data-rock-list]')
     const search = root.querySelector('[data-rock-find]')
-    const owned = root.querySelector('[data-rock-owned]')
-    const method = root.querySelector('[data-rock-method]')
+    const filterBox = root.querySelector('[data-rock-filters]')
+    const ownedBar = root.querySelector('[data-rock-owned-bar]')
+    const methodBar = root.querySelector('[data-rock-method-bar]')
+    function renderFilters() {
+      ownedBar.innerHTML = ownedTabs
+        .map(
+          ([k, label, dot]) =>
+            `<button type="button" data-rock-act="owned" data-val="${esc(k)}" aria-pressed="${ownedVal === k}">${dot ? `<i class="${dot}"></i>` : ''}<span>${esc(label)}</span></button>`,
+        )
+        .join('')
+      methodBar.innerHTML = methodTabs
+        .map(
+          ([k, label]) =>
+            `<button type="button" data-rock-act="method" data-val="${esc(k)}" aria-pressed="${methodVal === k}">${drawIcon(k)}<span>${esc(label)}</span></button>`,
+        )
+        .join('')
+    }
     const badge = (value, label) =>
       `<span class="${value ? 'has' : ''}">${label} ${value ? '×' + value : '缺'}</span>`
     const chance = (c) => {
@@ -66,16 +106,29 @@
     function update() {
       const q = normalize(search.value)
       const matches = rows.filter((r) => {
-        if (method.value === '剧情' ? !r.story : method.value && r.method !== method.value) return false
-        if ((owned.value === 'missing' && r.done) || (owned.value === 'done' && !r.done)) return false
-        if ((owned.value === 'normal' && r.normal) || (owned.value === 'shiny' && r.shiny)) return false
+        if (methodVal === '剧情' ? !r.story : methodVal && r.method !== methodVal) return false
+        if ((ownedVal === 'missing' && r.done) || (ownedVal === 'done' && !r.done)) return false
+        if ((ownedVal === 'normal' && r.normal) || (ownedVal === 'shiny' && r.shiny)) return false
         return !q || normalize([r.name, r.id, r.key, r.source, r.story].join(' ')).includes(q)
       })
       list.innerHTML = matches.map(row).join('') || '<p>没有符合条件的超级石。</p>'
     }
     search.addEventListener('input', update)
-    method.addEventListener('change', update)
-    owned.addEventListener('change', update)
+    filterBox.addEventListener('click', (e) => {
+      const btn = e.target?.closest?.('button[data-rock-act]')
+      if (!btn) return
+      const act = btn.dataset.rockAct,
+        val = btn.dataset.val || ''
+      if (act === 'owned') {
+        if (ownedVal === val) return
+        ownedVal = val
+      } else if (act === 'method') {
+        methodVal = methodVal === val ? '' : val
+      } else return
+      renderFilters()
+      update()
+    })
+    renderFilters()
     update()
   })
 })()

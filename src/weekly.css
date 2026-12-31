@@ -1,6 +1,79 @@
 .wkEntry {
   margin: 18px 0;
 }
+#journey .sheetTitle:has(.wkHeaderTabs) > div {
+  margin-right: 6px;
+}
+.wkHeaderTabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 14px;
+  margin-right: auto;
+  border-left: 1.5px solid #eadff2;
+}
+.wkHeadTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64516c;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.wkHeadTab svg {
+  stroke-width: 2.1;
+  flex: none;
+}
+.wkHeadTab:nth-child(1) svg {
+  color: #c57a18;
+}
+.wkHeadTab:nth-child(2) svg {
+  color: #bd5b77;
+}
+.wkHeadTab:nth-child(3) svg {
+  color: #556ec2;
+}
+.wkHeadTab:hover {
+  background: #f7f0fd;
+  color: #5d3694;
+}
+.wkHeadTab[aria-pressed='true'] {
+  background: #f1e6ff;
+  color: #673d9d;
+  font-weight: 700;
+  box-shadow: inset 0 -2px #decaf6;
+}
+.wkHeadTab[aria-pressed='true']:nth-child(1) svg {
+  fill: #ffe39a;
+}
+@media (max-width: 680px) {
+  #journey .sheetTitle:has(.wkHeaderTabs) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .wkHeaderTabs {
+    width: 100%;
+    padding-left: 0;
+    border-left: none;
+    gap: 4px;
+  }
+  .wkHeadTab {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 8px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+}
 .wkEntry h2 {
   display: flex;
   align-items: center;
@@ -16,9 +89,10 @@
   font-variant-numeric: tabular-nums;
 }
 .wkPage {
-  max-width: 1220px;
-  margin: auto;
   min-width: 0;
+}
+.wkPage > .towerPlan {
+  max-width: none;
 }
 .wkPage small,
 .wkPage p,
@@ -27,15 +101,24 @@
   font-size: 12px;
   line-height: 1.5;
 }
-.wkNav,
+.wkNav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
 .wkTargets,
 .wkStages,
 .wkTeam,
 .wkBench > div,
-.wkOrders > div {
+.wkOrderGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+@media (max-width: 860px) {
+  .wkNav {
+    grid-template-columns: 1fr;
+  }
 }
 .wkNavItem {
   display: flex;
@@ -52,6 +135,22 @@
 .wkNavItem + button {
   background: linear-gradient(105deg, #f3f2ff, #fff);
   border-color: #e6dff1;
+}
+.wkNavItem:nth-child(3) {
+  background: linear-gradient(105deg, #edf5ff, #fff);
+  border-color: #d6e4f6;
+}
+.wkTowerBadge {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  border-radius: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #6950a8, #4d83c9);
+  color: #fff;
+  box-shadow: 0 4px 12px #5868b426;
 }
 .wkNavItem b,
 .wkNavItem small,
@@ -270,57 +369,161 @@
   background: var(--wk-light);
 }
 .wkBanner {
-  border-radius: 12px;
-  background: #f1eafa;
-  padding: 12px 14px;
-  color: #583483;
+  border-radius: 14px;
+  background: linear-gradient(106deg, #f1e9fc, #f8f3ff);
+  border: 1px solid #e5d7f7;
+  padding: 13px 16px;
+  color: #54307e;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+.wkBannerMain {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
 }
 .wkBanner b {
   font-size: 17px;
+  line-height: 1.35;
+}
+.wkBannerSub {
+  color: #266b58;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.wkBannerSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  margin-left: auto;
+  text-align: right;
+}
+.wkContextTypes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
 }
 .wkSquad {
-  margin-top: 12px;
+  margin-top: 14px;
+}
+.wkSquadCompact {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px dashed #e6dcf0;
+}
+.wkSquadHead {
+  gap: 6px 12px;
+}
+.wkLegend {
+  font-size: 12px;
+  color: var(--wk-sub);
+  margin-left: 4px;
+}
+.wkGain {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #dff6ec;
+  color: #0f6b53;
+  font-size: 12px;
+  font-weight: 700;
+}
+.wkAmount {
+  margin-left: auto;
 }
 .wkAmount b {
   font-size: 16px;
-  color: #386f60;
+  color: #276e5b;
 }
 .wkActions button.round {
-  height: 27px;
-  width: 27px;
+  height: 28px;
+  width: 28px;
 }
 .wkTeam {
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: 8px;
-  gap: 7px;
+  margin-top: 9px;
+  gap: 9px;
 }
 .wkMember {
   position: relative;
   min-width: 0;
-  border-radius: 13px;
+  border-radius: 14px;
   text-align: center;
-  background: #f9f7fc;
-  padding: 8px;
+  background: #faf8fd;
+  border: 1px solid #ede5f5;
+  padding: 10px 8px 9px;
   line-height: 1.45;
   font-size: 13px;
   overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s, background 0.15s;
+}
+.wkMember:hover {
+  border-color: #c9b2e6;
+  background: #f6f0fd;
+}
+.wkMember.wkChanged {
+  background: linear-gradient(180deg, #effbf5 0%, #faf8fd 60%);
+  border-color: #7cc9ae;
+  box-shadow: 0 2px 8px #26826514;
+}
+.wkMember.wkLoan {
+  background: linear-gradient(180deg, #f3eeff 0%, #faf8fd 60%);
+  border-color: #cbb5ec;
 }
 .wkMember button {
   display: grid;
   max-width: 100%;
   justify-items: center;
-  margin: auto;
+  margin: 0 auto 2px;
+  gap: 2px;
+}
+.wkMember button strong {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.wkMember > i.wkPos {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  background: #efe8f8;
+  color: #6b4b90;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 750;
+  display: grid;
+  place-items: center;
+}
+.wkMember.wkChanged > i.wkPos {
+  background: #d5f3e7;
+  color: #13684f;
 }
 .wkMember [data-wk-score] {
   position: absolute;
   right: 6px;
   top: 6px;
   background: #fff;
+  border: 1px solid #eadff5;
   padding: 1px 6px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #7140a4;
   font-weight: 750;
   border-radius: 8px;
+}
+.wkRankUp {
+  color: #146c54 !important;
+  font-weight: 600;
+}
+.wkRankUp b {
+  display: inline !important;
+  color: #0d5e48;
+  font-weight: 800;
 }
 .wkShare {
   font-weight: 650;
@@ -328,66 +531,223 @@
   color: #694398;
   margin-top: 5px;
 }
-.wkMember > i {
+.wkMember > i:not(.wkPos) {
   display: block;
-  height: 4px;
+  height: 4.5px;
   background: #e6dcec;
   border-radius: 6px;
-  margin: 4px 6px;
+  margin: 4px 4px 6px;
 }
-.wkMember > i u {
+.wkMember > i:not(.wkPos) u {
   display: block;
   height: 100%;
   background: #9362cb;
   border-radius: 6px;
 }
-.wkMember .wkNote {
-  font-size: 11px;
+.wkTaste {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px 4px;
+  margin-top: auto;
+  padding-top: 2px;
 }
-.wkOrders > div > div,
+.wkTaste + .wkTaste {
+  margin-top: 3px;
+  padding-top: 0;
+}
+.wkUp,
+.wkDown,
+.wkNeutral,
+.wkLoanTag,
+.wkBoostTag,
+.wkUpgradeTag {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.35;
+  padding: 1.5px 6px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.wkUp {
+  background: #e3f7ee;
+  color: #176951;
+}
+.wkDown {
+  background: #f2edf7;
+  color: #6f5d80;
+}
+.wkNeutral {
+  color: #877796;
+  font-weight: 500;
+}
+.wkLoanTag {
+  background: #ebe0ff;
+  color: #5c3496;
+}
+.wkBoostTag {
+  background: #fff0d4;
+  color: #8c510a;
+}
+.wkUpgradeTag {
+  background: #d7f5e8;
+  color: #11684e;
+}
+.wkOrders summary small {
+  color: var(--wk-sub);
+  font-size: 12px;
+}
+.wkOrderExplain {
+  margin: 8px 0 10px !important;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #f8f4fc;
+  color: #5d4c6e !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+.wkOrderExplain i.type,
+.wkPhaseStep i.type {
+  border-radius: 8px;
+  padding: 2.5px 9px;
+  margin-right: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  min-width: 36px;
+}
+.wkOrderExplain i.type {
+  vertical-align: baseline;
+  margin-inline: 1px;
+}
+.wkOrderGrid {
+  margin-top: 8px;
+  gap: 8px;
+}
+.wkOrderRow,
 .wkBench button {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   font-size: 13px;
   background: #faf8fc;
-  padding: 7px 10px;
+  border: 1px solid #efe8f6;
+  padding: 8px 12px;
   border-radius: 12px;
 }
-.wkOrders b,
+.wkOrderSeq {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 4px 6px;
+}
+.wkPhaseStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wkPhaseStep > .wkPhaseNum {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 750;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #ebe2f6;
+  color: #67458d;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.wkOrderRow.wkOrderFull .wkPhaseStep > .wkPhaseNum {
+  background: #daf1e6;
+  color: #156950;
+}
+.wkOrderRow.wkOrderWeak .wkPhaseStep > .wkPhaseNum {
+  background: #f9e4cc;
+  color: #9e4d16;
+}
+.wkPhaseArrow {
+  color: #9b88ad;
+  font-size: 12px;
+  flex: none;
+}
+.wkOrderRow > b,
 .wkBench b {
   margin-left: auto;
+  flex: none;
   color: var(--wk-main);
+  font-size: 14px;
+}
+.wkOrderRow.wkOrderFull {
+  background: #f4fbf7;
+  border-color: #d6efe3;
+}
+.wkOrderRow.wkOrderFull > b {
+  color: #167258;
+}
+.wkOrderRow.wkOrderWeak {
+  background: #fff8ee;
+  border-color: #f3dcc0;
+}
+.wkOrderRow.wkOrderWeak > b {
+  color: #b05619;
+}
+.wkOrderRow.wkOrderMid > b {
+  color: #9c5b1e;
 }
 .wkBench button {
   text-align: left;
 }
-.wkTraining summary {
+.wkBench button:hover {
+  border-color: #cbb5e8;
+  background: #f5effc;
+}
+.wkSingleUp {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  margin-top: 8px;
+  background: #fff;
+  overflow: hidden;
+  padding-top: 0 !important;
+}
+.wkTraining .wkSingleUp summary {
+  padding: 10px 14px;
   display: grid;
-  grid-template-columns: 45px minmax(150px, 1fr) minmax(175px, 2fr) 12px;
-  gap: 8px;
+  grid-template-columns: 42px minmax(130px, 1fr) auto 12px;
+  gap: 8px 12px;
   align-items: center;
   color: inherit;
+  list-style: none;
 }
-.wkTraining summary::after {
+.wkTraining .wkSingleUp summary::-webkit-details-marker {
+  display: none;
+}
+.wkTraining .wkSingleUp[open] summary {
+  background: var(--wk-light);
+}
+.wkTraining .wkSingleUp summary::after {
   content: '⌄';
   color: var(--wk-main);
 }
-.wkTraining details[open] summary::after {
+.wkTraining .wkSingleUp[open] summary::after {
   content: '⌃';
 }
-.wkTraining summary span,
-.wkTraining summary b {
-  font-size: 13px;
-  color: #20765e;
+.wkSingleGain {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 8px;
 }
-.wkTraining summary span {
-  font-size: 12px;
-  color: #ad4826;
+.wkSingleGain b {
+  font-size: 13.5px;
+  color: #186e56;
 }
-.wkTraining details > div {
-  padding-top: 7px;
-  font-size: 13px;
+.wkSingleBody {
+  padding: 10px 14px 14px;
 }
 .wkPending {
   font-size: 14px;
@@ -479,31 +839,45 @@
   .wkTargets b {
     font-size: 11px;
   }
-  .wkOrders > div,
+  .wkOrderGrid,
   .wkBench > div {
     grid-template-columns: minmax(0, 1fr);
   }
-  .wkTraining summary {
-    grid-template-columns: 39px 1fr 14px;
-    column-gap: 5px;
+  .wkTraining .wkSingleUp summary {
+    grid-template-columns: 38px 1fr 14px;
+    column-gap: 6px;
+    padding: 9px 10px;
   }
-  .wkTraining summary > div:nth-of-type(2) {
+  .wkTraining .wkSingleUp summary > .wkSingleGain {
     grid-column: 2;
+    justify-content: flex-start;
   }
-  .wkTraining summary:after {
+  .wkTraining .wkSingleUp summary::after {
     grid-column: 3;
     grid-row: 1;
+  }
+  .wkBannerSide {
+    align-items: flex-start;
+    margin-left: 0;
+    text-align: left;
   }
   .wkBanner b {
     font-size: 15px;
   }
   .wkMember {
-    padding: 5px 3px;
+    padding: 8px 4px 7px;
+  }
+  .wkMember > i.wkPos {
+    left: 3px;
+    top: 3px;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
   }
   .wkMember [data-wk-score] {
-    font-size: 11px;
-    right: 2px;
-    top: 2px;
+    font-size: 10.5px;
+    right: 3px;
+    top: 3px;
     padding: 1px 4px;
   }
 }
@@ -519,9 +893,9 @@
   .wkPage .wkLine {
     gap: 4px;
   }
-  .wkOrders > div > div {
-    padding-inline: 6px;
-    gap: 3px;
+  .wkOrderRow {
+    padding-inline: 8px;
+    gap: 5px;
   }
 }
 
@@ -570,43 +944,22 @@
 .wkEntry > h2 {
   color: var(--ink);
 }
-@media (min-width: 1150px) {
-  #journey .page.wkPage {
-    width: 100%;
-    max-width: 1120px;
-  }
-}
 
-.wkRhythm,
-.wkEdit,
-.wkGoalTeam,
-.wkSpend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  font-size: 13px;
-}
-.wkRhythm {
-  justify-content: space-between;
-  margin: 10px 2px;
-  color: #14745d;
-}
 .wkGoals .wkLine {
   margin-bottom: 10px;
 }
 .wkGoal {
   border: 1px solid var(--line);
-  border-radius: 13px;
-  margin-top: 8px;
+  border-radius: 14px;
+  margin-top: 9px;
   background: #fff;
   overflow: hidden;
 }
 .wkPage .wkGoal summary {
-  padding: 12px 14px;
+  padding: 12px 15px;
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(138px, 1fr) minmax(0, 2.4fr) auto 11px;
+  grid-template-columns: minmax(128px, 0.9fr) minmax(0, 2.5fr) auto 11px;
   gap: 6px 12px;
   color: var(--ink);
   font-size: 14px;
@@ -635,48 +988,109 @@
 .wkGoal summary b {
   color: #116b55;
 }
-.wkGoal summary em {
+.wkGoalWho {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.wkTagOk,
+.wkTagShort,
+.wkTagMuted {
   display: inline-block;
-  margin-left: 8px;
-  color: #a34220;
-  font-size: 12px;
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
   font-style: normal;
+  white-space: nowrap;
+}
+.wkTagOk {
+  background: #ddf5ea;
+  color: #13684f;
+}
+.wkTagShort {
+  background: #fdebe4;
+  color: #a33e1c;
+}
+.wkTagMuted {
+  background: #f1ecf7;
+  color: #6d5c7f;
 }
 .wkGoalBody {
-  padding: 10px 14px;
+  padding: 12px 15px 15px;
   overflow-wrap: anywhere;
 }
+.wkEditGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.wkEdit {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: #f9f6fd;
+  border: 1px solid #ede4f6;
+  font-size: 13px;
+}
+.wkEdit > div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
 .wkEdit strong {
-  min-width: 7em;
+  font-size: 13.5px;
+  color: var(--ink);
 }
 .wkEdit span {
   color: var(--wk-sub);
+  font-size: 12px;
 }
-.wkSpend {
-  margin: 6px 0;
-  line-height: 1.65;
+.wkEdit span b {
+  color: #146a52;
 }
-.wkSpend strong {
-  color: #a34220;
+.wkBill {
+  display: grid;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: #faf8fc;
+  border: 1px solid #ece3f4;
+  font-size: 12.5px;
+  line-height: 1.55;
 }
-.wkGoalTeam {
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-  margin-top: 7px;
+.wkBill > div,
+.wkBillFree {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
-.wkGoalTeam span {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.7;
-}
-.wkPage .wkGoalTeam button.round {
+.wkBill span {
   flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 0;
+  color: var(--wk-sub);
+  font-weight: 600;
+  min-width: 4.5em;
 }
-.wkPage .wkGoals p {
-  margin-top: 9px;
+.wkBill b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.wkBill .wkLack b {
+  color: #a63d1b;
+}
+.wkBillFree b {
+  color: #156b53;
+}
+.wkGoalBody .dgFeed,
+.wkSingleBody .dgFeed {
+  margin-top: 8px;
+}
+.wkPage .wkGoals .wkGoalNote {
+  margin-top: 10px;
 }
 @media (max-width: 695px) {
   .wkPage .wkGoal summary {
@@ -685,30 +1099,16 @@
     gap: 5px 8px;
     padding: 10px;
   }
-  .wkGoal summary span {
+  .wkGoal summary .wkGoalWho {
     grid-area: 2 / 1 / 3 / 4;
     font-size: 12px;
   }
-  .wkGoalBody {
-    padding: 9px;
+  .wkGoalBody,
+  .wkSingleBody {
+    padding: 10px;
   }
-  .wkEdit {
-    display: grid;
-    grid-template-columns: 32px 1fr;
-    gap: 2px 5px;
-    margin-bottom: 7px;
-  }
-  .wkEdit img {
-    grid-row: 1/3;
-  }
-  .wkEdit span {
-    grid-column: 2;
-    font-size: 12px;
-  }
-  .wkGoalTeam {
-    font-size: 12px;
-  }
-  .wkGoalTeam b {
-    width: 100%;
+  .wkEditGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
   }
 }

@@ -19,7 +19,8 @@
       route = 0,
       chosen,
       sort = 'default',
-      shown = 4
+      shown = 4,
+      pageOpen = false
     const regionOf = (m) => m.region || meta(m.id).region
     const known = (m) => m.registered ?? m.owned
     const normalize = (s) =>
@@ -48,20 +49,19 @@
       <div class="sw-head"><h3>我想换</h3>
       <div class="sw-shade">${button('普通', 'shade', '0')}${button(ic('shine', 15) + '异色', 'shade', '1')}</div></div>
       <label class="sw-search">${ic('find', 17)}<input aria-label="查找想换的精灵" type="search" autocomplete="off" placeholder="名称、图鉴号或属性" value="${esc(memory.query)}"></label>
-      <div class="sw-filters">
-        <select name="scope" aria-label="筛选收集状态"></select>
-        <select name="region" aria-label="筛选地区"></select>
-      </div>
+      <div class="sw-scopes" role="group" aria-label="筛选收集状态"></div>
+      <div class="sw-regions" role="group" aria-label="筛选地区"></div>
       <div class="sw-grid" role="group" aria-label="换入目标"></div>
-      <div class="sw-page"></div>
+      <div class="sw-page-wrap"><div class="sw-page"></div></div>
     </section>
     <div class="sw-results" aria-live="polite"></div>
   </div></div>`
     const layout = $('.sw-layout'),
       search = $('.sw-search input'),
-      scope = $('[name=scope]'),
-      region = $('[name=region]')
+      scopesEl = $('.sw-scopes'),
+      regionsEl = $('.sw-regions')
     const grid = $('.sw-grid'),
+      pagerWrap = $('.sw-page-wrap'),
       pager = $('.sw-page'),
       result = $('.sw-results')
     const picture = (id, n) => sprite(id, n, memory.shiny)
@@ -103,44 +103,59 @@
             )
           })
           .join('') || `<div class="sw-none">没有匹配的精灵 ${button('清空筛选', 'reset')}</div>`
-      const jump = Array.from(
-        { length: pages },
-        (_, i) => `<option value="${i}" ${i === memory.page ? 'selected' : ''}>${i + 1} / ${pages}</option>`,
-      ).join('')
+      if (pages <= 1) pageOpen = false
+      const pop =
+        pageOpen && pages > 1
+          ? `<div class="sw-page-pop" role="group" aria-label="快捷跳页">
+              ${button('首页', 'pageJump', '0', memory.page === 0 ? 'disabled' : '')}
+              ${button('-10', 'pageJump', String(Math.max(0, memory.page - 10)), memory.page === 0 ? 'disabled' : '')}
+              <form class="sw-page-form"><input type="number" min="1" max="${pages}" value="${memory.page + 1}" aria-label="输入页码"><button type="submit">跳转</button></form>
+              ${button('+10', 'pageJump', String(Math.min(pages - 1, memory.page + 10)), memory.page + 1 >= pages ? 'disabled' : '')}
+              ${button('末页', 'pageJump', String(pages - 1), memory.page + 1 >= pages ? 'disabled' : '')}
+            </div>`
+          : ''
+      const oldPop = pagerWrap.querySelector('.sw-page-pop')
+      if (oldPop) oldPop.remove()
+      if (pop) pager.insertAdjacentHTML('beforebegin', pop)
       pager.innerHTML = pages
-        ? `<small>${visible.length} 种精灵</small><div>${button(ic('back', 15), 'prev', '', 'aria-label="上一页" ' + (memory.page ? '' : 'disabled'))}<select aria-label="跳到第几页">${jump}</select>${button(ic('next', 15), 'next', '', 'aria-label="下一页" ' + (memory.page + 1 >= pages ? 'disabled' : ''))}</div>`
+        ? `<small>${visible.length} 种精灵</small><div>${button(ic('back', 15), 'prev', '', 'aria-label="上一页" ' + (memory.page ? '' : 'disabled'))}${
+            pages > 1
+              ? button(
+                  `${memory.page + 1} / ${pages} 页`,
+                  'pageToggle',
+                  '',
+                  `class="sw-page-jump" aria-expanded="${pageOpen}" aria-label="跳到第几页"`,
+                )
+              : `<span class="sw-page-single">1 / 1 页</span>`
+          }${button(ic('next', 15), 'next', '', 'aria-label="下一页" ' + (memory.page + 1 >= pages ? 'disabled' : ''))}</div>`
         : ''
+    }
+    function drawFilterControls() {
+      const scopeRows = [
+        ['all', '全部'],
+        ...(haveBox
+          ? [
+              ['missing', '未收集 ' + catalog.filter((m) => !known(m)).length],
+              ['absent', '未持有 ' + catalog.filter((m) => !m.owned).length],
+            ]
+          : []),
+        ['eligible', haveBox ? '可换' : '可交换'],
+      ]
+      if (!scopeRows.some(([k]) => k === memory.scope)) memory.scope = 'all'
+      scopesEl.innerHTML = scopeRows
+        .map(([k, label]) => button(esc(label), 'scope', esc(k), pressed(memory.scope === k)))
+        .join('')
+      const regions = new Set(catalog.map(regionOf))
+      const regionRows = [['', '全部'], ...Object.entries(Book.region).filter(([r]) => regions.has(r))]
+      if (!regionRows.some(([k]) => k === memory.region)) memory.region = ''
+      regionsEl.innerHTML = regionRows
+        .map(([k, label]) => button(esc(label), 'region', esc(k), pressed(memory.region === k)))
+        .join('')
     }
     function filters() {
       for (const b of root.querySelectorAll('[data-sw="shade"]'))
         b.setAttribute('aria-pressed', String(!!+b.dataset.value === memory.shiny))
-      const opts = (rows, key, value) => {
-        key.innerHTML = rows.map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')
-        key.value = rows.some(([k]) => k === value) ? value : ''
-      }
-      opts(
-        [
-          ['all', '全部精灵'],
-          ...(haveBox
-            ? [
-                ['missing', '未收集 · ' + catalog.filter((m) => !known(m)).length],
-                ['absent', '未持有 · ' + catalog.filter((m) => !m.owned).length],
-              ]
-            : []),
-          ['eligible', '可交换'],
-        ],
-        scope,
-        memory.scope,
-      )
-      if (!scope.value) scope.value = 'all'
-      memory.scope = scope.value
-      const regions = new Set(catalog.map(regionOf))
-      opts(
-        [['', '全部地区'], ...Object.entries(Book.region).filter(([r]) => regions.has(r))],
-        region,
-        memory.region,
-      )
-      memory.region = region.value
+      drawFilterControls()
       filterList()
     }
     function select(id) {
@@ -245,16 +260,16 @@
     function rowsUI(rows) {
       return `<section class="sw-card sw-rank">
     <div class="sw-head"><h3>送出备选 <small>${rows.length} 组</small></h3>
-     <select name="order" aria-label="备选排序">
+     <div class="sw-orders" role="group" aria-label="备选排序">
       ${[
-        ['default', '推荐顺序'],
-        ['chance', '匹配率高'],
-        ['minutes', '等待更短'],
-        ['total', '总价更低'],
+        ['default', '推荐'],
+        ['chance', '匹配率'],
+        ['minutes', '等待短'],
+        ['total', '总价低'],
       ]
-        .map(([k, v]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${v}</option>`)
+        .map(([k, v]) => button(v, 'order', k, pressed(sort === k)))
         .join('')}
-     </select>
+     </div>
     </div>
     <div class="sw-columns"><small>送出</small><small>换入</small><small>匹配率</small><small>平均等待</small></div>
     ${rows
@@ -333,12 +348,13 @@
     function filter() {
       memory.query = search.value
       memory.page = 0
-      memory.scope = scope.value
-      memory.region = region.value
+      pageOpen = false
+      drawFilterControls()
       filterList()
     }
     function pick(id) {
       memory.collapsed = true
+      pageOpen = false
       select(id)
       if (!grid.getClientRects().length) layout.scrollIntoView({ block: 'start' })
     }
@@ -350,36 +366,62 @@
         search.blur()
       }
     })
-    scope.addEventListener('change', filter)
-    region.addEventListener('change', filter)
-    pager.addEventListener('change', (e) => {
-      memory.page = Number(e.target.value)
+    pagerWrap.addEventListener('submit', (e) => {
+      if (!e.target.matches('.sw-page-form')) return
+      e.preventDefault()
+      const pages = Math.max(1, Math.ceil(visible.length / count))
+      const raw = Number(e.target.querySelector('input')?.value)
+      if (Number.isFinite(raw)) {
+        memory.page = Math.max(0, Math.min(pages - 1, Math.round(raw) - 1))
+      }
+      pageOpen = false
       filterList()
     })
-    result.addEventListener('change', (e) => {
-      if (e.target.name !== 'order') return
-      sort = e.target.value
-      shown = 4
-      chosen = null
-      render()
-    })
     layout.addEventListener('click', (e) => {
+      if (pageOpen && !e.target.closest('.sw-page-wrap')) {
+        pageOpen = false
+        filterList()
+      }
       const b = e.target.closest('button[data-sw]')
       if (!b || b.disabled) return
       const k = b.dataset.sw,
-        v = +b.dataset.value
+        raw = b.dataset.value ?? '',
+        v = +raw
       if (k === 'shade') {
         if (memory.shiny === !!v) return
         memory.shiny = !!v
+        pageOpen = false
         load()
+      } else if (k === 'scope') {
+        if (memory.scope === raw) return
+        memory.scope = raw || 'all'
+        filter()
+      } else if (k === 'region') {
+        memory.region = memory.region === raw ? '' : raw
+        filter()
       } else if (k === 'reset') {
         search.value = ''
-        scope.value = 'all'
-        region.value = ''
+        memory.scope = 'all'
+        memory.region = ''
         filter()
       } else if (k === 'prev' || k === 'next') {
+        pageOpen = false
         memory.page += k === 'prev' ? -1 : 1
         filterList()
+      } else if (k === 'pageToggle') {
+        pageOpen = !pageOpen
+        filterList()
+        if (pageOpen) pagerWrap.querySelector('.sw-page-form input')?.select()
+      } else if (k === 'pageJump') {
+        memory.page = v
+        pageOpen = false
+        filterList()
+      } else if (k === 'order') {
+        if (sort === raw) return
+        sort = raw
+        shown = 4
+        chosen = null
+        render()
       } else if (k === 'target') pick(v)
       else if (k === 'pick') {
         memory.collapsed = !memory.collapsed

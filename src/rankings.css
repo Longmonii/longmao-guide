@@ -219,7 +219,7 @@
 }
 .rankScene .rkLine {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 115px 75px 237px 18px;
+  grid-template-columns: 38px minmax(0, 1fr) 115px 120px 215px 18px;
   width: 100%;
   gap: 10px;
   padding: 5px 14px;
@@ -228,15 +228,28 @@
   border-top: 1px solid #f1eaf0;
   color: var(--ink);
 }
+.rankScene .rkLine.rkLineMax {
+  background: linear-gradient(90deg, #fffcf2, #fff 55%);
+}
 .rankScene .rkLine:is(:hover, [aria-expanded='true']) {
   background: #fbf6ff;
 }
+.rankScene .rkLine.rkLineMax:is(:hover, [aria-expanded='true']) {
+  background: #fdf6e7;
+}
 .rankScene .rkLine .rkPoints {
   text-align: right;
+  white-space: nowrap;
 }
 .rankScene .rkLine strong {
   color: var(--rk-orchid);
-  font-size: 17px;
+  font-size: 16px;
+}
+.rankScene .rkLine strong em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.68;
 }
 .rankScene .rkLegend {
   border: none;
@@ -317,7 +330,7 @@
 }
 .rankScene .rkScoreCard {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   gap: 6px;
   min-width: 0;
   border: 1px solid #efe4f5;
@@ -408,7 +421,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .rankScene .rkLine {
-    grid-template-columns: 25px minmax(0, 1fr) 100px 60px 219px 16px;
+    grid-template-columns: 25px minmax(0, 1fr) 100px 108px 195px 16px;
     gap: 5px;
   }
   .rankScene .rkBreakdown {
@@ -420,7 +433,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .rankScene .rkLine {
-    grid-template-columns: 23px minmax(0, 1fr) 102px 66px 16px;
+    grid-template-columns: 23px minmax(0, 1fr) 98px 106px 16px;
     row-gap: 0;
   }
   .rankScene .rkLegend .rkFlavor {
@@ -453,7 +466,7 @@
     gap: 7px;
   }
   .rankScene .rkLine {
-    grid-template-columns: 19px minmax(0, 1fr) 59px 15px;
+    grid-template-columns: 19px minmax(0, 1fr) 100px 15px;
     padding-inline: 8px;
   }
   .rankScene .rkLegend .rkTyping {
@@ -757,6 +770,108 @@
 }
 .rankScene .rkPoints.rkBelow {
   color: #765f84;
+}
+.rankScene .rkPoints.rkMaxed {
+  justify-self: end;
+  padding: 2px 8px;
+  border-radius: 9px;
+  border: 1px solid #edc96c;
+  background: linear-gradient(135deg, #fff6db, #ffe7a3);
+  color: #965000;
+}
+.rankScene .rkPoints.rkMaxed em {
+  color: #ab6814;
+  opacity: 0.85;
+}
+.rankScene .rkPodium.rkPodiumMax b {
+  padding: 1px 6px;
+  border-radius: 7px;
+  background: #ffeab3;
+  color: #934e00;
+}
+.rankScene .rkTagMax {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid #eac362;
+  background: #fff1c4;
+  color: #945000;
+  font-size: 11px;
+  font-weight: 750;
+  font-style: normal;
+  line-height: 16px;
+  vertical-align: baseline;
+}
+.rankScene .rkOwn .rkPersonal:not(:empty) {
+  display: block;
+  padding: 8px 12px;
+}
+.rankScene .rkGapList {
+  display: grid;
+  gap: 6px;
+}
+.rankScene .rkGapRow {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.rankScene .rkGapRow + .rkGapRow {
+  padding-top: 6px;
+  border-top: 1px solid #f2eaf7;
+}
+.rankScene .rkGapTag {
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: #f2eafb;
+  color: #674193;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rankScene .rkGapDesc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--ink);
+  font-weight: 560;
+}
+.rankScene .rkGapDesc em {
+  font-style: normal;
+  font-size: 12px;
+  color: #776089;
+  font-weight: 500;
+}
+.rankScene .rkGapGain {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #e4f5ec;
+  color: #1c6e54;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.rankScene .rkMaxBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: #934f00;
+}
+.rankScene .rkMaxBanner b {
+  font-size: 13.5px;
+}
+.rankScene .rkMaxBanner small {
+  font-size: 12px;
+  color: #7a6042;
+}
+.rankScene .rkGapMuted,
+.rankScene .rkGapNote {
+  font-size: 12px;
+  color: var(--soft);
 }
 .rankScene .rkCounts:has(button[data-rank-filter='owned']):not(:has(button[data-rank-filter='all'])) {
   grid-template-columns: repeat(4, 1fr);

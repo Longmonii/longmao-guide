@@ -269,14 +269,14 @@
   }
   cavesPage = function () {
     renderCaves()
-    if (enabled && window.islandBridge && !islandBridge.premiumDay()) window.personalCaves.forget()
     if (!sourceOK()) {
       reset()
       return
     }
     if (current && (!matches(current) || current.key !== inputKey()) && !checking) reset()
+    const supremeHost = $('#ugSupremeHost')
     const old = $('#app .passages')
-    if (!old || !$('#mineStudy')) return
+    if (!supremeHost && (!old || !$('#mineStudy'))) return
     const host = document.createElement('section')
     host.id = 'personalMine'
     host.setAttribute('aria-label', '至尊晶洞派遣')
@@ -296,7 +296,7 @@
         if (['running', 'done'].includes(current?.view?.state) && current.view.id)
           post('stop', { 'X-Job': current.view.id }).catch(() => {})
         reset()
-        if (window.islandBridge) islandBridge.refreshMine()
+        if (window.islandBridge) islandBridge.refreshMine(false)
         else draw()
       }
       if (action === 'sync') syncNow('local')
@@ -304,12 +304,13 @@
       if (action === 'stop') stop()
       if (action === 'average') {
         if (window.islandBridge?.compareCaves) window.islandBridge.compareCaves()
-        else old.scrollIntoView({ block: 'start' })
+        else old?.scrollIntoView({ block: 'start' })
       }
     }
-    if (window.islandBridge && !enabled) $('#mrOptIn')?.append(host)
-    else old.before(host)
-    if (!window.islandBridge)
+    if (supremeHost) supremeHost.replaceChildren(host)
+    else if (window.islandBridge && !enabled) $('#mrOptIn')?.append(host)
+    else old?.before(host)
+    if (!window.islandBridge && old)
       old.insertAdjacentHTML(
         'afterbegin',
         '<h2 class="pmAverage">' + icon('grid', 17) + '长期平均收益模拟</h2>',
@@ -572,22 +573,10 @@
       el.innerHTML =
         '<div class="pmHead pmClosed">' +
         gem +
-        '<div><h2>' +
-        (window.islandBridge
-          ? islandBridge.premiumDay()
-            ? '今日至尊 · 推演已暂停'
-            : '今日至尊 · 存档推演'
-          : '至尊晶洞优先') +
-        '</h2><small>预读抽选结果违反游戏规则，可能被清档。</small></div><div class="pmButtons">' +
+        '<div><h2>至尊晶洞 · 存档推演</h2><small>按当前存档序号逐趟推演至尊晶洞落层与并发排班（页面未刷新前保留推演结果）。</small></div><div class="pmButtons">' +
         button(
           'enable',
-          Site.publicPage && !Site.hasRules()
-            ? '选择 0.6.401 版 app.js 推演'
-            : window.islandBridge
-              ? islandBridge.premiumDay()
-                ? '继续至尊路线'
-                : '推演并选用'
-              : '用存档推演',
+          Site.publicPage && !Site.hasRules() ? '选择 0.6.41 版 app.js 并开始推演' : '开始至尊推演',
           'pmRefresh',
         ) +
         '</div></div>'
@@ -597,7 +586,7 @@
     const active = view.state === 'running',
       result = view.result
     const body = `<div class="pmHead">
-      ${gem}<div><h2>${window.islandBridge ? '今日至尊 · 存档推演' : '至尊晶洞优先'}</h2><small>${result?.now ? '计算于 ' + caveClock(result.now) + ' · ' : ''}同步后重算</small></div>
+      ${gem}<div><h2>至尊晶洞 · 存档推演</h2><small>${result?.now ? '计算于 ' + caveClock(result.now) + ' · 页面未刷新前保留结果 · ' : ''}同步新进度后自动失效</small></div>
       <div class="pmButtons">${button('disable', '关闭推演')}${window.islandBridge ? '' : button('average', '长期均值 ↓')}
         ${
           active
@@ -605,7 +594,7 @@
               ? button('stop', '停止')
               : ''
             : (view.state === 'done' || view.state === 'stopped'
-                ? button('force', view.state === 'done' ? '重算' : '继续规划')
+                ? button('force', view.state === 'done' ? '重新计算' : '继续规划')
                 : '') + button('sync', result ? '同步进度' : '同步并规划', 'pmRefresh')
         }</div></div>
       ${active ? `<div class="pmProgress" role="status"><progress max="100" value="${view.percent}"></progress><span>${esc(view.label)} · ${fmt(view.percent)}%</span></div>` : ''}

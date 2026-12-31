@@ -1,21 +1,37 @@
 #journey .towerPlan {
-  width: min(100%, 900px);
-  margin: 6px auto 20px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 8px auto 22px;
   color: #493c60;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 13px;
   font-size: 14px;
 }
-#journey .twGoal {
+#journey .twHeroWrap {
   background:
     radial-gradient(ellipse at 90% -20%, #ffc3da4d, transparent 65%),
-    linear-gradient(107deg, #694790, #83569a);
+    linear-gradient(107deg, #5d438b, #7d5499 58%, #4e77b3);
   color: white;
-  padding: 22px 12px;
   border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px #5e44881c;
+}
+#journey .twGoal {
+  padding: 19px 14px;
   display: flex;
   align-items: stretch;
+}
+#journey .twHeroWrap > .twGoal {
+  background: none;
+  box-shadow: none;
+}
+#journey :not(.twHeroWrap) > .twGoal {
+  background:
+    radial-gradient(ellipse at 90% -20%, #ffc3da4d, transparent 65%),
+    linear-gradient(107deg, #5d438b, #7d5499 58%, #4e77b3);
+  color: white;
+  border-radius: 20px;
 }
 #journey .twGoal > div {
   flex: 1;
@@ -23,11 +39,11 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 2px 10px;
   text-align: center;
 }
 #journey .twGoal > div + div {
-  border-left: 1px solid #fff4;
+  border-left: 1px solid #fff3;
 }
 #journey .twGoal span,
 #journey .twGoal b {
@@ -36,8 +52,8 @@
   font-weight: 550;
 }
 #journey .twGoal strong {
-  font-size: clamp(20px, 2.3vw, 31px);
-  line-height: 1.4;
+  font-size: clamp(20px, 2.3vw, 29px);
+  line-height: 1.32;
   color: white;
   font-variant-numeric: tabular-nums;
   margin: auto 0;
@@ -46,32 +62,87 @@
   color: #ffe7a3;
   font-weight: 800;
 }
-#journey .twMain {
-  padding: 19px;
+#journey .twGoalTypes {
+  display: flex;
+  gap: 5px;
+  margin-top: 3px;
+}
+#journey .twType {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--t, #6c5b8e);
+  padding: 1px 8px;
+  border-radius: 999px;
+  line-height: 1.45;
+  display: inline-block;
+  box-shadow: 0 1px 3px #0002;
+}
+#journey .twUpcoming {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 8px 16px;
+  background: #0000001c;
+  font-size: 12px;
+  color: #f3e8ff;
+}
+#journey .twUpcoming span {
+  opacity: 0.78;
+}
+#journey .twUpcoming b {
+  font-weight: 600;
+  color: #fff;
+}
+#journey .twDaycareWarn {
+  font-size: 12.5px;
+  color: #8f532c;
+  background: #fff3e6;
+  border: 1px solid #f5dcc2;
+  padding: 8px 13px;
+  border-radius: 13px;
+}
+#journey .twMain,
+#journey .twCard {
+  padding: 18px 20px;
   background: white;
   border-radius: 18px;
   border: 1px solid #eadff4;
   box-shadow: 0 6px 25px #79518b08;
 }
-#journey .twHead {
+#journey .twHead,
+#journey .twLine {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
-#journey .twHead h3 {
+#journey .twHead h3,
+#journey .twLine h4 {
   color: #4d375e;
-  font-size: 17px;
+  font-size: 16px;
   margin: 0;
+}
+#journey .twHead small,
+#journey .twLine small {
+  color: #7a698c;
+  font-size: 12px;
+  display: block;
+  margin-top: 2px;
 }
 #journey .twHead > b {
   font-size: 13px;
   border-radius: 18px;
-  padding: 4px 11px;
+  padding: 5px 12px;
+  font-variant-numeric: tabular-nums;
 }
 #journey .twOk {
   background: #e0f7f0;
-  color: #24735c;
+  color: #217059;
 }
 #journey .twWait,
 #journey .twNotice {
@@ -82,39 +153,253 @@
   border-radius: 12px;
   padding: 10px 14px;
 }
+#journey .twComboReady {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: #eefaf5;
+  border: 1px solid #cfece0;
+}
+#journey .twComboReady b {
+  color: #1f6d56;
+  font-size: 14px;
+}
+#journey .twComboReady small,
+#journey .twComboNote {
+  color: #6b5b7d;
+  font-size: 12.5px;
+}
+#journey .twDivider {
+  height: 1px;
+  background: #efe7f7;
+  margin: 16px 0;
+}
 #journey .twEdits {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(259px, 100%), 1fr));
-  gap: 8px;
-  margin: 14px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 9px;
+  margin: 12px 0;
 }
 #journey .twEdit {
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: #f9f6ff;
+  gap: 11px;
+  background: #f8f4fe;
+  border: 1px solid #ece2f8;
   border-radius: 13px;
-  padding: 11px 13px;
+  padding: 10px 13px;
 }
 #journey .twEdit > div {
   display: grid;
-  gap: 5px;
+  gap: 3px;
   min-width: 0;
 }
-#journey .twEdit b {
-  font-size: 15px;
-}
-#journey .twEdit span {
-  color: #766287;
-  white-space: nowrap;
-}
-#journey .twEdit strong {
-  color: #864098;
-  white-space: nowrap;
-}
-#journey .twEdit small {
-  color: #81587d;
+#journey .twComboStepGain {
+  color: #1f765d;
+  font-weight: 650;
   font-size: 12px;
+}
+#journey .twFilters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#journey .twFilters > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #655278;
+  background: #f6f1fc;
+  border: 1px solid #e7dcf3;
+  cursor: pointer;
+}
+#journey .twFilters > button i {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.78;
+}
+#journey .twFilters > button[aria-pressed='true'] {
+  background: #6f43a2;
+  border-color: #6f43a2;
+  color: #fff;
+}
+#journey .twRouteList {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+#journey .twStep {
+  background: #faf8fe;
+  border: 1px solid #ece3f7;
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: grid;
+  gap: 7px;
+}
+#journey .twStepHead {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+#journey .twRank {
+  font-size: 12px;
+  font-weight: 750;
+  color: #6b3fa0;
+  background: #ede3fb;
+  padding: 3px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#journey .twStepWho {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+#journey .twStepTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#journey .twStepTitle b {
+  font-size: 14.5px;
+  color: #422e56;
+}
+#journey .twKind {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 1.5px 8px;
+  border-radius: 999px;
+}
+#journey .twKindLevel {
+  background: #e6f2ff;
+  color: #2664a8;
+}
+#journey .twKindRank {
+  background: #f1e7ff;
+  color: #7138a8;
+}
+#journey .twKindTaste {
+  background: #ffeaf1;
+  color: #ad3967;
+}
+#journey .twStepChange {
+  font-size: 13px;
+  color: #6f5d82;
+}
+#journey .twStepChange strong {
+  color: #7d3a98;
+}
+#journey .twStepGain {
+  text-align: right;
+  display: grid;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+#journey .twStepGain strong {
+  color: #1f765d;
+  font-size: 16.5px;
+}
+#journey .twStepCost {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px dashed #ebe2f5;
+  font-size: 12.5px;
+}
+#journey .twStepCost span {
+  font-size: 12px;
+  color: #746286;
+}
+#journey .twStepGain small,
+#journey .twStepCost small,
+#journey .twEmpty {
+  color: #7a698c;
+  font-size: 12px;
+}
+#journey .twStepCost small {
+  margin-left: auto;
+}
+#journey .twRosterFold > summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #5b3e7c;
+  font-size: 13.5px;
+}
+#journey .twSubHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+#journey .twSubHead small {
+  color: #7c6b8e;
+  font-size: 12px;
+}
+#journey .twAnchors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+#journey .twAnchor {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #faf7fe;
+  border: 1px solid #eee5f7;
+  min-width: 0;
+}
+#journey button.twAnchor {
+  cursor: pointer;
+}
+#journey button.twAnchor:hover {
+  border-color: #bfa5dc;
+  background: #f4edfc;
+}
+#journey .twAnchor > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+#journey .twAnchor b {
+  font-size: 13px;
+  color: #46335a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#journey .twAnchor small {
+  font-size: 12px;
+  color: #756387;
+}
+#journey .twAnchor em {
+  font-style: normal;
+  font-size: 11px;
+  color: #7e4b9e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #journey .twOption {
   margin-top: 12px;
@@ -134,17 +419,18 @@
 #journey .twBill {
   display: grid;
   gap: 7px;
-  padding: 0 5px;
+  padding: 2px 4px;
   line-height: 1.6;
 }
 #journey .twBill > div {
-  display: grid;
+  display: flex;
+  align-items: baseline;
   gap: 10px;
-  grid-template-columns: 3em minmax(0, 1fr);
 }
 #journey .twBill span {
   font-weight: 500;
   color: #706080;
+  white-space: nowrap;
 }
 #journey .twLack b {
   color: #af4159;
@@ -154,33 +440,21 @@
   align-items: center;
   gap: 5px;
   justify-content: center;
-  font-size: 13px;
+  font-size: 12.5px;
   color: #705e85;
   text-align: center;
   line-height: 1.6;
 }
-#journey .twMore {
-  font-size: 12px;
-  color: #776785;
-  line-height: 1.7;
-  margin: auto;
-  max-width: 620px;
-}
-#journey .twMore summary {
-  cursor: pointer;
-  text-align: center;
-}
-#journey .twMain p,
-#journey .twMore p {
+#journey .twMain p {
   margin: 10px 0 0;
   line-height: 1.65;
 }
-@media (max-width: 560px) {
+@media (max-width: 680px) {
   #journey .twGoal {
-    padding: 14px 2px;
+    padding: 14px 4px;
   }
   #journey .twGoal > div {
-    padding: 0 3px;
+    padding: 0 4px;
   }
   #journey .twGoal span,
   #journey .twGoal b {
@@ -189,18 +463,19 @@
   #journey .twGoal strong {
     font-size: clamp(16px, 5vw, 21px);
   }
-  #journey .twMain {
-    padding: 12px;
+  #journey .twMain,
+  #journey .twCard {
+    padding: 13px;
   }
   #journey .twMeta {
     font-size: 11px;
   }
   #journey .twEdit {
-    gap: 7px;
-    padding: 8px 5px;
+    gap: 8px;
+    padding: 8px 9px;
     font-size: 12px;
   }
-  #journey .twBill {
-    font-size: 13px;
+  #journey .twStepHead {
+    flex-wrap: wrap;
   }
 }

@@ -26,8 +26,7 @@
   color: inherit;
 }
 .tasteList button:focus-visible,
-.tasteList input:focus,
-.tasteList select:focus {
+.tasteList input:focus {
   outline: 2px solid #9a60cb;
   outline-offset: -2px;
 }
@@ -64,10 +63,11 @@
 }
 .tlFields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
+  align-items: center;
 }
-.tasteList .tlFields :is(input, select) {
+.tasteList .tlFields input {
   width: 100%;
   min-width: 0;
   background: white;
@@ -78,6 +78,105 @@
   color: var(--tl-ink);
   border-radius: 11px;
   font-size: 13px;
+}
+.tasteList .tlTypeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 11px;
+  background: #fbf7ff;
+  border: 1px solid #dfd0ef;
+  color: #6a3ca3;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tasteList .tlTypeBtn:hover {
+  background: #f3eafa;
+}
+.tasteList .tlTypeBtn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.tasteList .tlTypeActive {
+  display: inline-flex;
+  align-items: stretch;
+  height: 36px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--tl-type);
+  color: #fff;
+}
+.tasteList .tlTypeActive button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.tasteList .tlTypeActive button:last-child {
+  padding: 0 7px;
+  border-left: 1px solid #ffffff40;
+}
+.tasteList .tlTypeActive button:hover {
+  background: #0000001c;
+}
+.tasteList .tlTypeMenu {
+  padding: 10px;
+  border-radius: 14px;
+  background: #fffefd;
+  border: 1.5px solid #dcc7ee;
+  box-shadow: 0 8px 22px #5e38841c;
+}
+.tasteList .tlTypeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  color: #5e4279;
+}
+.tasteList .tlTypeHead button {
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #f4eef9;
+  color: #6a3ca3;
+}
+.tasteList .tlTypeHead button[aria-pressed='true'] {
+  background: #7851a8;
+  color: #fff;
+}
+.tasteList .tlTypeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.tasteList .tlTypeGrid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 4px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--tl-type) 14%, #fff);
+  color: color-mix(in srgb, var(--tl-type) 82%, #2c1e35);
+  border: 1px solid color-mix(in srgb, var(--tl-type) 30%, #fff);
+}
+.tasteList .tlTypeGrid button:hover {
+  background: color-mix(in srgb, var(--tl-type) 24%, #fff);
+}
+.tasteList .tlTypeGrid button[aria-pressed='true'] {
+  background: var(--tl-type);
+  border-color: var(--tl-type);
+  color: #fff;
 }
 .tasteList .tlFields input::placeholder {
   color: #987fa6;
@@ -304,9 +403,9 @@
     gap: 4px;
   }
   .tlFields {
-    grid-template-columns: minmax(0, 1fr) 82px;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  .tasteList .tlFields :is(input, select) {
+  .tasteList .tlFields input {
     padding-inline: 6px;
     font-size: 12px;
   }

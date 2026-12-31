@@ -103,45 +103,211 @@
   font-size: 12px;
   font-weight: 500;
 }
+.duSummary span.duBusy {
+  color: #6b419e;
+  background: #f2eaff;
+  border: 1px solid #dfd0f6;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 650;
+}
 .duKey {
   color: var(--soft);
   font-size: 12px;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
   line-height: 1.5;
+  flex-wrap: wrap;
 }
-#journey .duKey label.selector {
-  margin: 0;
-  flex: none;
-  position: relative;
-  padding: 0 0 0 12px;
+.duKeyNote {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 5px 12px;
 }
-#journey .duKey .selector:focus-within {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
+.duScopeNote {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: #efe6ff;
+  color: #5f3896;
+  font-weight: 650;
 }
-#journey .duKey .selector::after {
-  content: '';
-  position: absolute;
-  right: 13px;
-  top: calc(50% - 5px);
+.duKeyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.duKeyItem b {
+  color: #087765;
+  font-size: 11.5px;
+}
+.duDotBorder {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1.5px solid #087765;
+  background: #d8f6e8;
+}
+.duDotSave {
+  display: inline-block;
   width: 6px;
   height: 6px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-  pointer-events: none;
+  border-radius: 50%;
+  background: #674494;
 }
-#journey .duKey select {
-  appearance: none;
-  cursor: pointer;
-  outline: none;
+.duControls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  position: relative;
+  margin-left: auto;
+  max-width: 100%;
+}
+.duControlRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#journey .duGemBtn {
+  background: #fff;
+  border: 1px solid #dfd0ef;
+  color: #6a3ca3;
   font-size: 12px;
+  font-weight: 700;
   min-height: 32px;
-  padding: 3px 29px 3px 2px;
+  padding: 4px 11px;
+  border-radius: 12px;
+  gap: 5px;
+}
+#journey .duGemBtn:hover {
+  background: #faf6ff;
+  border-color: #c5ace3;
+}
+#journey .duGemBtn[aria-expanded='true'] svg:last-child,
+#journey .duGemActive button:first-child[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.duGemActive {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--t, #7851a8);
+  color: #fff;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--t, #7851a8) 38%, transparent);
+}
+#journey .duGemActive button {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 0;
+  gap: 5px;
+}
+#journey .duGemActive button:last-child {
+  padding: 4px 8px;
+  border-left: 1px solid #ffffff40;
+}
+#journey .duGemActive button:hover {
+  background: #0000001f;
+}
+.duGemSortHint {
+  font-size: 12px;
+  font-weight: 650;
+  padding: 5px 10px;
+  border-radius: 11px;
+  background: #f1eaff;
+  color: #6a3ca3;
+}
+.duSortSeg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 13px;
+  background: #f4eef9;
+  border: 1px solid #e7daf1;
+}
+#journey .duSortSeg button {
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  color: #705b7c;
+  font-variant-numeric: tabular-nums;
+}
+#journey .duSortSeg button:hover {
+  color: #4f3566;
+  background: #ffffff99;
+}
+#journey .duSortSeg button.on {
+  background: #7851a8;
+  color: #fff;
+  box-shadow: 0 2px 5px #63377c26;
+}
+.duGemMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 25;
+  width: min(470px, calc(100vw - 32px));
+  padding: 12px;
+  border-radius: 16px;
+  background: #fffefd;
+  border: 1.5px solid #dcc7ee;
+  box-shadow: 0 12px 28px #5e388424, 0 3px 0 #9f75bf1a;
+}
+.duGemHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.duGemHead b {
+  font-size: 12px;
+  color: #5e4279;
+}
+#journey .duGemHead button {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: #f4eef9;
+  color: #6a3ca3;
+}
+#journey .duGemHead button.on {
+  background: #7851a8;
+  color: #fff;
+}
+.duGemGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+#journey .duTypeChip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 5px;
+  border-radius: 10px;
+  gap: 4px;
+  background: color-mix(in srgb, var(--t) 14%, #fff);
+  color: color-mix(in srgb, var(--t) 82%, #2c1e35);
+  border: 1px solid color-mix(in srgb, var(--t) 30%, #fff);
+}
+#journey .duTypeChip:hover {
+  background: color-mix(in srgb, var(--t) 24%, #fff);
+}
+#journey .duTypeChip.on {
+  background: var(--t);
+  color: #fff;
+  border-color: var(--t);
 }
 .duIntro,
 .duEmpty {
@@ -417,6 +583,17 @@
   background: #f4edff;
   border-color: #a07cca;
 }
+.raGrid .raEntry.drawn.pending {
+  border-style: dashed;
+}
+.raGrid .raEntry.reroll {
+  background: #f0f9ff;
+  border: 1.5px dashed #4f9dd6;
+}
+.raGrid .raEntry.abandoned {
+  background: #faf8fc;
+  opacity: 0.65;
+}
 .raGrid .raEntry.highest {
   background: #fff7df;
   border-color: #f3cc81;
@@ -451,6 +628,14 @@
   background: #e6d4ff;
   color: #7549a5;
 }
+.raEntry.reroll em {
+  background: #dbeafe;
+  color: #0369a1;
+}
+.raEntry.abandoned em {
+  background: #ebe6f0;
+  color: #72657f;
+}
 .raScore {
   font-size: 18px;
   line-height: 1.35;
@@ -470,6 +655,42 @@
 .raHint {
   display: block;
   margin: 10px 0;
+}
+.raPills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#journey .pill.raNextPill {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+#journey .pill.raWarnPill {
+  background: #fef3c7;
+  color: #b45309;
+}
+.raFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0;
+}
+.raFoot .raHint {
+  margin: 0;
+}
+.raVerdict {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--soft);
+}
+.raVerdict.good {
+  color: #0c7a58;
+}
+.raVerdict.warn {
+  color: #a85c14;
 }
 .raSmall {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -520,6 +741,107 @@
 }
 .raWeekScore {
   color: var(--teal);
+}
+.raBosses {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 14px;
+}
+#journey .raBosses button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 3px 7px;
+  border-radius: 14px;
+  border: 1px solid #eae1eb;
+  background: var(--paper);
+  color: var(--ink);
+  position: relative;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: var(--ch-shadow);
+}
+#journey .raBosses button:hover {
+  border-color: #bca0d7;
+}
+#journey .raBosses button[aria-pressed='true'] {
+  border-color: #8450ad;
+  background: #f6efff;
+  color: #65388e;
+  box-shadow: inset 0 0 0 1px #8450ad;
+}
+#journey .raBosses button[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  border-radius: 50%;
+  background: #8049ad;
+  color: #fff;
+  width: 16px;
+  line-height: 16px;
+  font-size: 11px;
+}
+.raBosses img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.raAllIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: inline-grid;
+  place-items: center;
+  background: #f3ecfb;
+  color: #7749ad;
+}
+.raBosses button[aria-pressed='true'] .raAllIcon {
+  background: #e5d6fa;
+  color: #60328d;
+}
+.raBosses strong {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.raBosses small {
+  font-size: 11px;
+  color: var(--soft);
+  font-weight: 500;
+}
+@media (max-width: 1080px) {
+  .raBosses {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .raBosses {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 11px;
+  }
+  #journey .raBosses button {
+    padding: 6px 2px 5px;
+  }
+  .raBosses img,
+  .raAllIcon {
+    width: 38px;
+    height: 38px;
+  }
+  .raBosses strong {
+    font-size: 11px;
+  }
+  .raBosses small {
+    font-size: 10px;
+  }
 }
 .trTabs {
   margin-bottom: 10px;
@@ -672,14 +994,19 @@
   }
   .duKey {
     font-size: 11px;
-    gap: 5px;
+    gap: 6px;
   }
-  #journey .duKey label.selector {
-    font-size: 0;
-    gap: 0;
+  .duControls {
+    width: 100%;
+    align-items: stretch;
+    margin-left: 0;
   }
-  .duKey select {
-    max-width: 94px;
+  .duGemMenu {
+    position: static;
+    width: 100%;
+  }
+  .duGemGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .duIntro {
     font-size: 13px;

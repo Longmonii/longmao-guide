@@ -70,7 +70,6 @@ svg,
 button,
 a,
 input,
-select,
 textarea {
   font: inherit;
   color: inherit;
@@ -114,9 +113,7 @@ a:focus-visible {
 .boxBtn,
 .tool,
 .tabs button,
-.pill,
-.selector,
-select {
+.pill {
   font-size: 14px;
   white-space: nowrap;
 }
@@ -764,8 +761,7 @@ kbd {
   gap: 5px;
   flex-wrap: wrap;
 }
-.tabs button,
-.selector {
+.tabs button {
   background: #fff;
   border: 1px solid var(--line);
   padding: 8px 13px;
@@ -788,24 +784,6 @@ kbd {
 }
 .tabs button.on {
   color: white;
-}
-.selector {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--soft);
-  font-weight: 600;
-  min-width: 0;
-  font-size: 13px;
-  padding: 8px;
-}
-select {
-  flex: 1;
-  max-width: 100%;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font-weight: 700;
 }
 .tiles {
   display: grid;
@@ -2245,14 +2223,6 @@ button.guideRow:hover .mon {
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
-.bookPick .selector {
-  flex: 1;
-  font-size: 15px;
-  padding: 10px 15px;
-}
-.bookPick select {
-  font-size: 16px;
-}
 .chapterPage .secTitle {
   margin-top: 22px;
 }
@@ -2391,9 +2361,7 @@ button.guideRow:hover .mon {
   .desk .page .bayGrid {
     grid-template-columns: repeat(4, 1fr);
   }
-  .desk .page .compare,
-  .desk .page .selector,
-  .desk .page select {
+  .desk .page .compare {
     font-size: 15px;
   }
   .desk .page .outcome {
@@ -2754,10 +2722,6 @@ button.guideRow:hover .mon {
   .bookPick {
     gap: 8px;
   }
-  .bookPick .selector {
-    order: -1;
-    flex-basis: 100%;
-  }
   .bookPick button {
     padding: 8px 10px;
     flex: auto;
@@ -2890,6 +2854,205 @@ button.guideRow:hover .mon {
 #journey .factoryTypes .type[aria-pressed=true] {border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
 #journey .factoryTypes .type[aria-pressed=true]:after {content:'✓';position:absolute;right:5px;top:2px;font-size:11px}
 @media(max-width:660px){.factoryTypes{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+.candyStageWrap {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
+}
+#journey .candyAction {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--ch-shadow);
+}
+.candySelected {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  font-size: 14px;
+}
+.candySelected i.type {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.candySelected span {
+  font-size: 13px;
+  color: var(--soft);
+}
+#journey .candyTag.cached:not(.on) {
+  border-color: #bfa5df;
+  background: #faf6ff;
+}
+#journey .candyFloorGrid button.cached:not(.on) {
+  border-color: #b494dc;
+}
+.candyFloorGrid button i {
+  font-style: normal;
+  font-size: 10px;
+  margin-left: 2px;
+  color: #167a60;
+}
+.candyFloorGrid button.on i {
+  color: #d8f8eb;
+}
+.candyStageBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.candyQuickTags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.candyStageLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--soft);
+  margin-right: 2px;
+}
+#journey .candyTag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 11px;
+  background: #fff;
+  border: 1px solid #e6d8ee;
+  color: #5f4a6d;
+  gap: 4px;
+}
+#journey .candyTag:hover {
+  background: #f7f1fd;
+  border-color: #cbb2e2;
+}
+#journey .candyTag.on {
+  background: #7851a8;
+  border-color: #7851a8;
+  color: #fff;
+}
+.candyTag em {
+  font-style: normal;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #fff0c2;
+  color: #8c5206;
+}
+.candyTag.on em {
+  background: #fcd34d;
+  color: #593300;
+}
+.candyStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 12px;
+  background: #f5f0fa;
+  border: 1px solid #e3d4f0;
+}
+#journey .candyStepper > button {
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 9px;
+  color: #6a3ca3;
+}
+#journey .candyStepper > button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#journey .candyStepper > button:not(:disabled):hover {
+  background: #fff;
+}
+#journey .candyStepper .candyDrawerBtn {
+  background: #fff;
+  color: #493066;
+  box-shadow: 0 1px 3px #63377c14;
+  gap: 4px;
+}
+#journey .candyStepper .candyDrawerBtn.on svg {
+  transform: rotate(180deg);
+}
+.candyStageMenu {
+  margin-top: 9px;
+  padding: 10px;
+  border-radius: 13px;
+  background: #faf6fe;
+  border: 1px solid #e6d8f3;
+}
+.candyRangeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.candyRangeTabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: #f1e9f9;
+}
+#journey .candyRangeTabs button {
+  font-size: 12px;
+  font-weight: 680;
+  padding: 4px 9px;
+  border-radius: 8px;
+  color: #6e597c;
+}
+#journey .candyRangeTabs button.on {
+  background: #fff;
+  color: #6a3ca3;
+  box-shadow: 0 1px 4px #63377c18;
+}
+.candyRareNote {
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a5308;
+}
+.candyFloorGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 5px;
+}
+#journey .candyFloorGrid button {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 4px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #eadff0;
+  color: #5a4766;
+  font-variant-numeric: tabular-nums;
+}
+#journey .candyFloorGrid button.rare {
+  background: #fff9e8;
+  border-color: #f2d68b;
+  color: #7c4805;
+}
+#journey .candyFloorGrid button:hover {
+  background: #f4ecfc;
+  border-color: #c8aee2;
+}
+#journey .candyFloorGrid button.on {
+  background: #7851a8;
+  border-color: #7851a8;
+  color: #fff;
+}
 
 #journey .caveTypes {display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
 #journey .caveTypes i.type {display:inline-block;min-width:0;margin:0;font-size:11px;line-height:1.5;padding:1px 6px}

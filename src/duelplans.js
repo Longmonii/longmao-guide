@@ -46,7 +46,7 @@
     const members = new Map((changes || []).map((c) => [c.i, c.to?.id != null ? c.to : c]))
     const rows = bill.training.map((t) => {
       const m = members.get(t.i)
-      const id = m?.id ?? bill.recruitIds?.[t.i] ?? globalThis.Book?.S?.members?.[t.i]?.id
+      const id = m?.id ?? bill.recruitIds?.[t.i] ?? (typeof Book !== 'undefined' ? Book.S?.members?.[t.i]?.id : undefined)
       const normal = ['big', 'xl', 'm', 's']
         .flatMap((k) => {
           const n = t.parts['exp-candy-' + k]

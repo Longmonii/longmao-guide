@@ -85,6 +85,22 @@
     const colors = new Map(
       Object.values(typeof D === 'undefined' ? {} : D.meta?.types || {}).map((v) => [v.zh, v.color]),
     )
+    const typeKeys = new Map(
+      Object.values(typeof D === 'undefined' ? {} : D.meta?.types || {}).map((v) => [v.zh, v.key]),
+    )
+    const colorOf = (t) => {
+      const value = colors.get(t)
+      return /^#[a-f\d]{6}$/i.test(value) ? value : '#8468a1'
+    }
+    const glyphOf = (t) => {
+      const k = typeKeys.get(t)
+      return (
+        (k && globalThis.islandBridge?.typeGlyph?.(k, 13)) ||
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>'
+      )
+    }
+    const downSvg =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>'
     for (const m of rows) {
       if (metadata.has(m.id)) continue
       const data = Book.get(m.id) || {}
@@ -100,6 +116,8 @@
     let selected = initial?.index ?? initial
     let mode = 'todo',
       hit = false,
+      typeFilter = '',
+      typeOpen = false,
       page = 0,
       visible = [],
       disposed = false
@@ -110,8 +128,9 @@
       </div>
       <div class="tlFields">
         <input type="search" aria-label="搜索精灵" class="ls-search" placeholder="名称、图鉴号、#编号" autocomplete="off">
-        <select data-tl-type aria-label="筛选属性"><option value="">全部属性</option>${types.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
+        <div class="tlTypeTrigger" data-tl-type-wrap></div>
       </div>
+      <div class="tlTypeMenu" data-tl-menu hidden></div>
       <div class="tlFilters"><button type="button" data-tl-hit>下一块命中 <b></b></button><small>能力值 ↓</small></div>
       <div class="tlItems" role="group" aria-label="盒内精灵"></div>
       <div class="tlPages">
@@ -123,18 +142,29 @@
     </div>`
     const $ = (s) => root.querySelector(s)
     const query = $('.ls-search'),
-      type = $('[data-tl-type]'),
+      typeWrap = $('[data-tl-type-wrap]'),
+      typeMenu = $('[data-tl-menu]'),
       items = $('.tlItems')
+    function renderTypeControl() {
+      typeWrap.innerHTML = typeFilter
+        ? `<span class="tlTypeActive" style="--tl-type:${colorOf(typeFilter)}"><button type="button" data-tl-type-open aria-expanded="${typeOpen}" aria-label="筛选属性：${esc(typeFilter)}">${glyphOf(typeFilter)}<span>${esc(typeFilter)}</span></button><button type="button" data-tl-type-pick="" aria-label="清除属性筛选" title="清除属性筛选">✕</button></span>`
+        : `<button type="button" class="tlTypeBtn" data-tl-type-open aria-expanded="${typeOpen}" aria-label="筛选属性"><span>属性</span>${downSvg}</button>`
+      typeMenu.hidden = !typeOpen
+      typeMenu.innerHTML = typeOpen
+        ? `<div class="tlTypeHead"><b>筛选属性</b><button type="button" data-tl-type-pick="" aria-pressed="${!typeFilter}">全部</button></div><div class="tlTypeGrid">${types
+            .map(
+              (t) =>
+                `<button type="button" data-tl-type-pick="${esc(t)}" style="--tl-type:${colorOf(t)}" aria-pressed="${typeFilter === t}">${glyphOf(t)}<span>${esc(t)}</span></button>`,
+            )
+            .join('')}</div>`
+        : ''
+    }
     function renderMember(m) {
       const { text, types } = metadata.get(m.id)
       const complete = marks.done(m.index)
       const label = m.done ? '已按推荐完成' : complete ? '取消完成标记' : '标记完成'
       const badges = types
-        .map((t) => {
-          const value = colors.get(t)
-          const color = /^#[a-f\d]{6}$/i.test(value) ? value : '#8468a1'
-          return `<i style="--tl-type:${color}">${esc(t)}</i>`
-        })
+        .map((t) => `<i style="--tl-type:${colorOf(t)}">${esc(t)}</i>`)
         .join('')
       const title = (m.shiny ? '异色' : '') + text + ' #' + (m.index + 1)
       return `<div class="tlMember">
@@ -156,7 +186,7 @@
           .slice(page * size, (page + 1) * size)
           .map(renderMember)
           .join('') ||
-        `<div class="tlEmpty">${!hit && !query.value && !type.value && mode === 'todo' ? '没有待完成的精灵' : '没有匹配的精灵'}
+        `<div class="tlEmpty">${!hit && !query.value && !typeFilter && mode === 'todo' ? '没有待完成的精灵' : '没有匹配的精灵'}
         <button type="button" data-tl-clear>查看全部</button></div>`
       items.scrollTop = y
       $('[data-tl-prev]').disabled = page === 0
@@ -173,7 +203,7 @@
       const filtered = rows.filter((m) => {
         if (shiny && !m.shiny) return false
         const meta = metadata.get(m.id)
-        if (type.value && !meta.types.includes(type.value)) return false
+        if (typeFilter && !meta.types.includes(typeFilter)) return false
         if (!q) return true
         if (/^#\d+$/.test(q)) return Number(q.slice(1)) === m.index + 1
         if (/^\d+$/.test(q)) return Number(q) === m.id || Number(q) === meta.num
@@ -216,6 +246,10 @@
       return value
     }
     function click(e) {
+      if (typeOpen && !e.target.closest('[data-tl-type-wrap], [data-tl-menu]')) {
+        typeOpen = false
+        renderTypeControl()
+      }
       const btn = e.target.closest('button')
       if (!btn || !root.contains(btn) || btn.disabled) return
       const key = btn.dataset
@@ -227,13 +261,24 @@
       else if (key.tlNext != null || key.tlPrev != null) {
         page += key.tlNext != null ? 1 : -1
         renderPage()
+      } else if (key.tlTypeOpen != null) {
+        typeOpen = !typeOpen
+        renderTypeControl()
+      } else if (key.tlTypePick != null) {
+        typeFilter = key.tlTypePick || ''
+        typeOpen = false
+        renderTypeControl()
+        filter()
       } else {
         if (key.tlScope) mode = key.tlScope
         else if (key.tlHit != null) hit = !hit
         else if (key.tlClear != null) {
           mode = 'all'
           hit = false
-          query.value = type.value = ''
+          query.value = ''
+          typeFilter = ''
+          typeOpen = false
+          renderTypeControl()
         } else return
         filter()
       }
@@ -241,15 +286,14 @@
     const change = () => filter()
     root.addEventListener('click', click)
     query.addEventListener('input', change)
-    type.addEventListener('change', change)
     function dispose() {
       if (disposed) return
       disposed = true
       root.removeEventListener('click', click)
       query.removeEventListener('input', change)
-      type.removeEventListener('change', change)
       mounted.delete(root)
     }
+    renderTypeControl()
     filter({ reveal: true })
     const instance = {
       select,

@@ -44,7 +44,7 @@
         : '需要完整存档'
     const next =
       Site.publicPage && ok && !Site.hasRules() && ['eggs', 'rest'].includes(key)
-        ? '<button class="primary" data-run-snapshot>选择 0.6.401 版 app.js 并计算</button>'
+        ? '<button class="primary" data-run-snapshot>选择 0.6.41 版 app.js 并计算</button>'
         : Site.publicPage && !ok
           ? action('同步 Box', 'sync') + action('导入存档','file','chip')
           : ok
@@ -54,7 +54,7 @@
                 'localSync',
               ) + action('导入存档', 'file', 'chip')
     return `<div class="page snapPage" data-snap="${k}">
-       <nav class="snapNav" aria-label="更多玩法">${list()
+       <nav class="snapNav" aria-label="更多玩法">${action('培育屋', 'go:nursery', '')}${list()
          .map(([name, [, t]]) => action(t, 'go:' + name, name === k ? 'selected' : ''))
          .join('')}</nav>
        <div class="snapRoot" data-tool-root>

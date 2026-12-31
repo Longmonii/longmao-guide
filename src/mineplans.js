@@ -21,10 +21,18 @@
         : null
     return p && p.owner === owner && p.day === Book.day() && Object.hasOwn(names, p.key) ? p : null
   }
-  function set(info, key, loan, follow) {
+  function set(info, key, loan, follow, timeSave) {
     if (!info || !Object.hasOwn(names, key)) return
     const owner = info.trips?.user
-    const value = { owner, day: Book.day(), key, loan, follow: key === 'premium' ? undefined : follow }
+    const prev = get(info)
+    const value = {
+      owner,
+      day: Book.day(),
+      key,
+      loan,
+      timeSave: timeSave === undefined ? !!prev?.timeSave : !!timeSave,
+      follow: key === 'premium' ? undefined : follow,
+    }
     last = { info, value }
     if (owner)
       try {
@@ -37,11 +45,12 @@
       Book.save(store, null)
     } catch {}
   }
-  function options(info, loan) {
+  function options(info, loan, timeSave = false) {
     const p = get(info)
     return {
       preferred: p?.key === 'premium' ? undefined : p?.key,
-      resumeByGoal: p?.loan === loan && p.follow ? { [p.key]: p.follow } : {},
+      resumeByGoal:
+        p?.loan === loan && !!p?.timeSave === !!timeSave && p.follow ? { [p.key]: p.follow } : {},
     }
   }
   function summary(r) {
@@ -118,7 +127,7 @@
         '',
       )}<span>首批 <b>${num(r.parallel)} 队</b></span><span>预计用时 <b>${time(duration)}</b></span></div>`
   }
-  function grid(plans, key, ready) {
+  function grid(plans, key, ready, timeSave = false) {
     const columns = ['常规路线', '平均至尊', '平均传说', '神奇糖果', '直接碎片', '含晶洞折价', '总用时', '']
     const list = Object.keys(names).filter((k) => k !== 'premium')
     const rows = list.map((k) => [k, summary(plans?.[k])])
@@ -147,7 +156,11 @@
           const cells = vals(s)
             .map((v, i) => {
               const text = i === 5 ? time(v) : num(v, [3, 2, 1, 0, 0][i])
-              const best = i < 5 && ready && v === Math.max(...nums[i]) && v > Math.min(...nums[i])
+              const best =
+                ready &&
+                (i < 5
+                  ? v === Math.max(...nums[i]) && v > Math.min(...nums[i])
+                  : timeSave && v === Math.min(...nums[i]) && v < Math.max(...nums[i]))
               return `<span data-label="${columns[i + 1]}" class="mrVal ${best ? 'best' : ''}">${text}</span>`
             })
             .join('')

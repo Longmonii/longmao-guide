@@ -66,6 +66,29 @@
   }
   const ic = (k, n = 18) =>
     `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k] || paths.map}"/></svg>`
+  const typePaths = {
+    normal: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    fire: 'M13 2q1 6-3 9L7 7Q-2 20 12 22Q26 19 13 2zM11 21q-2-3 2-7 4 4 1 7',
+    water: 'M12 2Q4 11 4 14a8 8 0 0 0 16 0Q20 11 12 2zM8 14q0 3 3 4',
+    grass: 'M4 20 16 8M5 19Q0 6 21 3q-1 20-16 16z',
+    electric: 'M14 2 4 14h7l-1 8 10-12h-7z',
+    ice: 'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M20 14l-4 1 1 4M4 14l4 1-1 4M20 10l-4-1 1-4',
+    fighting:
+      'M4 12V7a2 2 0 0 1 4 0v3-5a2 2 0 0 1 4 0v5-6a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v10l-4 5H8L3 15v-3h9l-2 4',
+    poison: 'M7 16a7 7 0 1 1 10 0v4H7zM8 11h2m4 0h2M10 18v2m4-2v2',
+    ground: 'm2 19 7-14 4 8 3-6 6 12H2M7 19l3-6',
+    flying: 'M3 19Q4 5 21 4l-3 5H11h6l-3 5H9h4l-3 5z',
+    psychic: 'M20 17C26 3 5-3 3 11s18 14 14 2q-3-6-7-2-2 4 2 4',
+    bug: 'M6 9h12v6a6 6 0 0 1-12 0zM8 9V5h8v4M6 2l3 3m9-3-3 3m-3 4v12M3 8l3 4m15-4-3 4M3 17l3-2m15 2-3-2',
+    rock: 'M3 17 5 7l10-4 6 7-2 9-11 2zM5 7l7 5 9-2M12 12l-4 9',
+    ghost: 'M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3zM9 10v2m6-2v2',
+    dragon: 'M3 12 11 3v4l9-4-3 8 4 6-7 4-8-3 7-1 2-4-6-2-4 4zM11 8h1',
+    dark: 'M19 5a9 9 0 1 0 2 11A9 9 0 0 1 19 5z',
+    steel: 'M7 3h10l5 9-5 9H7l-5-9zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    fairy: 'm12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3zM4 3v4M2 5h4',
+  }
+  const typeGlyph = (k, n = 14) =>
+    `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${typePaths[k] || paths.gem}"/></svg>`
   const logo = '<span class="emblem chLogo" aria-hidden="true"></span>'
   const sprite = (id, size = 52, shiny = false) => {
     const m = get(id)
@@ -84,8 +107,6 @@
       .join('')
   const buttons = (entries, v, act, extra = '') =>
     `<div class="tabs ${extra}">${entries.map(([id, text]) => b(text, act + ':' + id, String(v) === String(id) ? 'on' : '')).join('')}</div>`
-  const option = (label, list, v, act) =>
-    `<label class="selector">${label}<select data-change="${act}" aria-label="${label}">${list.map(([k, s]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>`
   const keys = {
     map: '攻略首页',
     catch: '神兽对战',
@@ -160,9 +181,20 @@
     queueBatch = false,
     focusSlot = 0,
     weekFilter = 0,
-    missingStone = false,
     sorted = false
-  let extra = { caves: { loan: MinePlans.get(S.info)?.loan || 'ready' }, candy: {}, bloc: {}, tower: {} }
+  let extra = {
+    caves: {
+      loan: MinePlans.get(S.info)?.loan || 'ready',
+      timeSave: !!MinePlans.get(S.info)?.timeSave,
+      previewReset: false,
+    },
+    candy: {},
+    bloc: {},
+    tower: {},
+  }
+  let caveTab = 'dispatch',
+    caveRankMode = 'box',
+    caveRankLoan = 'ready'
   let radarStart = 0,
     chosen = read('routeSet', []).filter((n) => get(n)),
     pinned = read('trainWatch', []).filter((n) => get(n))
@@ -172,6 +204,10 @@
   let clickRows = [],
     seenJob = null,
     delay,
+    homeDelay,
+    scanTimer,
+    pointerDown = false,
+    pointerReset,
     phoneSheet = false,
     searchStack = [],
     renderAt = 0,
@@ -196,6 +232,7 @@
 
   let wideView = read('readerWide' + mode, false)
   let gemType = '',
+    gemOpen = false,
     order = 0,
     rankId = 0
   const uiApi = {
@@ -244,27 +281,93 @@
     const p = mini ? 'ready' : scope
     // Both modes use fixed independent samples. One elite run supplies all five tiers.
     const enqueue = (t, n, level) => B.boss(t.id, n, p, false, level)
+    if (mini) {
+      const openShiny = rows.filter((t) => t.open && !t.reg)
+      for (const t of openShiny) enqueue(t, 6, 1)
+      if (!S.fresh.length) {
+        const start = radarStart >= S.elites.length ? 0 : radarStart
+        for (const t of S.elites.slice(start, start + 7)) enqueue(t, t.next, 1)
+      }
+      const visible = duelBoard(true).rows
+      for (const t of visible) {
+        enqueue(t, 6, t.open && !t.reg ? 1 : 0)
+        enqueue(t, Math.min(t.next || 5, 5), t.elite && !t.open ? 1 : -1)
+      }
+      return
+    }
+    B.focusBossRows?.(
+      rows.map((t) => t.id),
+      p,
+    )
     const sorted = [...rows].sort(
       (a, b) => Number(b.open && !b.reg) - Number(a.open && !a.reg) || Number(b.elite) - Number(a.elite),
     )
-    if (!mini && id) enqueue({ id }, tier, 3)
-    for (const t of sorted) {
-      const n = mini
-        ? 6
-        : gemType
-          ? Math.min(t.next || 1, 5)
-          : Math.abs(order) || (filter === 'elite' ? t.next : 6)
-      enqueue(t, n, t.open && !t.reg ? 1 : 0)
-      if (t.elite && n === 6) enqueue(t, t.next, t.open ? 0 : 1)
+    if (id) {
+      const opened = S.targets.find((t) => t.id === id)
+      enqueue({ id }, tier, 3)
+      enqueue({ id }, tier === 6 ? Math.min(opened?.next || 5, 5) : 6, 2)
     }
-    for (const t of sorted) {
-      enqueue(t, 6, -1)
-      enqueue(t, Math.min(t.next || 5, 5), -1)
+    const primaryOf = (t) =>
+      gemType ? Math.min(t.next || 1, 5) : Math.abs(order) || (filter === 'elite' || (!t.open && t.elite) ? t.next : 6)
+    const actionable = sorted.filter((t) => (t.open && !t.reg) || t.elite)
+    const passive = sorted.filter((t) => !((t.open && !t.reg) || t.elite))
+    for (const t of actionable) {
+      const n = primaryOf(t)
+      enqueue(t, n, 1)
+    }
+    for (const t of actionable) {
+      const n = primaryOf(t)
+      enqueue(t, n === 6 ? Math.min(t.next || 5, 5) : 6, 0)
+    }
+    for (const t of passive) {
+      const n = primaryOf(t)
+      enqueue(t, n, -1)
+    }
+    for (const t of passive) {
+      const n = primaryOf(t)
+      enqueue(t, n === 6 ? Math.min(t.next || 5, 5) : 6, -2)
     }
   }
   function homeBosses() {
     const board = duelBoard(true)
     return `<div class="guideHeading duTitle"><h2>${ic('shine', 21)} ${S.box && S.targets.some((t) => !t.reg) ? '未收集的异色' : '神兽配队'}</h2>${S.box ? board.summary : ''}${b('查看全部 ' + ic('next', 14), 'nav:catch', 'bare')}</div>${board.content()}`
+  }
+  function duControlsHtml() {
+    if (!S.box) return ''
+    const gemColor = gemType ? D.meta.types[gemType]?.color || '#7851a8' : ''
+    const gemTrigger = gemType
+      ? `<span class="duGemActive" style="--t:${gemColor}"><button type="button" data-do="gemToggle" aria-expanded="${gemOpen}" aria-label="目标宝石：${esc(type(gemType))}宝石">${typeGlyph(gemType, 14)}<span>${esc(type(gemType))}宝石</span>${ic('down', 12)}</button><button type="button" data-do="gemPick:" aria-label="清除目标宝石" title="清除目标宝石">✕</button></span>`
+      : `<button type="button" class="duGemBtn" data-do="gemToggle" aria-expanded="${gemOpen}">${ic('gem', 14)}<span>目标宝石</span>${ic('down', 13)}</button>`
+    const sortSeg = !gemType
+      ? `<div class="duSortSeg" role="group" aria-label="排序档位">${[
+          [0, '可打优先'],
+          [1, 'Ⅰ'],
+          [2, 'Ⅱ'],
+          [3, 'Ⅲ'],
+          [4, 'Ⅳ'],
+          [5, 'Ⅴ'],
+          [6, '✦ 异色'],
+        ]
+          .map(([t, s]) => {
+            const on = Math.abs(order) === t
+            const dir = on && t > 0 ? (order > 0 ? ' ↑' : ' ↓') : ''
+            return `<button type="button" data-do="sortTier:${t}" class="${on ? 'on' : ''}" aria-pressed="${on}">${s}${dir}</button>`
+          })
+          .join('')}</div>`
+      : '<span class="duGemSortHint">可领取优先 · 按过关用时</span>'
+    const menu = gemOpen
+      ? `<div class="duGemMenu" role="group" aria-label="选择目标宝石"><div class="duGemHead"><b>按待领首通宝石筛选</b><button type="button" data-do="gemPick:" class="${!gemType ? 'on' : ''}" aria-pressed="${!gemType}">全部宝石</button></div><div class="duGemGrid">${Live.dailyMeta.types
+          .map(
+            (k) =>
+              `<button type="button" data-do="gemPick:${k}" style="--t:${D.meta.types[k]?.color || '#7851a8'}" class="duTypeChip ${gemType === k ? 'on' : ''}" aria-pressed="${gemType === k}">${typeGlyph(k, 14)}<span>${esc(type(k))}</span></button>`,
+          )
+          .join('')}</div></div>`
+      : ''
+    return `<div class="duControlRow">${gemTrigger}${sortSeg}</div>${menu}`
+  }
+  function refreshDuControls() {
+    const el = $('#duControls')
+    if (el) el.innerHTML = duControlsHtml()
   }
   function catchMain() {
     const options = S.box
@@ -276,9 +379,31 @@
         ]
       : []
     options.push(['all', '全部 ' + S.targets.length], ['star', '关注'])
+    const scopeTips = {
+      ready: ['当前可借', '使用当前在盒精灵与今日仍可借用的好友卡'],
+      own: ['仅自有', '不使用好友支援，仅按当前在盒自有精灵配队'],
+      all: ['全名单预演', '纳入培育屋/地下在途精灵及全部好友卡（忽略今日已借次数，供次日或调队参考）'],
+    }
+    const scopeButtons = S.box
+      ? `<div class="duScope" role="group" aria-label="出战与借用范围">${Object.entries(scopeTips)
+          .map(
+            ([k, [txt, tip]]) =>
+              `<button type="button" class="${scope === k ? 'on' : ''}" aria-pressed="${scope === k}" data-do="scope:${k}" title="${esc(tip)}">${txt}</button>`,
+          )
+          .join('')}</div>`
+      : ''
+    const scopeExplain =
+      scope === 'all'
+        ? '<span class="duScopeNote">全名单预演：含培育屋/地下在途精灵 + 全部好友卡（忽略今日已借限制）</span>'
+        : scope === 'own'
+          ? '<span class="duScopeNote">仅自有：排除好友借用，仅用当前在盒精灵</span>'
+          : ''
+    const legendHtml = S.box
+      ? `${scopeExplain}<span class="duKeyItem">4 倍速含败局重试（精英算过关 · 异色算抓到）</span><span class="duKeyItem"><i class="duDotBorder"></i>当前可打</span><span class="duKeyItem"><i class="duDotSave"></i>另有高胜率队可对比</span><span class="duKeyItem"><b>✓</b>已完成</span>`
+      : '点任意档位查看解锁与挑战条件'
     return (
       header(
-        '神兽配队',
+        '神兽对战',
         (SnapshotTools.registered('rest') ? b('当前神兽挑战', 'go:rest', 'bare duRest') : '') +
           b('队伍夹', 'go:saved', 'bare'),
       ) +
@@ -287,25 +412,13 @@
        <label class="duSearch">${ic('find', 16)}<input id="duSearch" type="search" value="${esc(term)}" placeholder="搜名字、属性、编号"></label></div>
        ${!S.box ? '<div class="duIntro">同步后自动计算六档用时和胜率' + b('同步 Box', 'sync', 'primary') + '</div>' : ''}
        <div class="duBar duSub" ${S.box ? '' : 'hidden'}><div id="duSummary"></div>
-       ${
-         S.box
-           ? buttons(
-               [
-                 ['ready', '当前可借'],
-                 ['own', '仅自有'],
-                 ['all', '全名单预演'],
-               ],
-               scope,
-               'scope',
-               'duScope',
-             )
-           : ''
-       }</div>
-       <div class="duKey">${S.box ? '按平均用时推荐 · 精英看过关，异色看抓到 · 4 倍速含重试　● 可对比胜率队　✓ 已完成' : '点档位看挑战条件'}${S.box ? option('目标宝石', [['', '全部宝石'], ...Live.dailyMeta.types.map((k) => [k, type(k) + '宝石'])], gemType, 'gemType') : ''}${S.box && !gemType ? option('排序', [[0, '可打优先'], [6, '异色用时'], ...[1, 2, 3, 4, 5].map((n) => [n, '精英 ' + stage[n]])], Math.abs(order), 'sortTier') : ''}</div>
+       ${scopeButtons}</div>
+       <div class="duKey"><div class="duKeyNote">${legendHtml}</div>${S.box ? `<div id="duControls" class="duControls">${duControlsHtml()}</div>` : ''}</div>
        <div id="duList"></div></div>`
     )
   }
   function renderBoard(replaceDetail = false, scroll = false, enqueue = false) {
+    refreshDuControls()
     const host = $('#duList')
     if (!host) return
     const before = $('[data-expanded]')
@@ -370,6 +483,7 @@
       panel = 'ledger'
       term = ''
       gemType = ''
+      gemOpen = false
       order = 0
       filter = S.box && !S.shiny.has(n) ? 'missing' : 'all'
       id = n
@@ -588,7 +702,8 @@
       doing = jobsList.filter((j) => j.worker || j.state === 'waiting').length
     const next = S.info?.caveEnds.filter((x) => x > now).sort((a, b) => a - b)[0]
     const raid = Object.keys(S.raid).length,
-      roll = S.draw.reg
+      roll = S.draw.reg || S.draw.first,
+      rerollKey = S.draw.reroll
     const rows = [
       [
         'caves',
@@ -633,39 +748,44 @@
       [
         'raid',
         '每日异色团战',
-        S.raid[roll] ? region[roll] + ' · ' + name(S.raid[roll]) : raid ? raid + ' 区轮换' : '等游戏更新',
-        S.draw.done?.[roll] ? '✓ 已完成' : roll ? '已抽取' : '看六区',
+        S.raid[roll]
+          ? region[roll] +
+            ' · ' +
+            name(S.raid[roll]) +
+            (rerollKey && S.raid[rerollKey] && !S.draw.done?.[roll]
+              ? '（重抽 → ' + region[rerollKey] + ' · ' + name(S.raid[rerollKey]) + '）'
+              : '')
+          : raid
+            ? raid + ' 区轮换'
+            : '等游戏更新',
+        S.draw.done?.[roll]
+          ? '✓ 已完成'
+          : S.draw.reg
+            ? S.draw.from
+              ? '已重抽'
+              : '已抽取'
+            : S.draw.first
+              ? '待抽取'
+              : '看六区',
         minis('ball'),
         'cyan',
         !!S.draw.done?.[roll],
       ],
-      [
-        'tower',
-        '对战塔',
-        l?.tower ? '本周最高 ' + TowerPlan.best(l.tower) + ' 层' : '下一档奖励',
-        l?.tower ? fmt(l.tower.bp) + ' BP' : '看奖励',
-        minis('tower'),
-        'blue',
-        false,
-      ],
-      [
-        'nursery',
-        '培育屋',
-        l?.nursery
-          ? '孵蛋 ' +
-            (l.nursery.occupied ?? '—') +
-            '/' +
-            l.nursery.eggs +
-            ' · 寄放 ' +
-            l.nursery.trainees.length +
-            '/' +
-            l.nursery.slots
-          : '练级与孵蛋',
-        available('nursery'),
-        minis('egg'),
-        'green',
-        false,
-      ],
+      ...(S.wish
+        ? [
+            [
+              'wish',
+              '基拉祈心愿',
+              S.wish.done
+                ? `R${S.wish.rank} 奖池 · 巴黎 00:00 刷新`
+                : `${S.wish.knownRank ? 'R' + S.wish.rank : 'R0–R5'} 奖池 · 许愿前塞满寄放与蛋槽`,
+              !l ? '看奖池' : S.wish.done ? '✓ 已完成' : '可许愿',
+              sprite(385, 52, S.wish.shiny) || ic('star', 28),
+              'green',
+              S.wish.done,
+            ],
+          ]
+        : []),
     ].sort((a, b) => Number(a[6]) - Number(b[6]))
     const pick = rows
       .map(([k, label, description, v, ico, tone, done]) => {
@@ -709,19 +829,23 @@
      </div>`
   }
   function quickTools() {
+    const p = S.info?.nursery
+    const desc = p
+      ? `Lv.${p.level} · 蛋 ${p.occupied ?? '—'}/${p.eggs} · 寄放 ${p.trainees.length}/${p.slots}`
+      : '孵异色、极速冲级与辅助搭配'
     return (
       '<section class="quickTools" aria-label="更多玩法">' +
-      SnapshotTools.list()
-        .map(([k, [, title, desc, id, tone]]) =>
+      [['nursery', [0, '培育屋', desc, 242, 'mint']], ...SnapshotTools.list()]
+        .map(([k, [, title, text, id, tone]]) =>
           b(
             '<div class="quickPic">' +
-              sprite(id, 62) +
-              '</div><div><strong>' +
+              sprite(id, 46) +
+              '</div><div class="quickText"><strong>' +
               title +
               '</strong><small>' +
-              desc +
+              text +
               '</small></div>' +
-              ic('next', 15),
+              ic('next', 16),
             'go:' + k,
             'quickItem ' + tone,
           ),
@@ -735,9 +859,6 @@
       gem: '<path d="m4 16 7-10h18l7 10-16 19Z" fill="#9578eb"/><path d="m4 16 9 1 7 18 7-18h9m-23 0 7-11 7 11Z" fill="#d2bcff"/><path d="m11 6 2 11M29 6l-2 11" fill="none"/><path d="m7 8 2-5 1 4 4 1-4 1-1 4-2-4-4-1Z" stroke="none" fill="white"/>',
       candy:
         '<path d="M13 24 3 23l1 13 13-2-3-9m9-10L23 5l13-2-1 13-9-1" fill="#ef5577"/><circle cx="20" cy="20" r="11" fill="#fff6da"/><path d="M11 25q-2-12 15-14M15 29q1-13 14-14" fill="none" stroke="#f07189" stroke-width="4"/>',
-      tower:
-        '<path d="M8 35h24l-4-5-3-15 5-4-5-3-5-5-5 5-5 3 5 4-3 15Z" fill="#f5fbff"/><path d="M13 15h14M12 21h16M11 27h18M6 35h28" stroke="#468bce" stroke-width="3"/><path d="M20 4V1m-5 7h10"/>',
-      egg: '<path d="M34 24c0 16-28 16-28 0C6 14 15 4 20 4s14 10 14 20Z" fill="#fffce6"/><path d="M13 12c5 1 6 9 1 10s-7-3-1-10m17 3c-6-3-10 3-6 7s8 2 6-7M16 34c-5-10 9-11 10 0" fill="#5ace8f" stroke="none"/>',
       ball: '<circle cx="20" cy="20" r="15" fill="#fff"/><path d="M5 20a15 15 0 0 1 30 0Z" fill="#ff7055"/><circle cx="20" cy="20" r="5" fill="#fff"/><path d="M12 14q2-4 7-5" stroke="#fff"/>',
     }
     return `<svg width="36" height="36" viewBox="0 0 40 40" stroke="#23475a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${a[k]}</svg>`
@@ -747,7 +868,7 @@
     if (!j) return emptyBox()
     seenJob = j.key
     if (j.error) return `<div class="empty">${esc(j.error)}${b('重试', 'retry', 'primary')}</div>`
-    return `<div class="waiting" data-running><div class="inline"><strong>${j.worker ? (j.opt.mode === 'tower' ? '正在核算培养用料' : j.opt.planGoals ? '正在复测培养方案' : '正在配队') : '等待前一项计算'}</strong>${b('停止', 'cancel', 'bare')}</div><progress max="100" value="${j.progress || 1}"></progress><small>${esc(j.label || (j.opt.mode === 'tower' ? '正在读取本周进度' : '正在读取队伍'))} · 可切到其他地点</small></div>`
+    return `<div class="waiting" data-running><div class="inline"><strong>${j.worker ? (j.opt.mode === 'tower' ? '正在核算培养用料' : j.opt.mode === 'candy' ? ((j.progress || 0) >= 48 ? '正在核算提升思路' : '正在计算推荐配队') : j.opt.planGoals ? '正在复测培养方案' : '正在配队') : '等待前一项计算'}</strong>${b('停止', 'cancel', 'bare')}</div><progress max="100" value="${j.progress || 1}"></progress><small>${esc(j.label || (j.opt.mode === 'tower' ? '正在读取本周进度' : '正在读取队伍'))} · 可切到其他地点</small></div>`
   }
   function emptyBox() {
     return `<section class="empty"><span class="chBook" aria-hidden="true"></span><h3>${S.box ? '需要完整的游戏进度' : '用你的精灵配队'}</h3>${b('同步 Box', 'sync', 'primary')}${b('导入本地存档', 'file', 'bare')}</section>`
@@ -791,28 +912,71 @@
     const shares = report && DuelPlans.damageShares({ ...report, team })
     const rest = shares ? Math.round((100 - shares.reduce((v, x) => v + x, 0)) * 10) / 10 : 0
     if (rest > 0) sub = (sub ? sub + ' · ' : '') + '轮换其他队员伤害 ' + rest + '%'
+    const mvNames = (v) => v.map((k) => Live.moveNameZh(k, type)).join('、')
     return {
       title: label,
       subtitle: sub,
-      units: team.map((m, i) => ({
-        id: m.id,
-        shiny: !!m.shiny,
-        label: lineStats(m),
-        share: shares?.[i],
-        extra: [taste(m) || '口味未定', moves(m), shares ? '伤害 ' + shares[i] + '%' : '']
-          .filter(Boolean)
-          .join(' · '),
-      })),
+      units: team.map((m, i) => {
+        const orig = S.box?.mons[m.i],
+          mv = Live.battleMoves(m, orig?.id === m.id ? orig : null),
+          banText = mv?.disabled.length ? '禁 ' + mvNames(mv.disabled) : '',
+          restoreText = mv?.restore.length ? '恢复 ' + mvNames(mv.restore) : ''
+        return {
+          id: m.id,
+          shiny: !!m.shiny,
+          label: lineStats(m),
+          share: shares?.[i],
+          up: m.up,
+          h: m.h,
+          banText,
+          restoreText,
+          extra: [taste(m) || '口味未定', moves(m), shares ? '伤害 ' + shares[i] + '%' : '']
+            .filter(Boolean)
+            .join(' · '),
+        }
+      }),
       stamp: S.info?.tick,
       time: Date.now(),
     }
   }
-  function teamCard(set, open = false) {
+  function unitTasteHtml(m) {
+    if (m.up || m.h) {
+      const tags = Object.entries(m.up || {})
+        .filter(([k, v]) => prop[k] && v > 0)
+        .map(([k, v]) => `<span class="dgUp">${esc(prop[k])} +${pct(Live.bonus(v))}</span>`)
+      if (prop[m.h]) tags.push(`<span class="dgDown">${esc(prop[m.h])} −20%</span>`)
+      return `<span class="dgTaste">${tags.join('') || '<span class="dgNeutral">无口味</span>'}</span>`
+    }
+    const first = (m.extra || '').split(' · ')[0]
+    const legacy =
+      first &&
+      !first.startsWith('禁 ') &&
+      !first.startsWith('恢复 ') &&
+      !first.startsWith('伤害 ') &&
+      !first.startsWith('#')
+        ? first
+        : ''
+    return `<span class="dgTaste"><span class="dgNeutral">${esc(!legacy || legacy === '口味未定' ? '无口味' : legacy)}</span></span>`
+  }
+  function unitMovesHtml(m) {
+    let ban = m.banText,
+      restore = m.restoreText
+    if (ban === undefined && restore === undefined && m.extra) {
+      for (const part of m.extra.split(' · ')) {
+        if (part.startsWith('禁 ')) ban = part
+        else if (part.startsWith('恢复 ')) restore = part
+      }
+    }
+    return (
+      (ban ? `<small class="unitMove unitBan">${esc(ban)}</small>` : '') +
+      (restore ? `<small class="unitMove unitRestore">${esc(restore)}</small>` : '')
+    )
+  }
+  function teamCard(set) {
     const index = clickRows.push(set) - 1
     return `<div class="squad"><div class="inline"><h3>${esc(set.title)}</h3>${b(ic('save', 16), 'store:' + index, 'round', '存入队伍夹')}${b(ic('copy', 16), 'copy:' + index, 'round', '复制阵容')}</div>
  ${set.subtitle ? '<small>' + esc(set.subtitle) + '</small>' : ''}
- <div class="units ${set.units.length > 6 ? 'many' : ''}">${set.units.map((m, i) => b(`<i>${i + 1}</i>${sprite(m.id, 65, m.shiny)}<b>${m.shiny ? '✦' : ''}${name(m.id)}</b><small>${m.label.startsWith('借') ? esc(m.label.split(' · ')[0]) + ' · ' : m.label.startsWith('需') ? '需获得 · ' : ''}${m.label.match(/R\d+/)?.[0] || ''} ${m.label.match(/Lv\.\d+/)?.[0] || ''}</small>${DuelPlans.damageBar(m.share)}`, 'mon:' + m.id, m.label.startsWith('借') ? 'guest' : '')).join('')}</div>
- <details ${open ? 'open' : ''}><summary>${set.chapter ? '核对出场顺序与等级' : '按顺序核对 · 口味与禁招'}</summary>${set.units.map((m, i) => `<label class="step"><input type="checkbox"><div><b>${i + 1}. ${m.shiny ? '✦' : ''}${name(m.id)}</b> · ${esc(m.label)}<small>${esc(m.extra || (set.chapter ? '参考等级' : '无需额外设置'))}</small></div></label>`).join('')}</details></div>`
+ <div class="units ${set.units.length > 6 ? 'many' : ''}">${set.units.map((m, i) => b(`<i>${i + 1}</i>${sprite(m.id, 65, m.shiny)}<b>${m.shiny ? '✦' : ''}${name(m.id)}</b><small>${m.label.startsWith('借') ? esc(m.label.split(' · ')[0]) + ' · ' : m.label.startsWith('需') ? '需获得 · ' : ''}${m.label.match(/R\d+/)?.[0] || ''} ${m.label.match(/Lv\.\d+/)?.[0] || ''}</small>${unitTasteHtml(m)}${DuelPlans.damageBar(m.share)}${unitMovesHtml(m)}`, 'mon:' + m.id, m.label.startsWith('借') ? 'guest' : '')).join('')}</div></div>`
   }
   function teamText(set) {
     return [
@@ -950,10 +1114,11 @@
   }
   function towerPage() {
     const j = B.daily('tower', extra.tower)
+    const richUi = { ...uiApi, b, loadView, register: (...args) => clickRows.push(teamSet(...args)) - 1 }
     return (
-      header('对战塔', '', 'tower') +
+      header('对战塔', b('每周备战', 'go:weekly', 'chip'), 'tower') +
       '<div class="page">' +
-      (j?.result ? TowerPlan.show(j.result, uiApi) : loadView(j)) +
+      (j?.result ? TowerPlan.show(j.result, richUi) : loadView(j)) +
       '</div>'
     )
   }
@@ -1055,33 +1220,191 @@
       html += blocControls(j)
       if (!j) return html + '</div>'
     } else {
+      const activeType = o.type || S.candy
+      const baseInfo = activeType && B.candyInfo ? B.candyInfo(activeType) : null
+      const curStage = o.stage || 0
       html +=
         '<div class="factoryTypes" role="group" aria-label="工厂属性">' +
         meta.types
           .map(
             (key) =>
-              '<button class="type" data-do="candyType:' +
+              '<button type="button" class="type" data-do="candyType:' +
               key +
               '" style="--t:' +
               D.meta.types[key].color +
               '" aria-pressed="' +
-              ((o.type || S.candy) === key) +
+              (activeType === key) +
               '">' +
               type(key) +
               '</button>',
           )
           .join('') +
-        '</div><div class="inline controls">' +
-        option(
-          '目标',
-          [[0, '下一档奖励'], ...meta.candy.map((t) => [t.stage, t.label])],
-          o.stage || 0,
-          'stage',
-        ) +
         '</div>'
+      if (baseInfo) {
+        const { steady, autoStage, cached } = baseInfo
+        const effectiveStage = curStage || autoStage || Math.min(1000, steady + 5)
+        const isRare = (st) => !!(meta.candy.find((t) => t.stage === st)?.qty?.[0] > 0)
+        const quickStages = (() => {
+          const anchor = autoStage || Math.min(1000, steady + 5)
+          const picks = new Set()
+          if (anchor + 5 <= 1000) picks.add(anchor + 5)
+          for (const t of meta.candy) {
+            if (t.stage > anchor && t.qty?.[0] > 0) {
+              picks.add(t.stage)
+              if (picks.size >= 4) break
+            }
+          }
+          if (anchor + 20 <= 1000) picks.add(anchor + 20)
+          return [...picks].sort((x, y) => x - y).slice(0, 4)
+        })()
+        const ranges = [
+          [5, 100, '5～100 层'],
+          [105, 250, '105～250 层'],
+          [255, 500, '255～500 层'],
+          [505, 750, '505～750 层'],
+          [755, 1000, '755～1000 层'],
+        ]
+        const rangeIdx =
+          Number.isInteger(o.stageRange) && ranges[o.stageRange]
+            ? o.stageRange
+            : Math.max(
+                0,
+                ranges.findIndex(([lo, hi]) => effectiveStage >= lo && effectiveStage <= hi),
+              )
+        const [rLo, rHi] = ranges[rangeIdx] || ranges[0]
+        const autoSelected = !curStage || curStage === autoStage
+        const stageDrawer = o.stageOpen
+          ? '<div class="candyStageMenu" role="group" aria-label="选择目标层数"><div class="candyRangeHead"><div class="candyRangeTabs">' +
+            ranges
+              .map(
+                ([, , lb], idx) =>
+                  '<button type="button" data-do="candyRange:' +
+                  idx +
+                  '" class="' +
+                  (rangeIdx === idx ? 'on' : '') +
+                  '" aria-pressed="' +
+                  (rangeIdx === idx) +
+                  '">' +
+                  lb +
+                  '</button>',
+              )
+              .join('') +
+            '</div><small class="candyRareNote">★ 含神奇糖果 ×5 · ✓ 已缓存</small></div><div class="candyFloorGrid">' +
+            meta.candy
+              .filter((t) => t.stage >= rLo && t.stage <= rHi)
+              .map((t) => {
+                const rare = t.qty?.[0] > 0
+                const on = effectiveStage === t.stage
+                const hit = cached?.has(t.stage)
+                return (
+                  '<button type="button" data-do="candyStage:' +
+                  t.stage +
+                  '" class="' +
+                  (on ? 'on ' : '') +
+                  (rare ? 'rare ' : '') +
+                  (hit ? 'cached' : '') +
+                  '" aria-pressed="' +
+                  on +
+                  '" title="' +
+                  t.label +
+                  ' · ' +
+                  t.reward +
+                  (hit ? '（已缓存）' : '') +
+                  '">' +
+                  t.stage +
+                  (rare ? '★' : '') +
+                  (hit ? '<i aria-hidden="true">✓</i>' : '') +
+                  '</button>'
+                )
+              })
+              .join('') +
+            '</div></div>'
+          : ''
+        html +=
+          '<div class="candyStageWrap"><div class="candyStageBar"><div class="candyQuickTags" role="group" aria-label="目标档位"><span class="candyStageLabel">目标</span>' +
+          '<button type="button" class="candyTag ' +
+          (autoSelected ? 'on ' : '') +
+          (cached?.has(0) ? 'cached' : '') +
+          '" data-do="candyStage:0" aria-pressed="' +
+          autoSelected +
+          '">✦ 下一档 · ' +
+          autoStage +
+          '层' +
+          (isRare(autoStage) ? '<em>★糖</em>' : '') +
+          '</button>' +
+          quickStages
+            .map((st) => {
+              const on = curStage === st
+              const hit = cached?.has(st)
+              return (
+                '<button type="button" class="candyTag ' +
+                (on ? 'on ' : '') +
+                (hit ? 'cached' : '') +
+                '" data-do="candyStage:' +
+                st +
+                '" aria-pressed="' +
+                on +
+                '"><span>' +
+                st +
+                '层</span>' +
+                (isRare(st) ? '<em>★糖</em>' : '') +
+                '</button>'
+              )
+            })
+            .join('') +
+          '</div><div class="candyStepper"><button type="button" data-do="candyStep:-5" aria-label="目标减 5 层" title="减 5 层" ' +
+          (effectiveStage <= 5 ? 'disabled' : '') +
+          '>−5</button><button type="button" class="candyDrawerBtn ' +
+          (o.stageOpen ? 'on' : '') +
+          '" data-do="candyDrawer" aria-expanded="' +
+          !!o.stageOpen +
+          '"><span>第 ' +
+          effectiveStage +
+          ' 层</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button><button type="button" data-do="candyStep:5" aria-label="目标加 5 层" title="加 5 层" ' +
+          (effectiveStage >= 1000 ? 'disabled' : '') +
+          '>+5</button></div></div>' +
+          stageDrawer +
+          '</div>'
+      }
+      if (!j) {
+        const targetStage = baseInfo ? curStage || baseInfo.autoStage : 0
+        const stageNode = targetStage ? meta.candy.find((t) => t.stage === targetStage) : null
+        const desc = !activeType
+          ? '<strong>请选择今日工厂属性</strong><span>选好上方彩色属性后，点右侧按钮开始计算</span>'
+          : baseInfo && targetStage
+            ? '<i class="type" style="--t:' +
+              D.meta.types[activeType].color +
+              '">' +
+              type(activeType) +
+              '</i><strong>第 ' +
+              targetStage +
+              ' 层</strong><span>' +
+              (stageNode ? rewardText(stageNode.reward) : '') +
+              (baseInfo.steady ? ' · 当前稳达第 ' + baseInfo.steady + ' 层' : '') +
+              '</span>'
+            : '<i class="type" style="--t:' +
+              D.meta.types[activeType].color +
+              '">' +
+              type(activeType) +
+              '</i><strong>' +
+              type(activeType) +
+              '系糖果工厂</strong><span>' +
+              (S.candy === activeType
+                ? '今日属性 · 算出真实层数后再切换目标档位'
+                : S.candy
+                  ? '自选属性 · ' + b('切回今日' + type(S.candy) + '系', 'candyType:' + S.candy, 'bare')
+                  : '点击右侧按钮计算推荐阵容与提升思路') +
+              '</span>'
+        const btn = !S.box
+          ? b('同步 Box', 'sync', 'primary')
+          : '<button type="button" class="primary" data-do="candyStart" ' +
+            (activeType ? '' : 'disabled') +
+            '>' +
+            (baseInfo && targetStage ? '计算第 ' + targetStage + ' 层' : '开始配队') +
+            '</button>'
+        return html + '<div class="blocAction candyAction"><div class="candySelected" aria-live="polite">' + desc + '</div>' + btn + '</div></div>'
+      }
     }
-    if (S.box && candy && !o.type && !S.candy)
-      return html + '<p class="note">选今天的工厂属性，就能开始计算。</p></div>'
     if (!r)
       return (
         html +
@@ -1103,6 +1426,7 @@
         FactoryPlans.show(r, j.pick || 0, {
           ...partyUI(type(o.type || S.candy) + '系工厂 · ' + r.checkpoint.label),
           manual: !!o.stage,
+          filter: o.filter || 'all',
         }) +
         '</div>'
       )
@@ -1139,105 +1463,197 @@
     return html + '</div>'
   }
   const caveNames = Live.caveNames
-  function caveView() {
-    const heading = header(
-      '地下通道',
-      b('逐洞配队', 'go:caveRanks', 'chip') + b(ic('timer', 16) + ' 已派队伍', 'go:review', 'chip trLink'),
-      '',
-      remainingLabel('caves'),
-    )
-    if (!S.info) return heading + '<div class="page">' + emptyBox() + '</div>'
-    const l = S.info,
-      pick = MinePlans.get(l)
-    const bays =
+  function caveBaysStrip(l) {
+    if (!l?.caves?.length) return ''
+    const bestFloor = Math.max(S.box?.underground?.best || 0, l.floor || 0)
+    const maxStart = [1, 25, 50, 75, 100, 150].filter((f) => f === 1 || bestFloor >= f).at(-1) || 1
+    return (
+      `<div class="ugMetaStrip"><span>今日剩余 <b>${S.left.caves} / ${S.capacity}</b> 趟</span>` +
+      `<span>最高解锁起点 <b>${maxStart} 层</b>${bestFloor ? '（历史最高 ' + bestFloor + ' 层）' : ''}</span>` +
+      `<span>坑位 <b>${l.caves.filter((c) => !c.busy).length} 空闲 / ${l.caves.length}</b></span></div>` +
       '<div class="bayGrid">' +
-      (l.caves || [])
+      l.caves
         .map(
           (a, i) =>
             `<div><small>${i + 1} 号 · ${a.busy ? (l.caveEnds[i] > Date.now() ? hm(l.caveEnds[i]) + ' 返' : '待领取') : '空闲'}</small><b>${B.caveName(a.theme)}</b>${B.caveTags(a.theme)}</div>`,
         )
         .join('') +
       '</div>'
-    if (S.left.caves === 0)
-      return (
-        heading +
-        '<div class="page">' +
-        bays +
-        '<div class="empty"><h3>今天的派遣已用完</h3>' +
-        b('查看已派队伍', 'go:review', 'chip') +
-        '</div></div>'
-      )
-    const key = pick?.key
-    const personal = key === 'premium'
-    const title = key ? '常规路线 · ' + MinePlans.names[key] : '今天想多拿什么？'
-    const full =
-      ['Chrome 本机', '本机存档'].includes(read('live', null)?.source) &&
-      l.tick > 0 &&
-      l.seq?.length === S.box?.mons?.length
-    const top = personal
-      ? ''
-      : `<div class="mrHeading"><h3>${title}</h3><small>${key ? '同步后继续这条路线' : '选定后沿用到今日重置'}</small></div>`
-    const warning = full
-      ? ''
-      : '<div class="mrMissing">当前是精简 Box，今日至尊推演需要完整存档' +
-        b(Site.publicPage ? '同步 Box' : '同步本机 Box', 'localSync', 'chip') +
-        '</div>'
-    const compare = personal
-      ? `<details id="mineChoices" ${$('#mineChoices[open]') ? 'open' : ''}><summary>比较其他路线 · 长期均值</summary><div id="mrAverages"></div></details>`
-      : '<section id="mineChoices"><div id="mrAverages"></div></section>'
-    return (
-      heading +
-      `<div class="page" id="app"><div id="mineStudy">${top}${warning}<div id="mrOptIn"></div>
-      <div id="mrProjection">${MinePlans.report(window.personalCaves?.report(l))}</div>${compare}
-      <section class="passages">${bays}<div id="mrParties"></div></section></div></div>`
     )
   }
-  // Only start the regular simulations when their separate comparison is visible.
+  const supremeGemSvg =
+    '<svg class="ugSupremeGem" aria-hidden="true" viewBox="0 0 32 32" width="22" height="22"><path fill="#47447d" d="M3 10 11 3h12l7 8-4 14-12 5L3 22Z"/><path fill="#a189eb" d="m4 11 8-7h10l7 7-5 13-10 4L4 21Z"/><path fill="#ffe09d" d="M6 12 12 6l9-1 6 7-4 11-9 3-7-6Z"/><path fill="#e77836" d="m8 14 7-6 8 2 2 7-7 7-10-4Z"/><path d="m10 15 6-6 5 4-3 9-6-3Z" fill="#fff4aa"/><path d="m16 9 5 4-3 9Z" fill="#ffc448"/><path d="m24 0 1.4 4.6L30 6l-4.6 1.4L24 12l-1.4-4.6L18 6l4.6-1.4Z" fill="#fff"/></svg>'
+  function caveNavBar() {
+    const tripCount = S.info?.trips ? S.info.trips.sent || S.info.trips.active?.length || '' : ''
+    const tabs = [
+      ['dispatch', '日常派遣', '常规均值配队'],
+      ['supreme', '至尊晶洞推演', '逐趟落层推演 · 进阶'],
+      ['ranks', '逐洞配队', '我的 Box / 满练参考'],
+      ['review', '已派队伍' + (tripCount ? ' ' + tripCount : ''), '今日实绩与纪录'],
+    ]
+    return (
+      '<nav class="ugNav" aria-label="地下通道功能">' +
+      tabs
+        .map(([k, title, sub]) => {
+          const isSup = k === 'supreme'
+          return (
+            `<button type="button" class="ugTab ${isSup ? 'ugTabSupreme' : ''} ${caveTab === k ? 'on' : ''}" data-do="caveTab:${k}" aria-pressed="${caveTab === k}">` +
+            (isSup
+              ? `<span class="ugSupRow">${supremeGemSvg}<strong>${esc(title)}</strong><em class="ugSupBadge">核心推演</em></span>`
+              : `<strong>${esc(title)}</strong>`) +
+            `<small>${esc(sub)}</small></button>`
+          )
+        })
+        .join('') +
+      '</nav>'
+    )
+  }
+  function caveView() {
+    const l = S.info
+    const heading = header(
+      '地下通道',
+      b('队伍夹' + (plans.length ? ' ' + plans.length : ''), 'go:saved', 'chip'),
+      'gem',
+      remainingLabel('caves'),
+    )
+    const nav = caveNavBar()
+    if (caveTab === 'ranks') {
+      return heading + `<div class="page" id="app">${nav}<div id="afterPage"></div></div>`
+    }
+    if (caveTab === 'review') {
+      if (!l?.trips) {
+        return (
+          heading +
+          `<div class="page" id="app">${nav}<div class="duIntro">` +
+          (l
+            ? '这份 Box 缺少派遣记录。请重新同步完整进度或导入游戏存档 JSON。'
+            : '同步一次完整进度或导入存档 JSON，即可查看今日已派队伍与洞窟最高纪录。') +
+          b(l ? '同步本机 Box' : '同步 Box', l ? 'localSync' : 'sync', 'primary') +
+          '</div></div>'
+        )
+      }
+      return heading + `<div class="page" id="app">${nav}<div id="afterPage"></div></div>`
+    }
+    if (caveTab === 'supreme') {
+      const risk =
+        '<div class="ugRiskNote" role="note">⚠️ <b>风险提示：</b>至尊晶洞推演会预读存档中未揭示的掉落序列，可能违反游戏规则并存在清档或封号风险，请自行评估后使用。</div>'
+      if (!l) return heading + `<div class="page" id="app">${nav}${risk}${emptyBox()}</div>`
+      const full =
+        ['Chrome 本机', '本机存档'].includes(read('live', null)?.source) &&
+        l.tick > 0 &&
+        l.seq?.length === S.box?.mons?.length
+      const bays = caveBaysStrip(l)
+      if (!full) {
+        return (
+          heading +
+          `<div class="page" id="app">${nav}${risk}${bays}<div class="mrMissing">当前仅有精简 Box，至尊晶洞推演需要同步完整进度或导入完整存档 JSON。` +
+          b(Site.publicPage ? '同步 Box' : '同步本机 Box', Site.publicPage ? 'sync' : 'localSync', 'primary') +
+          b('导入存档 JSON', 'file', 'chip') +
+          '</div></div>'
+        )
+      }
+      if (S.left.caves === 0) {
+        return (
+          heading +
+          `<div class="page" id="app">${nav}${risk}${bays}<div class="empty"><h3>今天的探险次数已用完</h3><p>日切重置后同步最新存档即可推演新一天的至尊路线。</p>` +
+          b('查看已派队伍', 'caveTab:review', 'primary') +
+          b('常规派遣明日预演', 'cavePreviewReset', 'chip') +
+          '</div></div>'
+        )
+      }
+      return (
+        heading +
+        `<div class="page" id="app">${nav}${risk}<div id="mineStudy">${bays}<div id="ugSupremeHost"></div></div></div>`
+      )
+    }
+    if (!l) {
+      return (
+        heading +
+        `<div class="page" id="app">${nav}<div class="duIntro">尚未导入完整进度，仍可先点上方「逐洞配队 → 全图鉴满练参考」查看 12 洞窟最强阵容与可达层数。${b('看满练参考', 'caveQuickRef', 'chip')}</div>${emptyBox()}</div>`
+      )
+    }
+    const bays = caveBaysStrip(l)
+    if (S.left.caves === 0 && !extra.caves.previewReset) {
+      return (
+        heading +
+        `<div class="page" id="app">${nav}${bays}<div class="empty"><h3>今天的派遣已用完</h3><p>可以核对今日已派队伍的通关实绩，或提前预演明日日切后的常规派遣阵容。</p>` +
+        b('查看已派队伍', 'caveTab:review', 'primary') +
+        b('预演明日重置路线', 'cavePreviewReset', 'chip') +
+        '</div></div>'
+      )
+    }
+    const pick = MinePlans.get(l)
+    const pickedKey = pick?.key && pick.key !== 'premium' ? pick.key : null
+    const title = extra.caves.previewReset
+      ? '明日重置预演 · 常规路线'
+      : pickedKey
+        ? '常规路线 · ' + MinePlans.names[pickedKey]
+        : '常规日常派遣 · 选择目标路线'
+    const subHint = extra.caves.previewReset
+      ? '按明日满次数预演，寄养与在途成员暂不计入'
+      : pickedKey
+        ? '点表格任意一行可即时切换路线，未刷新页面前保留计算结果'
+        : '按公开奖池估算长期平均收益。'
+    const supremeSummary = MinePlans.report(window.personalCaves?.report(l))
+    return (
+      heading +
+      `<div class="page" id="app">${nav}<div id="mineStudy">` +
+      `<div class="mrHeading"><div><h3>${title}</h3><small>${subHint}</small></div>` +
+      `${extra.caves.previewReset && S.left.caves === 0 ? b('退出预演', 'cavePreviewReset', 'chip') : ''}` +
+      `${b('重新计算', 'mineAgain', 'chip')}</div>` +
+      `${supremeSummary ? `<div id="mrProjection">${supremeSummary}</div>` : ''}` +
+      `<section class="passages">${bays}<section id="mineChoices"><div id="mrAverages"></div></section><div id="mrParties"></div></section></div></div>`
+    )
+  }
+  function activeMineKey(plans) {
+    const picked = MinePlans.get(S.info)?.key
+    if (picked && picked !== 'premium' && (!plans || plans[picked])) return picked
+    if (plans?.both?.rows?.length) return 'both'
+    return plans ? Object.keys(plans).find((k) => plans[k]?.rows?.length) || 'both' : ''
+  }
   function mountAverages() {
     const choices = $('#mineChoices')
     if (!choices) return
-    const mount = () => {
-      if (
-        !choices.isConnected ||
-        (choices.tagName === 'DETAILS' && !choices.open) ||
-        choices.querySelector('#mrGrid')
-      )
-        return
-      const l = S.info
-      const key = MinePlans.get(l)?.key
-      const j = B.daily('caves', extra.caves)
-      const plans = j?.result?.plans || j?.previous || j?.plans
-      const plan = plans?.[key]
-      if (j?.result && plan?.schedule?.follow) MinePlans.set(l, key, extra.caves.loan, plan.schedule.follow)
-      const loan = buttons(
-        [
-          ['ready', '可借好友'],
-          ['own', '只用自己的'],
-          ['all', '全名单预演'],
-        ],
-        extra.caves.loan,
-        'loan',
-        'stretch',
-      )
-      const loading = j?.result ? '' : loadView(j)
-      if (j?.previous && !j.result && !j.error) j.label = '正在按新路线复核'
-
-      const none = j?.result && !Object.values(plans).some((p) => p.rows?.length)
-      const table = `
-      <div class="mrBar"><b>剩余 ${S.left.caves} 趟 · 长期均值</b>${loan}</div>
-      <div id="mrGrid">${MinePlans.grid(plans, key, !!j?.result)}</div>
-      ${loading}${none ? '<p>' + esc(Object.values(plans)[0]?.notes?.[0] || '没有可派的队伍，收队后再同步。') + '</p>' : ''}
-      <small class="mrHint">按奖池概率估算 · 折价含直接碎片 · 用时按并发计算</small>
-    `
-      const teams =
-        plan && (j?.result || j?.previous || plan.schedule?.followMode === 'continued')
-          ? ordinaryTeams(plan, key)
-          : ''
-      $('#mrAverages').innerHTML = table
-      $('#mrParties').innerHTML = teams
+    const l = S.info
+    const j = B.daily('caves', extra.caves)
+    const plans = j?.result?.plans || j?.previous || j?.plans
+    const key = activeMineKey(plans)
+    const plan = plans?.[key]
+    const explicit = MinePlans.get(l)?.key
+    if (j?.result && explicit && explicit !== 'premium' && plans?.[explicit]?.schedule?.follow) {
+      MinePlans.set(l, explicit, extra.caves.loan, plans[explicit].schedule.follow, extra.caves.timeSave)
     }
-    if (choices.tagName === 'DETAILS') choices.ontoggle = mount
-    mount()
+    const loan = buttons(
+      [
+        ['ready', '可借好友'],
+        ['own', '只用自己的'],
+        ['all', '全名单预演'],
+      ],
+      extra.caves.loan,
+      'loan',
+      'stretch',
+    )
+    const timeSwitch = `<button type="button" class="ugTimeToggle ${extra.caves.timeSave ? 'on' : ''}" data-do="mineTimeSave" role="switch" aria-checked="${!!extra.caves.timeSave}" title="${extra.caves.timeSave ? '已开启省时间：主目标期望相近时选总用时最短，无主目标产出的副队按最快结束排班' : '默认关闭：日切窗口内只按总奖励最大化排班，绝不为了省几分钟牺牲碎片或糖果'}"><span class="ugSwitchTrack"><span class="ugSwitchDot"></span></span><span>省时间</span></button>`
+    const loading = j?.result ? '' : loadView(j)
+    if (j?.previous && !j.result && !j.error) j.label = '正在按新条件复核'
+
+    const none = j?.result && !Object.values(plans).some((p) => p.rows?.length)
+    const leftCount = extra.caves.previewReset && S.left.caves === 0 ? S.capacity : S.left.caves
+    const modeNote = extra.caves.timeSave
+      ? '已开启「省时间」：保住主目标期望前提下优先耗时最短（高阶目标下无产出的凑数副队按最快收工排班）'
+      : '当前默认「奖励最大化」：日切前能派出即可，不比谁耗时短，所有队伍与副队均按总奖励越多越好选层'
+    const table = `
+      <div class="mrBar"><b>${extra.caves.previewReset && S.left.caves === 0 ? '明日预演 ' + leftCount + ' 趟' : '剩余 ' + leftCount + ' 趟'} · 6 种目标对比（点行切换阵容）</b><div class="ugMineControls">${timeSwitch}${loan}</div></div>
+      <div id="mrGrid">${MinePlans.grid(plans, key, !!j?.result, !!extra.caves.timeSave)}</div>
+      ${loading}${none ? '<p>' + esc(Object.values(plans)[0]?.notes?.[0] || '没有可派的队伍，收队后再同步。') + '</p>' : ''}
+      <small class="mrHint">${modeNote} · 同一浏览器会话内缓存结果，点右上角「重新计算」可刷新</small>
+    `
+    const teams =
+      plan && (j?.result || j?.previous || plan.schedule?.followMode === 'continued')
+        ? ordinaryTeams(plan, key)
+        : ''
+    $('#mrAverages').innerHTML = table
+    $('#mrParties').innerHTML = teams
   }
   function ordinaryTeams(plan, key) {
     const s = MinePlans.summary(plan)
@@ -1265,10 +1681,11 @@
       ' · 碎片 ' +
       fmt(x.shards, 0)
     let html =
-      brief(title, b('重新排队', 'mineAgain', 'chip')) +
+      brief(title, b('重新计算', 'mineAgain', 'chip')) +
       (status ? '<small class="mrHint">' + status + '</small>' : '') +
       '<div class="mrSub">' +
       MinePlans.names[key] +
+      (extra.caves.timeSave ? ' · 省时间模式' : ' · 奖励最大化') +
       ' · 预计派 ' +
       fmt(s.count, 1) +
       ' 趟 · ' +
@@ -1281,8 +1698,9 @@
     html +=
       '<div class="mrTeams">' +
       first
-        .map((x) =>
-          lineup(
+        .map((x) => {
+          const passText = x.mean < x.floor ? '首层未过' : '预计通过 ' + fmt(x.mean, 0) + ' 层'
+          return lineup(
             x.team,
             x.bay +
               1 +
@@ -1290,14 +1708,13 @@
               B.caveName(x.theme) +
               ' · ' +
               x.floor +
-              ' 层出发 → 预计通过 ' +
-              fmt(x.mean, 0) +
-              ' 层',
+              ' 层出发 → ' +
+              passText,
             caveTime(s, x.startMin + x.minutes) + ' 预计返回 · ' + teamLoot(x),
             false,
             x,
-          ),
-        )
+          )
+        })
         .join('') +
       '</div>'
     if (later.length)
@@ -1323,20 +1740,22 @@
   function changeMine(key, replan = false) {
     const j = B.daily('caves', extra.caves)
     const old = MinePlans.get(S.info)
-    const next = j?.result?.plans?.[key]
+    const targetKey = key || activeMineKey(j?.result?.plans) || 'both'
+    const next = j?.result?.plans?.[targetKey]
     if (!replan && !next?.rows?.length) return
-    window.personalCaves?.forget()
-    MinePlans.set(S.info, key, extra.caves.loan, replan ? null : next?.schedule?.follow)
-    // All six plans have just been independently re-scored. When switching
-    // release the old trios and start a fresh comparison with the new goal first.
-    if (old || replan) {
-      B.stop(j.key)
+    const wasContinued =
+      old?.key &&
+      old.key !== 'premium' &&
+      old.key !== targetKey &&
+      j?.result?.plans?.[old.key]?.schedule?.followMode === 'continued'
+    MinePlans.set(S.info, targetKey, extra.caves.loan, replan ? null : next?.schedule?.follow, extra.caves.timeSave)
+    if (replan || wasContinued) {
+      if (j) B.stop(j.key)
       const fresh = B.daily('caves', extra.caves)
-      if (!replan) fresh.previous = j.result.plans
+      if (!replan && fresh && j?.result?.plans) fresh.previous = j.result.plans
     }
     sheet(true)
-    if (!replan) $('#app .passages')?.scrollIntoView({ block: 'start' })
-    flash('今日路线 · ' + MinePlans.names[key])
+    flash((replan ? '正在重新计算 · ' : '已切换至 · ') + MinePlans.names[targetKey])
   }
   const star = (n) =>
     b(
@@ -1415,14 +1834,47 @@
         const { k, n, score } = x,
           done = S.draw.done?.[k],
           got = S.shiny.has(n),
-          picked = S.draw.reg === k
+          picked = S.draw.reg === k,
+          first = !S.draw.reg && S.draw.first === k,
+          reroll = S.draw.reroll === k,
+          from = !picked && S.draw.from === k
         if (!get(n)) return '<div class="raEntry raWait"><small>' + esc(region[k]) + '</small>待公布</div>'
         const value = score ? fmt(HandbookRatings.grade(score.score), 1) : '暂无评分',
-          title = score?.id && score.id !== n ? name(score.id) + ' ' + value : value
+          title = score?.id && score.id !== n ? name(score.id) + ' ' + value : value,
+          badge = done
+            ? '已完成'
+            : picked
+              ? S.draw.from
+                ? '已重抽'
+                : '已抽取'
+              : first
+                ? '首抽落点'
+                : reroll
+                  ? '重抽落点'
+                  : from
+                    ? '原抽取'
+                    : got
+                      ? '已收集'
+                      : x === best
+                        ? '最高分'
+                        : '',
+          cls = picked
+            ? 'drawn'
+            : first
+              ? 'drawn pending'
+              : reroll
+                ? 'reroll'
+                : done
+                  ? 'complete'
+                  : from
+                    ? 'abandoned'
+                    : best === x
+                      ? 'highest'
+                      : ''
         return b(
-          `<div class="raArea">${esc(region[k])} <em>${done ? '已完成' : picked ? '已抽取' : got ? '已收集' : x === best ? '最高分' : ''}</em></div>${sprite(n, compact ? 46 : 73, true)}<div class="raText"><strong>${esc(name(n))}</strong>${compact ? '' : types(n)}<div class="raScore">${esc(title)}${compact || !score ? '' : '<small>第 ' + score.rank + ' 名</small>'}</div>${compact ? '' : '<small>' + (got ? '✓ 异色已收集' : '异色未收集') + '</small>'}</div>`,
+          `<div class="raArea">${esc(region[k])} <em>${badge}</em></div>${sprite(n, compact ? 46 : 73, true)}<div class="raText"><strong>${esc(name(n))}</strong>${compact ? '' : types(n)}<div class="raScore">${esc(title)}${compact || !score ? '' : '<small>第 ' + score.rank + ' 名</small>'}</div>${compact ? '' : '<small>' + (got ? '✓ 异色已收集' : '异色未收集') + '</small>'}</div>`,
           score ? 'score:' + score.id : 'mon:' + n,
-          'raEntry ' + (picked ? 'drawn' : done ? 'complete' : best === x ? 'highest' : ''),
+          'raEntry ' + cls,
           name(n) + ' · ' + title,
         )
       })
@@ -1443,22 +1895,68 @@
   function raids() {
     const slots = B.times(),
       list = slots.flatMap((s) => s.raids.map((r) => ({ ...r, at: s.at })))
-    const bosses = [...new Map(list.map((r) => [r.megaId, r.nameZh]))]
-    const picked = list.filter(
-      (r) =>
-        (!weekFilter || weekFilter === r.megaId) && (!missingStone || !S.info?.atlas.stones?.[r.key]?.normal),
-    )
+    const picked = weekFilter ? list.filter((r) => r.megaId === weekFilter) : list
+    const curKey = S.draw.reg || S.draw.first,
+      nextKey = S.draw.reroll,
+      fromKey = S.draw.from,
+      curMon = curKey ? Number(S.raid[curKey]) : 0,
+      nextMon = nextKey ? Number(S.raid[nextKey]) : 0,
+      nextGot = !!(nextMon && S.shiny.has(nextMon))
+    const nextBadge = nextKey
+      ? `<span class="pill ${nextGot ? 'raWarnPill' : 'raNextPill'}">再抽必落 → ${esc(region[nextKey])}${nextGot ? '（已收集）' : ''}</span>`
+      : ''
+    const drawPills =
+      S.draw.reg && fromKey
+        ? pill(region[S.draw.reg] + '已重抽（原' + region[fromKey] + '）')
+        : S.draw.reg
+          ? pill(region[S.draw.reg] + (S.draw.done?.[S.draw.reg] ? '已完成' : '已抽取')) +
+            (nextBadge ? ' ' + nextBadge : '')
+          : S.draw.first
+            ? pill('首抽 → ' + region[S.draw.first]) + (nextBadge ? ' ' + nextBadge : '')
+            : pill('每日轮换')
+    let verdict = '',
+      verdictCls = ''
+    if (curKey && nextKey && get(curMon) && get(nextMon)) {
+      const curGot = S.shiny.has(curMon),
+        curSc = raidRating(curMon)?.score ?? -1,
+        nextRating = raidRating(nextMon),
+        nextSc = nextRating?.score ?? -1
+      if (!curGot && nextGot) {
+        verdict = `再随机一次会跳去已收集的${region[nextKey]}（${name(nextMon)}）且不可退回，建议保留${region[curKey]}`
+        verdictCls = 'warn'
+      } else if (curGot && !nextGot) {
+        verdict = `当前${region[curKey]}异色已收集，再随机一次必落未收集的${region[nextKey]}（${name(nextMon)}），建议重抽`
+        verdictCls = 'good'
+      } else if (nextSc > curSc) {
+        const nextTitle =
+          nextRating?.id && nextRating.id !== nextMon
+            ? `${name(nextMon)} → ${name(nextRating.id)} ${fmt(HandbookRatings.grade(nextSc), 1)} 分`
+            : name(nextMon)
+        verdict = `再随机一次必落更高分的${region[nextKey]}（${nextTitle}），${curGot && nextGot ? '两区均已收集' : '建议重抽'}`
+        verdictCls = curGot && nextGot ? '' : 'good'
+      } else {
+        verdict = `再随机一次会落到较低分的${region[nextKey]}（${name(nextMon)}）且不可退回，建议保留${region[curKey]}`
+        verdictCls = 'warn'
+      }
+    } else if (S.draw.reg && fromKey) {
+      verdict = `已使用今日重抽机会：原${region[fromKey]}已作废，当前锁定${region[S.draw.reg]}`
+    }
     let prev = ''
     return (
-      header('每日团战', b('每周备战', 'go:weekly', 'chip') + b('精灵评分', 'nav:ranks', 'chip')) +
+      header('每日团战') +
       '<div class="page">' +
-      brief('今日异色', pill(S.draw.reg ? region[S.draw.reg] + '已抽取' : '每日轮换')) +
+      brief('今日异色', '<span class="raPills">' + drawPills + '</span>') +
       dailyOpponents() +
-      '<small class="raHint">幼体按常规进化后的最高分显示</small>' +
+      `<div class="raFoot"><small class="raHint">按进化链与超级形态中的最高分显示</small>${verdict ? `<small class="raVerdict ${verdictCls}">${esc(verdict)}</small>` : ''}</div>` +
       brief('章节团战', pill('本地时间 · 还需满足天气')) +
-      '<div class="inline controls">' +
-      option('首领', [[0, '全部'], ...bosses], weekFilter, 'week') +
-      (S.info ? b('缺普通石', 'stone', 'chip ' + (missingStone ? 'on' : '')) : '') +
+      '<div class="raBosses" role="group" aria-label="筛选章节团战首领">' +
+      `<button type="button" data-do="weekBoss:0" aria-pressed="${!weekFilter}"><span class="raAllIcon">${ic('cal', 22)}</span><strong>全部</strong><small>${list.length} 场</small></button>` +
+      tideRaids
+        .map(
+          (r) =>
+            `<button type="button" data-do="weekBoss:${r.megaId}" aria-pressed="${weekFilter === r.megaId}" title="${esc(r.nameZh)} · 第 ${r.chapter} 章">${sprite(r.megaId, 46)}<strong>${esc(r.nameZh.replace(/^超级/, ''))}</strong><small>第 ${r.chapter} 章</small></button>`,
+        )
+        .join('') +
       '</div>' +
       (picked
         .map((r) => {
@@ -1479,7 +1977,10 @@
     )
   }
   function nursery() {
-    return header('培育屋 · 孵蛋与练级', '', 'grow') + '<div class="page"><div id="nurseryPlan"></div></div>'
+    return (
+      header('培育屋', b('工具箱', 'nav:kit', 'bare'), 'grow', '孵异色 · 极速冲级 · 挂机搭配') +
+      '<div class="page"><div id="nurseryPlan"></div></div>'
+    )
   }
   function libraryHead(title, icon, extra = '') {
     return `<div class="libHead"><h1>${ic(icon, 25)}${title}</h1>${extra}</div><label class="lookup">${ic('find', 20)}<input type="search" id="term" autocomplete="off" placeholder="${mode === 'kit' ? '找工具' : '搜名字、编号、属性、地点或招式'}" value="${esc(term)}"></label>`
@@ -1633,6 +2134,53 @@
     }
     return h + '</div>'
   }
+  let wishRankPick = null
+  function wishPoolHtml(rank, actPrefix) {
+    const r = Number.isInteger(rank) && rank >= 0 && rank <= 5 ? rank : S.wish?.rank ?? 5
+    const underground = !S.box || (S.box.underground?.slots || 0) > 0 || (S.info?.chapter || 100) >= 14
+    const mega = !S.box || !!S.box.eliteProgress?.access?.regions?.includes('kalos')
+    const pool = Live.wishPool(r, { underground, mega })
+    const rankTabs = buttons(
+      [0, 1, 2, 3, 4, 5].map((n) => [n, 'R' + n + (S.wish?.knownRank && S.wish.rank === n ? '★' : '')]),
+      r,
+      actPrefix,
+    )
+    const activeRows = pool.active
+      .map(
+        (g) =>
+          `<div class="wishRow ${g.rare ? 'is-rare' : ''}"><b>${g.rare ? '✦ ' : ''}${esc(g.label)}</b><span>${esc(g.amountText)}</span><strong>${g.pct}%</strong></div>`,
+      )
+      .join('')
+    const lockedRows = pool.locked
+      .map(
+        (g) =>
+          `<div class="wishRow is-locked"><b>${esc(g.label)}</b><span>${esc(g.amountText)}</span><strong>${esc(g.reason)}</strong></div>`,
+      )
+      .join('')
+    return (
+      `<div class="wishBox">` +
+      `<div class="wishTags"><span>0 占槽 · 放盒生效</span><span>巴黎 00:00 刷新</span><span class="is-warn">许愿前先塞满寄放与蛋槽</span></div>` +
+      rankTabs +
+      `<div class="wishList">${activeRows}${lockedRows}</div>` +
+      `</div>`
+    )
+  }
+  function showWishModal(rank) {
+    const r = Number.isInteger(rank) && rank >= 0 && rank <= 5 ? rank : S.wish?.rank ?? 5
+    const status = S.wish
+      ? S.info
+        ? S.wish.done
+          ? '✓ 今日已领'
+          : '今日可许愿'
+        : 'R' + r + ' 奖池'
+      : 'R0–R5 奖池'
+    modal(
+      '基拉祈心愿 · ' + status,
+      wishPoolHtml(r, 'wishModalRank') +
+        `<div class="wishFoot">${b('去培育屋', 'go:nursery', 'chip')}${b('基拉祈图鉴', 'mon:385', 'bare')}</div>`,
+      'wishDialog',
+    )
+  }
   function profile() {
     const m = get(id),
       t = S.targets.find((t) => t.id === id),
@@ -1651,6 +2199,10 @@
       `<div class="focus">${b(sprite(id, 110, shade), 'shade', '', '切换普通和异色')}<div><b>${types(id)}</b><small>${m.nameEn}</small>${pill(S.normal.has(id) ? '已登记' : '未登记', S.normal.has(id))}${pill(S.shiny.has(id) ? '✦ 异色' : '缺异色', S.shiny.has(id))}</div>${b(shade ? '看普通' : '看异色', 'shade', 'bare')}</div>
  <div class="inline profileBtns">${t ? b('挑战配队', 'fight:' + id + ':' + (t.elite ? t.next : 6), 'primary') : ''}${b(chosen.includes(id) ? '查看路线' : '＋ 补图路线', chosen.includes(id) ? 'go:route' : 'add:' + id, 'chip')}${b('算培养', 'budget:' + id, 'chip')}</div>` +
       ratingHint(id) +
+      (id === 385
+        ? brief('每日心愿', pill(S.wish?.done ? '今日已领' : '每日 1 次', !!S.wish && !S.wish.done)) +
+          wishPoolHtml(wishRankPick ?? S.wish?.rank ?? 5, 'wishMonRank')
+        : '') +
       (l
         ? brief('获取条件') + '<b>' + esc(l.place) + '</b> ' + esc(l.env) + '<p>' + esc(l.cond) + '</p>'
         : '') +
@@ -1728,7 +2280,7 @@
     ['go:bloc', '方块首领', 'medal', '口味'],
     ['go:candy', '糖果工厂', 'bolt', '属性'],
     ['go:tower', '对战塔', 'tower', '爬塔'],
-    ['go:nursery', '培育屋 · 孵蛋', 'grow', '孵蛋预览 产蛋 异色 蛋 离线 经验 辅助'],
+    ['go:nursery', '培育屋 · 孵蛋与冲级', 'grow', '孵蛋预览 产蛋 生蛋 异色 蛋 离线 经验 冲级 升级 辅助 糖果 晶洞'],
     ['go:weekly', '每周备战', 'shine', '阿尔宙斯 世界首领 护盾 周二 传说超级团体战 每周团战 三相'],
     ['go:raid', '每日团战', 'cal', '超级 章节 每日'],
     ...SnapshotTools.list().map(([k, [, title, desc]]) => [
@@ -1754,7 +2306,7 @@
         .join('') +
       '</div>'
     return (
-      group('每日配队', toolsList.slice(8, 14)) +
+      group('每日配队', toolsList.slice(8, 13)) +
       brief('更多玩法') +
       quickTools() +
       group('图鉴与队伍', toolsList.slice(0, 8)) +
@@ -1850,93 +2402,266 @@
     $('#query').focus()
   }
   const leftViews = { map: mapBody, catch: catchMain, dex: dexMain, kit: kitMain }
-  let caveWorker
-  function mountCaveRanks() {
-    const host = $('#afterPage')
-    if (!S.box) {
-      host.innerHTML = emptyBox()
-      return
-    }
-    host.innerHTML =
-      '<p class="note" id="caveStatus">正在比较 12 个洞窟…</p>' +
-      Object.entries(caveNames)
-        .map(
-          ([k]) =>
-            '<details class="rankCave" id="rc-' +
-            k +
-            '"><summary>' +
-            B.caveName(k) +
-            B.caveTags(k) +
-            '<span class="caveScore"> · 等待计算</span></summary></details>',
-        )
-        .join('')
-    const worker = (caveWorker = new Worker('work/planner.js'))
-    const status = host.querySelector('#caveStatus')
-    function stop(text) {
-      worker.terminate()
-      status.textContent = text
-    }
-    worker.onerror = () => stop('计算程序加载失败，请刷新重试。')
-    worker.onmessage = ({ data }) => {
-      if (!host.isConnected) return worker.terminate()
-      if (data.error) return stop(data.error)
-      if (data.label) status.textContent = data.label
-      if (data.result) stop('按平均层数排序 · 每洞最多 20 队 · 点击洞名查看阵容和样本范围')
-      const r = data.partial
-      if (!r) return
-      const node = host.querySelector('#rc-' + r.theme)
-      const best = r.rows[0],
-        title = B.caveName(r.theme)
-      node.querySelector('.caveScore').textContent = best
-        ? ' · 均 ' + best.mean.toFixed(1) + ' 层 · 样本最高 ' + Math.max(...r.rows.map((x) => x.best)) + ' 层'
-        : ' · 暂无可用阵容'
-      node.ontoggle = () => {
-        if (!node.open || node.children.length > 1) return
-        node.insertAdjacentHTML(
-          'beforeend',
-          '<p class="note">' +
-            esc(r.notes.join(' ')) +
-            '</p>' +
-            r.rows
-              .map((x, i) =>
-                lineup(
-                  x.team,
-                  title + ' #' + (i + 1) + ' · 平均 ' + x.mean.toFixed(1) + ' 层',
-                  '起层 ' +
-                    r.floor +
-                    ' · ' +
-                    x.n +
-                    ' 次模拟 · 中间 80% 在 ' +
-                    x.lo +
-                    '–' +
-                    x.hi +
-                    ' 层 · 最高 ' +
-                    x.best +
-                    ' 层',
-                  false,
-                  x,
-                ),
-              )
-              .join(''),
-        )
+  const caveRankSessions = new Map()
+  function caveRankKey(modeName = caveRankMode, loanMode = caveRankLoan) {
+    if (modeName === 'dex') return 'dex-max-150'
+    if (!S.box) return ''
+    return ['box', B.versionOf(), loanMode, S.left?.caves === 0 ? 'reset' : 'live'].join(':')
+  }
+  function clearBoxCaveRanks() {
+    for (const [k, sess] of caveRankSessions) {
+      if (k.startsWith('box:')) {
+        sess.worker?.terminate()
+        sess.worker = null
+        caveRankSessions.delete(k)
       }
-      if (node.open) node.ontoggle()
+    }
+  }
+  function stopCaveRankSession(key = caveRankKey()) {
+    const sess = caveRankSessions.get(key)
+    if (!sess || sess.state !== 'running') return
+    sess.worker?.terminate()
+    sess.worker = null
+    sess.state = 'stopped'
+    sess.label = '计算已暂停（已完成 ' + sess.doneCount + ' / ' + sess.total + ' 洞），点「重新计算」可重跑'
+    if (panel === 'caves' && caveTab === 'ranks') drawCaveRanks()
+  }
+  function startCaveRankSession(force = false) {
+    const fullDex = caveRankMode === 'dex'
+    if (!fullDex && !S.box) return null
+    const key = caveRankKey()
+    const existing = caveRankSessions.get(key)
+    if (existing && !force) return existing
+    existing?.worker?.terminate()
+    const total = Object.keys(caveNames).length
+    const firstTheme = Object.keys(caveNames)[0]
+    const sess = {
+      key,
+      fullDex,
+      loan: caveRankLoan,
+      state: 'running',
+      progress: 1,
+      doneCount: 0,
+      total,
+      activeTheme: firstTheme,
+      label: '准备比较 12 个洞窟…',
+      error: '',
+      caves: new Map(),
+      openThemes: existing?.openThemes || new Set(),
+      worker: null,
+    }
+    caveRankSessions.set(key, sess)
+    const worker = (sess.worker = new Worker('work/planner.js'))
+    const syncView = (updatedTheme) => {
+      if (panel === 'caves' && caveTab === 'ranks' && sess.key === caveRankKey()) {
+        updateCaveRanksDOM(sess, updatedTheme)
+      }
+    }
+    worker.onerror = () => {
+      if (sess.worker !== worker) return
+      worker.terminate()
+      sess.worker = null
+      sess.state = 'error'
+      sess.error = '计算程序加载失败，请点「重新计算」重试。'
+      syncView()
+    }
+    worker.onmessage = ({ data }) => {
+      if (sess.worker !== worker) return
+      if (data.error) {
+        worker.terminate()
+        sess.worker = null
+        sess.state = 'error'
+        sess.error = data.error
+        return syncView()
+      }
+      if (data.theme) sess.activeTheme = data.theme
+      if (Number.isFinite(data.done)) sess.doneCount = data.done
+      if (Number.isFinite(data.value)) sess.progress = Math.max(sess.progress, Math.min(100, data.value))
+      if (data.label) sess.label = data.label
+      if (data.partial) {
+        sess.caves.set(data.partial.theme, data.partial)
+        sess.doneCount = sess.caves.size
+        const keys = Object.keys(caveNames)
+        const nextIdx = keys.indexOf(data.partial.theme) + 1
+        sess.activeTheme = keys[nextIdx] || ''
+        syncView(data.partial.theme)
+        return
+      }
+      if (data.result) {
+        worker.terminate()
+        sess.worker = null
+        sess.state = 'done'
+        sess.progress = 100
+        sess.doneCount = total
+        sess.activeTheme = ''
+        sess.label = fullDex
+          ? '全图鉴满练参考计算完成 · 每洞列出最强 10 支三人队与可达层数（未刷新页面前保留）'
+          : '我的 Box 逐洞配队计算完成 · 每洞最多 20 队（未刷新页面前保留）'
+        syncView()
+        return
+      }
+      syncView()
     }
     worker.postMessage({
-      box: S.box,
-      info: S.info,
+      box: fullDex ? null : S.box,
+      info: fullDex ? null : S.info,
       all: true,
       opt: {
         mode: 'caves',
         kind: 'rank',
-        theme: 'flooded',
+        theme: firstTheme,
+        fullDex,
+        limit: fullDex ? 10 : 20,
         deep: true,
         noUpgrades: true,
-        useLoans: true,
+        useLoans: !fullDex && caveRankLoan !== 'own',
         fullLoans: false,
-        reset: S.left?.caves === 0,
+        reset: !fullDex && S.left?.caves === 0,
       },
     })
+    return sess
+  }
+  function caveScoreText(sess, k) {
+    const r = sess.caves.get(k)
+    if (r) {
+      const best = r.rows[0]
+      return best
+        ? ' · 均 ' +
+            best.mean.toFixed(1) +
+            ' 层 · 80% ' +
+            best.lo +
+            '–' +
+            best.hi +
+            ' 层 · 最高 ' +
+            Math.max(...r.rows.map((x) => x.best)) +
+            ' 层'
+        : ' · 暂无可用阵容'
+    }
+    if (sess.state === 'running') return sess.activeTheme === k ? ' · 计算中…' : ' · 等待计算'
+    if (sess.state === 'stopped') return ' · 已暂停'
+    return ' · 待计算'
+  }
+  function caveDetailBody(r, fullDex) {
+    const title = B.caveName(r.theme)
+    if (!r.rows.length) return '<p class="note">' + esc(r.notes.join(' ') || '暂无符合限制的三人队伍。') + '</p>'
+    return (
+      '<p class="note">' +
+      esc(r.notes.join(' ')) +
+      '</p>' +
+      r.rows
+        .map((x, i) =>
+          lineup(
+            x.team,
+            title + (fullDex ? ' · 满练参考 #' : ' #') + (i + 1) + ' · 平均 ' + x.mean.toFixed(1) + ' 层',
+            '起层 ' +
+              r.floor +
+              ' · ' +
+              x.n +
+              ' 次模拟 · 中间 80% 在 ' +
+              x.lo +
+              '–' +
+              x.hi +
+              ' 层 · 样本最高 ' +
+              x.best +
+              ' 层',
+            false,
+            x,
+          ),
+        )
+        .join('')
+    )
+  }
+  function caveRanksProgressHtml(sess) {
+    if (sess.state === 'error') {
+      return `<div class="empty">${esc(sess.error)}${b('重新计算', 'caveRankRerun', 'primary')}</div>`
+    }
+    if (sess.state === 'running') {
+      return `<div class="waiting ugRankWait" role="status"><div class="inline"><strong>正在计算逐洞配队 · 已完成 ${sess.doneCount} / ${sess.total} 洞（${sess.progress}%）</strong>${b('停止', 'caveRankStop', 'bare')}</div><progress max="100" value="${sess.progress}"></progress><small>${esc(sess.label)} · 切到其他标签或页面后结果自动保留</small></div>`
+    }
+    return `<div class="ugRankBanner"><span>${esc(sess.label)}</span>${b(ic('sync', 15) + ' 重新计算', 'caveRankRerun', 'chip')}</div>`
+  }
+  function updateCaveRanksDOM(sess, updatedTheme) {
+    const host = $('#afterPage')
+    if (!host) return
+    const statusBox = host.querySelector('#caveRankStatus')
+    if (statusBox) statusBox.innerHTML = caveRanksProgressHtml(sess)
+    for (const k of Object.keys(caveNames)) {
+      const node = host.querySelector('#rc-' + k)
+      if (!node) continue
+      const scoreEl = node.querySelector('.caveScore')
+      if (scoreEl) scoreEl.textContent = caveScoreText(sess, k)
+      if (updatedTheme === k && node.open && node.children.length <= 1 && sess.caves.has(k)) {
+        node.insertAdjacentHTML('beforeend', caveDetailBody(sess.caves.get(k), sess.fullDex))
+      }
+    }
+  }
+  function drawCaveRanks() {
+    const host = $('#afterPage')
+    if (!host) return
+    const modeTabs = buttons(
+      [
+        ['box', '我的 Box' + (S.box ? '（' + S.members.length + ' 只）' : '')],
+        ['dex', '全图鉴满练参考'],
+      ],
+      caveRankMode,
+      'caveRankMode',
+      'ugSourceTabs',
+    )
+    const loanTabs =
+      caveRankMode === 'box' && S.box
+        ? buttons(
+            [
+              ['ready', '含可借好友'],
+              ['own', '仅自有'],
+            ],
+            caveRankLoan,
+            'caveRankLoan',
+            'duScope',
+          )
+        : ''
+    if (caveRankMode === 'box' && !S.box) {
+      host.innerHTML =
+        `<div class="ugRankTop">${modeTabs}</div>` +
+        `<div class="duIntro">尚未导入自己的 Box，可先同步进度，或切换到上方「全图鉴满练参考」查看全服满练三人组能下到多少层。${b('切换到全图鉴满练参考', 'caveRankMode:dex', 'chip')}</div>` +
+        emptyBox()
+      return
+    }
+    const sess = startCaveRankSession(false)
+    host.innerHTML =
+      `<div class="ugRankTop">${modeTabs}<div class="ugRankRight">${loanTabs}${sess.state === 'running' ? b('重新计算', 'caveRankRerun', 'chip') : ''}</div></div>` +
+      `<div id="caveRankStatus">${caveRanksProgressHtml(sess)}</div>` +
+      Object.keys(caveNames)
+        .map((k) => {
+          const isOpen = sess.openThemes.has(k)
+          const r = sess.caves.get(k)
+          return (
+            `<details class="rankCave" id="rc-${k}" ${isOpen ? 'open' : ''}><summary>` +
+            B.caveName(k) +
+            B.caveTags(k) +
+            `<span class="caveScore">${esc(caveScoreText(sess, k))}</span></summary>` +
+            (isOpen && r ? caveDetailBody(r, sess.fullDex) : '') +
+            '</details>'
+          )
+        })
+        .join('')
+    for (const k of Object.keys(caveNames)) {
+      const node = host.querySelector('#rc-' + k)
+      if (!node) continue
+      node.ontoggle = () => {
+        if (node.open) {
+          sess.openThemes.add(k)
+          const r = sess.caves.get(k)
+          if (r && node.children.length <= 1) {
+            node.insertAdjacentHTML('beforeend', caveDetailBody(r, sess.fullDex))
+          }
+        } else {
+          sess.openThemes.delete(k)
+        }
+      }
+    }
+  }
+  function mountCaveRanks() {
+    drawCaveRanks()
   }
   function mountUpdates() {
     const host = $('#afterPage')
@@ -1978,7 +2703,7 @@
     run('/check')
   }
   const panels = {
-    caveRanks: () => toolPage('逐洞配队', b('地下通道', 'go:caves', 'chip')),
+    caveRanks: caveView,
     ...(Site.publicPage ? {} : { updates: () => toolPage('攻略更新', '') }),
     ...Object.fromEntries(
       SnapshotTools.list().map(([k, [, t]]) => [
@@ -1987,12 +2712,12 @@
       ]),
     ),
     weekly: () =>
-      header('每周备战', b('每日团战', 'go:raid', 'bare')) +
+      header('每周备战', Weekly.tabs(S, uiApi), 'shine') +
       Weekly.page(S, { ...uiApi, b, loadView, register: (...args) => clickRows.push(teamSet(...args)) - 1 }),
     ledger: catchMain,
     ranks: () => toolPage('精灵评分', b('培养计划', 'nav:grow', 'chip')),
     swap: () => toolPage('交换推荐', b('已挂订单', 'go:offers', 'chip')),
-    review: () => toolPage('已派队伍', b('地下通道', 'go:caves', 'chip')),
+    review: caveView,
 
     day: today,
     raid: raids,
@@ -2021,7 +2746,13 @@
   }
   function sheet(keep = false) {
     if (!S.blocLoading && (panel === 'bloc' || (panel === 'day' && mode === 'map'))) readCalendar()
-    caveWorker?.terminate()
+    if (panel === 'caveRanks') {
+      panel = 'caves'
+      caveTab = 'ranks'
+    } else if (panel === 'review') {
+      panel = 'caves'
+      caveTab = 'review'
+    }
     const y = keep ? $('.page')?.scrollTop : 0
     clickRows = []
     seenJob = null
@@ -2047,21 +2778,13 @@
             '</div>',
         )
     }
-    if (panel === 'review') {
-      if (!S.info?.trips)
-        $('#afterPage').innerHTML =
-          '<div class="duIntro">' +
-          (S.info
-            ? '这份 Box 缺少派遣记录。可以重新加载个人扩展并同步，或读取本机默认用户。'
-            : '同步一次 Box，就能查看已派队伍。') +
-          b(S.info ? '同步本机 Box' : '同步 Box', S.info ? 'localSync' : 'sync', 'primary') +
-          '</div>'
-      else Trips.mount($('#afterPage'), uiApi)
+    if (panel === 'caves' && caveTab === 'review' && S.info?.trips && $('#afterPage')) {
+      Trips.mount($('#afterPage'), uiApi)
     }
-    if (panel === 'caveRanks') mountCaveRanks()
+    if (panel === 'caves' && caveTab === 'ranks') mountCaveRanks()
     if (panel === 'updates' && !Site.publicPage) mountUpdates()
-    if (panel === 'caves') mountAverages()
-    mountMine(panel === 'caves')
+    if (panel === 'caves' && caveTab === 'dispatch') mountAverages()
+    mountMine(panel === 'caves' && caveTab === 'supreme')
     // A Chrome-backed daily route needs the same full save after manual sync.
     // Only this page's button opts into that source, never an import or a different tab.
     const syncButton = $('.syncBtn')
@@ -2110,8 +2833,11 @@
   }
   function refresh() {
     B.invalidate()
+    clearBoxCaveRanks()
     extra.caves.loan = MinePlans.get(S.info)?.loan || 'ready'
-    if (MinePlans.get(S.info)?.key !== 'premium' || S.left.caves === 0) window.personalCaves?.forget()
+    extra.caves.timeSave = !!MinePlans.get(S.info)?.timeSave
+    extra.caves.previewReset = false
+    if (S.left.caves === 0) window.personalCaves?.forget()
     queueBatch = false
     radarStart = 0
     if (!S.box) filter = 'all'
@@ -2120,11 +2846,84 @@
     render(true)
     radarScan()
   }
+  function patchHomeBosses() {
+    const host = $('#homeBosses')
+    if (!host) return
+    const board = duelBoard(true)
+    if (S.box) {
+      for (const t of board.rows) {
+        if (!jobs.has(B.bossKey(t.id, 6, 'ready'))) B.boss(t.id, 6, 'ready', false, 0)
+        if (!jobs.has(B.bossKey(t.id, 1, 'ready')))
+          B.boss(t.id, Math.min(t.next || 5, 5), 'ready', false, -1)
+      }
+    }
+    const body = host.querySelector('.duRows')
+    if (body && body.children.length === board.rows.length) {
+      const sum = host.querySelector('.duSummary')
+      if (sum && S.box && sum.outerHTML !== board.summary) sum.outerHTML = board.summary
+      for (const [i, t] of board.rows.entries()) {
+        const current = body.children[i]
+        const markup = board.row(t)
+        if (current._last !== markup) {
+          const tpl = document.createElement('template')
+          tpl.innerHTML = markup
+          const next = tpl.content.firstElementChild
+          if (next) {
+            next._last = markup
+            current.replaceWith(next)
+          }
+        }
+      }
+      return
+    }
+    host.innerHTML = homeBosses()
+  }
+  function patchRadar() {
+    const el = $('#radar')
+    if (!el) return
+    const html = radar()
+    if (el._last !== html) {
+      el._last = html
+      el.innerHTML = html
+    }
+  }
+  function patchTodayProgress() {
+    const listEl = $('#activityList')
+    if (!listEl || mode !== 'map' || panel !== 'day') return sheet(true)
+    const tpl = document.createElement('template')
+    tpl.innerHTML = today()
+    const nextList = tpl.content.querySelector('#activityList')
+    if (nextList && listEl.innerHTML !== nextList.innerHTML) listEl.innerHTML = nextList.innerHTML
+    const btn = $('.dayHeading [data-do="batch"]'),
+      nextBtn = tpl.content.querySelector('.dayHeading [data-do="batch"]')
+    if (btn && nextBtn && btn.innerHTML !== nextBtn.innerHTML) btn.innerHTML = nextBtn.innerHTML
+  }
+  function scheduleHomeUpdate() {
+    if (homeDelay) return
+    const busy = [...jobs.values()].some(
+      (x) => x.key.startsWith('boss-') && (x.worker || x.state === 'waiting'),
+    )
+    const flush = () => {
+      homeDelay = null
+      if (pointerDown) {
+        homeDelay = setTimeout(flush, 120)
+        return
+      }
+      patchHomeBosses()
+      patchRadar()
+    }
+    homeDelay = setTimeout(flush, busy ? 280 : 50)
+  }
   function radarScan() {
+    clearTimeout(scanTimer)
     if (S.box && mode === 'map' && panel === 'day') {
-      const list = S.targets.filter((t) => !t.reg)
-      queueDuels(list.length ? list : S.targets.slice(0, 6), true)
-      if ($('#homeBosses')) $('#homeBosses').innerHTML = homeBosses()
+      scanTimer = setTimeout(() => {
+        if (!S.box || mode !== 'map' || panel !== 'day') return
+        const list = S.targets.filter((t) => !t.reg)
+        queueDuels(list.length ? list : S.targets.slice(0, 6), true)
+        patchHomeBosses()
+        patchRadar()
+      }, 80)
     }
   }
   const gameLink =
@@ -2338,6 +3137,9 @@
       nurseryEgg,
       area,
       dexFilter,
+      caveTab,
+      caveRankMode,
+      caveRankLoan,
       dexPlanState: { ...dexPlanState },
       sy: $('.library')?.scrollTop || 0,
       py: $('.page')?.scrollTop || 0,
@@ -2362,8 +3164,12 @@
       nurseryEgg = 0,
       area = '',
       dexFilter = 'all',
+      caveTab = 'dispatch',
+      caveRankMode = 'box',
+      caveRankLoan = 'ready',
       dexPlanState = { region: '', method: 'all', view: 'shiny', limit: 20 },
     } = o)
+    gemOpen = false
     render()
     if ($('.library')) $('.library').scrollTop = o.sy
     if ($('.page')) $('.page').scrollTop = o.py
@@ -2398,7 +3204,19 @@
     } else {
       phoneSheet = true
       if (action === 'go') {
-        panel = a
+        if (a === 'tower') {
+          panel = 'weekly'
+          Weekly.change(S, 'kind', 'tower')
+        } else if (a === 'caveRanks') {
+          panel = 'caves'
+          caveTab = 'ranks'
+        } else if (a === 'review') {
+          panel = 'caves'
+          caveTab = 'review'
+        } else {
+          panel = a
+          if (a === 'caves' && v && ['dispatch', 'supreme', 'ranks', 'review'].includes(v)) caveTab = v
+        }
         if (panel === 'nursery') nurseryEgg = +v || 0
         if (panel === 'weekly' && v) Weekly.change(S, 'kind', v)
         if (panel === 'route' && v === 'browse') phoneSheet = false
@@ -2445,6 +3263,7 @@
       history.replaceState(null, '', location.pathname + location.search)
       navigate('nav', 'map', null, true)
     } else if (!key || ['today', 'home'].includes(key)) navigate('nav', 'map', null, true)
+    else if (key === 'caves' && a) navigate('go', 'caves', a, true)
     else if (key === 'weekly' && a) navigate('go', 'weekly', a, true)
     else if (Object.hasOwn(keys, key)) navigate('nav', key, null, true)
     else if (['scorer', 'rankings', 'scores'].includes(key)) navigate('nav', 'ranks', a, true)
@@ -2494,6 +3313,12 @@
       return sheet(true)
     }
     if (k === 'score') return navigate('nav', 'ranks', +a)
+    if (k === 'go' && a === 'wish') return showWishModal()
+    if (k === 'wishModalRank') return showWishModal(n)
+    if (k === 'wishMonRank') {
+      wishRankPick = n
+      return sheet(true)
+    }
     if (k === 'go' && ['swap', 'ranks', 'ledger'].includes(a))
       return navigate('nav', a === 'ledger' ? 'catch' : a)
     if (['nav', 'go', 'mon', 'budget'].includes(k)) return navigate(k, a, v)
@@ -2589,12 +3414,57 @@
       case 'switchRaid':
         focusSlot = (focusSlot + 1) % B.times()[0].raids.length
         return sheet(true)
-      case 'candyType':
-        if (panel !== 'candy' || !Live.dailyMeta.types.includes(a) || (extra.candy.type || S.candy) === a)
-          return
-        extra.candy = { type: a, stage: 0 }
+      case 'fgFilter':
+        if (panel !== 'candy') return
+        extra.candy.filter = a || 'all'
+        return sheet(true)
+      case 'candyStart':
+        if (panel !== 'candy') return
+        B.daily('candy', { ...extra.candy, start: true })
+        return sheet(true)
+      case 'candyType': {
+        const curType = extra.candy.type || S.candy
+        if (panel !== 'candy' || !Live.dailyMeta.types.includes(a) || curType === a) return
+        const byType = { ...extra.candy.byType }
+        if (curType) byType[curType] = extra.candy.stage || 0
+        extra.candy = { type: a, stage: byType[a] || 0, byType }
         sheet(true)
         return document.querySelector('[data-do="' + code + '"]')?.focus({ preventScroll: true })
+      }
+      case 'candyStage': {
+        if (panel !== 'candy') return
+        const curType = extra.candy.type || S.candy
+        const nextStage = n > 0 ? Math.max(5, Math.min(1000, Math.round(n / 5) * 5)) : 0
+        extra.candy.stage = nextStage
+        if (curType) (extra.candy.byType ??= {})[curType] = nextStage
+        extra.candy.stageOpen = false
+        return sheet(true)
+      }
+      case 'candyStep': {
+        if (panel !== 'candy') return
+        const curType = extra.candy.type || S.candy,
+          baseInfo = curType && B.candyInfo ? B.candyInfo(curType) : null,
+          j = B.daily('candy', extra.candy),
+          r = j?.result,
+          cur =
+            extra.candy.stage ||
+            r?.checkpoint?.stage ||
+            baseInfo?.autoStage ||
+            (baseInfo?.steady ? Math.min(1000, baseInfo.steady + 5) : 50),
+          nextStage = Math.max(5, Math.min(1000, Math.round((cur + n) / 5) * 5))
+        extra.candy.stage = nextStage
+        if (curType) (extra.candy.byType ??= {})[curType] = nextStage
+        return sheet(true)
+      }
+      case 'candyDrawer':
+        if (panel !== 'candy') return
+        extra.candy.stageOpen = !extra.candy.stageOpen
+        return sheet(true)
+      case 'candyRange':
+        if (panel !== 'candy') return
+        extra.candy.stageRange = n
+        extra.candy.stageOpen = true
+        return sheet(true)
       case 'blocRestore':
         if (panel === 'bloc' && B.restoreBloc()) sheet(true)
         return
@@ -2615,7 +3485,7 @@
       case 'batch': {
         const personal = hasLocalRoute()
         if (personal) resumeRoute()
-        const tasks = ['caves', 'candy', 'bloc', 'tower'].filter((k) => k === 'tower' || S.left[k] !== 0)
+        const tasks = ['caves', 'candy', 'bloc'].filter((k) => S.left[k] !== 0)
         if (queueBatch) {
           const done = tasks
             .filter((k) => k !== 'caves' || !personal)
@@ -2635,9 +3505,11 @@
                             : '查看推演'
                           : k === 'bloc' && !(S.boss && S.flavor)
                             ? '选择首领和口味'
-                            : done.find((j) => j.opt.mode === k)
-                              ? '查看阵容'
-                              : '查看进度',
+                            : k === 'candy' && !(extra.candy.type || S.candy)
+                              ? '选择今日属性'
+                              : done.find((j) => j.opt.mode === k)
+                                ? '查看阵容'
+                                : '查看进度',
                       ) +
                       ic('next'),
                     'go:' + k,
@@ -2651,22 +3523,35 @@
         }
         tasks
           .filter((k) => k !== 'caves' || !personal)
-          .forEach((k) => B.daily(k, k === 'bloc' ? { start: true } : extra[k], 1))
+          .forEach((k) =>
+            B.daily(
+              k,
+              k === 'bloc' ? { start: true } : k === 'candy' ? { ...extra.candy, start: true } : extra[k],
+              1,
+            ),
+          )
         queueBatch = true
         sheet(true)
         flash(
           tasks.includes('bloc') && !(S.boss && S.flavor)
             ? '已跳过方块首领，请先选择首领和口味'
-            : '已开始配队，可继续查攻略',
+            : tasks.includes('candy') && !(extra.candy.type || S.candy)
+              ? '已跳过糖果工厂，请先选择今日属性'
+              : '已开始配队，可继续查攻略',
         )
         return
       }
       case 'retry':
         B.stop(seenJob)
         if (panel === 'bloc') B.daily('bloc', { start: true })
+        if (panel === 'candy') B.daily('candy', { ...extra.candy, start: true })
         break
       case 'cancel':
         B.stop(seenJob)
+        if (panel === 'candy' || panel === 'bloc') {
+          seenJob = null
+          return sheet(true)
+        }
         if (panel === 'ledger') {
           if (train) {
             train = false
@@ -2678,13 +3563,33 @@
           return renderBoard(true)
         }
         return navigate('nav', 'map')
+      case 'gemToggle':
+        gemOpen = !gemOpen
+        refreshDuControls()
+        return
+      case 'gemPick': {
+        const next = a || ''
+        gemOpen = false
+        if (gemType === next) {
+          refreshDuControls()
+          return
+        }
+        gemType = next
+        order = id = 0
+        term = ''
+        train = false
+        filter = 'all'
+        return sheet()
+      }
       case 'sortTier':
+        gemOpen = false
         if (gemType) {
           gemType = ''
           order = n
           return sheet()
         }
-        order = order === n ? -n : n
+        order = n === 0 ? 0 : order === n ? -n : n
+        refreshDuControls()
         return renderBoard(false, false, true)
       case 'filter':
         filter = a
@@ -2699,6 +3604,7 @@
         if (scope === a) return
         scope = a
         train = false
+        B.clearBossScope?.(scope)
         break
       case 'deep':
         train = !train
@@ -2722,16 +3628,57 @@
         return changeMine(a)
       case 'mineAgain':
         return changeMine(MinePlans.get(S.info)?.key, true)
+      case 'caveTab':
+        if (!['dispatch', 'supreme', 'ranks', 'review'].includes(a) || caveTab === a) return
+        caveTab = a
+        history.replaceState(
+          { view: state(), depth: history.state?.depth || 0 },
+          '',
+          a === 'dispatch' ? '#caves' : '#caves/' + a,
+        )
+        return sheet()
+      case 'cavePreviewReset':
+        extra.caves.previewReset = !extra.caves.previewReset
+        caveTab = 'dispatch'
+        return sheet(true)
+      case 'caveQuickRef':
+        caveRankMode = 'dex'
+        caveTab = 'ranks'
+        return sheet()
+      case 'caveRankMode':
+        if (!['box', 'dex'].includes(a) || caveRankMode === a) return
+        caveRankMode = a
+        return drawCaveRanks()
+      case 'caveRankLoan':
+        if (!['ready', 'own'].includes(a) || caveRankLoan === a) return
+        caveRankLoan = a
+        return drawCaveRanks()
+      case 'caveRankRerun':
+        if (caveRankMode === 'box' && !S.box) return
+        clickRows = []
+        startCaveRankSession(true)
+        return drawCaveRanks()
+      case 'caveRankStop':
+        return stopCaveRankSession()
+      case 'mineTimeSave': {
+        extra.caves.timeSave = !extra.caves.timeSave
+        const pick = MinePlans.get(S.info)
+        if (pick) MinePlans.set(S.info, pick.key, extra.caves.loan, null, extra.caves.timeSave)
+        sheet(true)
+        flash(extra.caves.timeSave ? '已开启省时间模式' : '已切回奖励最大化（默认）')
+        return
+      }
       case 'loan': {
         if (extra.caves.loan === a) return
         const pick = MinePlans.get(S.info)
-        B.stop(B.daily('caves', extra.caves).key)
+        const curJob = B.daily('caves', extra.caves)
+        if (curJob) B.stop(curJob.key)
         extra.caves.loan = a
-        if (pick) MinePlans.set(S.info, pick.key, a)
+        if (pick) MinePlans.set(S.info, pick.key, a, null, extra.caves.timeSave)
         return sheet(true)
       }
-      case 'stone':
-        missingStone = !missingStone
+      case 'weekBoss':
+        weekFilter = n && weekFilter !== n ? n : 0
         break
       case 'shade':
         shade = !shade
@@ -2784,38 +3731,15 @@
   }
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-do]')
+    if (gemOpen && !e.target.closest('#duControls')) {
+      gemOpen = false
+      refreshDuControls()
+    }
     if (el) act(el.dataset.do)
     else if (e.target === pop) {
       const r = pop.getBoundingClientRect()
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) pop.close()
     }
-  })
-  document.addEventListener('change', (e) => {
-    const k = e.target.dataset.change,
-      v = e.target.value
-    if (!k) return
-    if (k === 'gemType') {
-      gemType = v
-      order = id = 0
-      term = ''
-      train = false
-      filter = 'all'
-      return sheet()
-    }
-    if (k === 'sortTier') {
-      if (gemType) {
-        gemType = ''
-        order = +v
-        return sheet()
-      }
-      order = +v
-      return renderBoard(false, false, true)
-    }
-    if (k === 'week') weekFilter = +v
-    else {
-      extra[panel][k] = k === 'stage' ? +v : v
-    }
-    sheet(true)
   })
   document.addEventListener('input', ({ target: t }) => {
     if (t.id === 'duSearch') {
@@ -2842,7 +3766,12 @@
       $('#results :is(button,a)')?.click()
       return
     }
-    if (e.target.matches('input,select,textarea')) return
+    if (e.target.matches('input,textarea')) return
+    if (e.key === 'Escape' && gemOpen) {
+      gemOpen = false
+      refreshDuControls()
+      return
+    }
     if (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key === 'k')) {
       e.preventDefault()
       search()
@@ -2852,6 +3781,7 @@
   })
   window.islandBridge = {
     esc,
+    typeGlyph,
     sprite,
     duration: spanTime,
     open: (n) => navigate('mon', n),
@@ -2862,16 +3792,13 @@
       return MinePlans.get(S.info)?.key === 'premium' && S.left.caves > 0
     },
     refreshMine(enabled) {
-      if (enabled) {
-        $('#mineChoices')?.removeAttribute('open')
-        MinePlans.set(S.info, 'premium', extra.caves.loan)
-      } else MinePlans.clear()
-      sheet(!enabled)
+      if (enabled) MinePlans.set(S.info, 'premium', extra.caves.loan)
+      else if (MinePlans.get(S.info)?.key === 'premium') MinePlans.clear()
+      sheet(true)
     },
     compareCaves() {
-      const choices = $('#mineChoices')
-      if (choices?.tagName === 'DETAILS') choices.open = true
-      choices?.scrollIntoView({ block: 'start' })
+      caveTab = 'dispatch'
+      sheet()
     },
   }
   // Another handbook tab replaced or cleared the cached projection. Never
@@ -2886,9 +3813,16 @@
       } catch {
         return
       }
-      if (before?.key === after?.key && before?.loan === after?.loan && before?.day === after?.day) return
+      if (
+        before?.key === after?.key &&
+        before?.loan === after?.loan &&
+        !!before?.timeSave === !!after?.timeSave &&
+        before?.day === after?.day
+      )
+        return
       if (before?.owner !== S.info.trips.user && after?.owner !== S.info.trips.user) return
       extra.caves.loan = MinePlans.get(S.info)?.loan || 'ready'
+      extra.caves.timeSave = !!MinePlans.get(S.info)?.timeSave
       if (MinePlans.get(S.info)?.key !== 'premium') window.personalCaves?.forget()
       for (const j of jobs.values()) if (j.opt.comparison) B.stop(j.key)
       if (panel === 'caves') sheet(true)
@@ -2907,19 +3841,37 @@
     if (e.state?.view && Object.hasOwn(panels, e.state.view.panel)) restore(e.state.view)
     else route()
   })
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      pointerDown = true
+      clearTimeout(pointerReset)
+      pointerReset = setTimeout(() => {
+        pointerDown = false
+      }, 800)
+    },
+    { passive: true },
+  )
+  const releasePointer = () => {
+    pointerDown = false
+    clearTimeout(pointerReset)
+  }
+  document.addEventListener('pointerup', releasePointer, { passive: true })
+  document.addEventListener('pointercancel', releasePointer, { passive: true })
   B.onUpdate((j) => {
     const end = j.state === 'done' || j.state === 'failed'
     if (j.opt.comparison && seenJob === j.key && !end && $('#mrGrid') && j.plans) {
       const n = Object.keys(j.plans).length
       if (j.shown !== n && !j.previous) {
         j.shown = n
-        const wanted = MinePlans.get(S.info)?.key
-        $('#mrGrid').innerHTML = MinePlans.grid(j.plans, wanted, false)
+        const wanted = activeMineKey(j.plans)
+        $('#mrGrid').innerHTML = MinePlans.grid(j.plans, wanted, false, !!extra.caves.timeSave)
         const chosen = j.plans[wanted]
         const parties = $('#mrParties')
         if (chosen?.schedule?.followMode === 'continued' && parties && !parties.childElementCount) {
           parties.innerHTML = ordinaryTeams(chosen, wanted)
-          MinePlans.set(S.info, wanted, extra.caves.loan, chosen.schedule.follow)
+          if (MinePlans.get(S.info)?.key === wanted)
+            MinePlans.set(S.info, wanted, extra.caves.loan, chosen.schedule.follow, extra.caves.timeSave)
         }
       }
     }
@@ -2943,16 +3895,18 @@
         end &&
         j.opt.comparison &&
         panel === 'caves' &&
+        caveTab === 'dispatch' &&
         $('#mrGrid') &&
         j.result &&
         Object.values(j.result.plans).some((p) => p.rows?.length)
       ) {
-        const key = MinePlans.get(S.info)?.key
+        const key = activeMineKey(j.result.plans)
         const chosen = j.result.plans[key]
-        $('#mrGrid').innerHTML = MinePlans.grid(j.result.plans, key, true)
+        $('#mrGrid').innerHTML = MinePlans.grid(j.result.plans, key, true, !!extra.caves.timeSave)
         $('#mineChoices [data-running]')?.remove()
         if (chosen) {
-          if (chosen.schedule?.follow) MinePlans.set(S.info, key, extra.caves.loan, chosen.schedule.follow)
+          if (MinePlans.get(S.info)?.key === key && chosen.schedule?.follow)
+            MinePlans.set(S.info, key, extra.caves.loan, chosen.schedule.follow, extra.caves.timeSave)
           const parties = $('#mrParties')
           if (!parties.childElementCount || j.previous) parties.innerHTML = ordinaryTeams(chosen, key)
         }
@@ -2965,26 +3919,32 @@
         $('[data-running] strong').textContent =
           j.opt.mode === 'tower'
             ? '正在核算培养用料'
-            : j.opt.personalGrowth || j.opt.planGoals
-              ? '正在复测培养方案'
-              : '正在配队'
+            : j.opt.mode === 'candy'
+              ? (j.progress || 0) >= 48
+                ? '正在核算提升思路'
+                : '正在计算推荐配队'
+              : j.opt.personalGrowth || j.opt.planGoals
+                ? '正在复测培养方案'
+                : '正在配队'
         $('[data-running] small').textContent = (j.label || '正在模拟') + ' · 可切到其他地点'
       }
     }
     if (j.key.startsWith('boss-')) {
-      if (end && $('#homeBosses')) $('#homeBosses').innerHTML = homeBosses()
-      if (end && $('#radar')) $('#radar').innerHTML = radar()
+      if (end && ($('#homeBosses') || $('#radar'))) scheduleHomeUpdate()
       if (end && mode === 'catch' && !delay) {
-        delay = setTimeout(() => {
+        const flushBoard = () => {
           delay = null
+          if (pointerDown) {
+            delay = setTimeout(flushBoard, 120)
+            return
+          }
           if (panel === 'ledger') renderBoard()
-        }, 130)
+        }
+        delay = setTimeout(flushBoard, 150)
       }
     } else if (panel === 'day' && (end || Date.now() - renderAt > 600)) {
       renderAt = Date.now()
-      const y = $('.desk').scrollTop
-      sheet(true)
-      $('.desk').scrollTop = y
+      patchTodayProgress()
     }
   })
   if (!S.box) {

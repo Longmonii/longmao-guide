@@ -357,22 +357,9 @@
   color: #76479d;
 }
 #journey .quickItem {
-  border-radius: 18px;
-  border-color: color-mix(in srgb, var(--glow) 65%, #ded4e1);
-  background: linear-gradient(125deg, var(--tint), #fffefe);
-}
-#journey .quickPic:before {
-  border-radius: 48% 52% 52% 48% / 60% 46% 54% 40%;
-  border: 1px dashed #ffffffd4;
-}
-#journey .quickPic:after {
-  content: '✦';
-  position: absolute;
-  font-size: 13px;
-  right: 1%;
-  top: 0;
-  color: #b55b81;
-  text-shadow: 0 1px #fff;
+  border-radius: 17px;
+  border-color: color-mix(in srgb, var(--glow) 60%, #e4dae9);
+  background: linear-gradient(115deg, var(--tint) 0%, #fffefe 75%);
 }
 #journey .guideRow.columns {
   background: #f8edf9;
@@ -400,7 +387,7 @@
   border-radius: 45%;
   color: #8052a8;
 }
-#journey :is(.toolGrid > *, .tile, .tabs button, .selector, .details, .units button),
+#journey :is(.toolGrid > *, .tile, .tabs button, .details, .units button),
 #popup .toolGrid > * {
   border-radius: 16px;
 }
@@ -731,6 +718,22 @@
 #journey .rankCave {background:#fff;border:1px solid #ecdfea;border-radius:15px;padding:12px 16px;margin-bottom:9px}
 #journey .rankCave>summary {font-size:14px;font-weight:bold;cursor:pointer;line-height:1.8;color:var(--ink)}
 #journey .duKey {flex-wrap:wrap}
-
-#journey .duKey select[data-change=gemType] {max-width:124px}
 #journey .duSummary>span {white-space:nowrap}
+#popup.wishDialog {width:min(450px,94vw);padding:19px 21px}
+#popup.wishDialog .dialogHead {margin-bottom:11px}
+.wishBox {display:grid;gap:10px;font-variant-numeric:tabular-nums}
+.wishTags {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700}
+.wishTags span {padding:3px 9px;border-radius:99px;background:#f3ecfb;color:#674299}
+.wishTags .is-warn {background:#fff1df;color:#905313}
+.wishBox .tabs {gap:5px;margin:0}
+.wishBox .tabs button {padding:5px 10px;font-size:13px;border-radius:10px;min-width:44px}
+.wishList {border:1px solid #ede2ee;border-radius:14px;background:#fff;overflow:hidden}
+.wishRow {display:grid;grid-template-columns:1fr auto 54px;align-items:center;gap:10px;padding:7px 13px;font-size:13.5px;border-bottom:1px solid #f4ecf5}
+.wishRow:last-child {border-bottom:0}
+.wishRow.is-rare {background:linear-gradient(90deg,#fdf5ff,#fff)}
+.wishRow.is-rare b {color:#9b3166}
+.wishRow span {color:var(--soft);font-size:13px;text-align:right}
+.wishRow strong {color:var(--teal);text-align:right}
+.wishRow.is-locked {opacity:.55;background:#faf8fb}
+.wishRow.is-locked strong {font-size:11px;color:var(--soft);font-weight:600}
+.wishFoot {display:flex;justify-content:flex-end;gap:8px;margin-top:2px}

@@ -203,6 +203,7 @@
     }
     if (mini) rows = rows.slice(0, 6)
     const next = (t) => gems.get(t.id)?.tier ?? (filter === 'elite' || (!t.open && t.elite) ? t.next : 6)
+    const primaryDone = rows.filter((t) => info(t, next(t))?.state === 'done').length
     const progress = rows.filter((t) => [1, 6].every((n) => info(t, n)?.state === 'done')).length
     const valid = rows
       .filter((t) => ((t.open && !t.reg) || t.elite) && Number.isFinite(read(t, next(t))?.value))
@@ -213,7 +214,7 @@
       if (!rows.length) return config.gemType ? '没有匹配的剩余奖励' : ''
       if (config.gemType) return '剩余 ' + rows.length + ' 项 · 可领取优先，再按过关总用时排序'
       if (best && read(best, next(best)).value === 0)
-        return progress === rows.length ? '当前阵容暂无模拟胜场' : '计算中'
+        return primaryDone === rows.length ? '当前阵容暂无模拟胜场' : '正在计算推荐阵容…'
       if (best)
         return (
           '建议先打 ' +
@@ -229,7 +230,7 @@
             : '') +
           rate(read(best, next(best)).value)
         )
-      return progress === rows.length ? '本组暂无已开放目标' : '计算中'
+      return primaryDone === rows.length ? '本组暂无已开放目标' : '正在计算推荐阵容…'
     }
     const score = (t, n) => {
       const current = n === 6 ? t.open && !t.reg : t.next === n && t.elite
@@ -314,7 +315,15 @@
         )
       return `<div class="duTable"><div class="duGrid duHead"><span>神兽 · 属性</span><span>挑战进度</span>${[1, 2, 3, 4, 5, 6].map((n) => b((n === 6 ? '✦ 异色' : '精英 ' + stage[n]) + (Math.abs(order) === n ? (order > 0 ? ' ↑' : ' ↓') : ''), mini ? 'nav:catch' : 'sortTier:' + n, Math.abs(order) === n ? 'sorted' : '')).join('')}<span>省时推荐</span></div><div class="duRows">${rows.map(row).join('')}</div></div>`
     }
-    const summary = `<div class="duSummary"><b>${esc(status())}</b>${S.box && rows.length ? '<span>已算 ' + progress + ' / ' + rows.length + '</span>' : ''}</div>`
+    const progressText =
+      !S.box || !rows.length
+        ? ''
+        : primaryDone < rows.length
+          ? `<span class="duBusy">主推档计算中 ${primaryDone} / ${rows.length}</span>`
+          : progress < rows.length
+            ? `<span class="duBusy">主推已齐 · 六档补全 ${progress} / ${rows.length}</span>`
+            : `<span>已算 ${progress} / ${rows.length}</span>`
+    const summary = `<div class="duSummary"><b>${esc(status())}</b>${progressText}</div>`
     return { summary, content, rows, progress, row }
   }
   globalThis.Duels = {

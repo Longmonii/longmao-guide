@@ -1,711 +1,299 @@
-/* The three views use the same saved Box. Changes here are local previews. */
 #nurseryPlan {
   container: nursery / inline-size;
-  margin: 5px auto 22px;
-  max-width: 1100px;
+  margin: 4px auto 24px;
+  max-width: 1120px;
 }
 #journey .npPage {
-  --np-violet: #704797;
-  --np-plum: #432f55;
-  --np-quiet: #796786;
-  --np-line: #ebdfef;
+  --np-v: #6b4294;
+  --np-ink: #352347;
+  --np-sub: #705e80;
+  --np-line: #e7dcef;
   --np-pale: #f8f4fc;
-  --np-pink: #a53d67;
+  --np-pink: #a73664;
+  --np-mint: #126e53;
+  --np-mint-bg: #e7f8f0;
+  --np-amber: #875012;
+  --np-amber-bg: #fff2dc;
   display: grid;
-  gap: 14px;
-  color: var(--np-plum);
+  gap: 12px;
+  color: var(--np-ink);
   font-size: 14px;
   line-height: 1.42;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.npPage :is(h2, h3, p, small, b) {
-  margin: 0;
-}
-#journey .npPage small {
-  font-size: 12px;
-  color: var(--np-quiet);
-  line-height: 1.45;
-}
-.npPage :is(section, div, button, span) {
-  min-width: 0;
-}
-.npPage .npTop {
+.npPage :is(h2, h3, h4, p, small, b) { margin: 0; }
+#journey .npPage small { font-size: 12px; color: var(--np-sub); line-height: 1.42; }
+.npPage :is(section, div, button, span, article) { min-width: 0; }
+.npStack, .npProgress, .npBannerText, .npTargetText, .npHelperEff, .npFarmStats, .npMetrics > div {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(325px, 1fr);
-  gap: 14px;
-  align-items: stretch;
+  gap: 3px;
 }
+.npStack { gap: 12px; }
 .npPage .npBlock {
-  padding: 16px 18px;
-  border-radius: 20px;
+  padding: 15px 17px;
+  border-radius: 18px;
   border: 1px solid var(--np-line);
   background: #fff;
   box-shadow: 0 3px 0 #67327807;
+  display: grid;
+  gap: 11px;
 }
-.npTitle,
-.npTitle h3,
-.npKicker,
-.npChips,
-.npInstruction,
-.npSummary,
-.npSummary span,
-.npTabs,
-.npCalcInfo,
-.npCalcControls,
-.npUnit,
-.npFaces,
-.npTrainee,
-.npNoPlan,
-.npSearch,
-.npToggle,
-.npProgress {
+.npBanner, .npTitle, .npHeroHead, .npSlotHead, .npFilterBar, .npFleetBanner, .npFarmHead, .npFarmStats > div {
   display: flex;
   align-items: center;
-  gap: 7px;
-}
-.npTitle {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
 }
-#journey .npTitle h3 {
-  font-size: 16px;
-  color: var(--np-plum);
-  font-weight: 820;
-}
-.npTitle :is(svg, strong) {
-  color: var(--np-violet);
-}
-.npTitle strong {
-  font-size: 14px;
-}
-.npPage .npNext {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  padding: 0 0 13px;
-  overflow: hidden;
-}
-.npHero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 118px;
-  grid-template-rows: auto auto;
-  padding: 14px 19px 12px;
-  background:
-    radial-gradient(circle at 95% 46%, #ffd6dc97, transparent 34%),
-    radial-gradient(circle at 14% 10%, #fffaff95, transparent 60%), linear-gradient(113deg, #eee0ff, #f7eafb);
-  border-bottom: 1px solid #f1ddf1;
-  align-items: center;
-  position: relative;
-}
-.npHeroWords {
-  padding: 4px 0 10px;
-}
-.npKicker {
-  color: var(--np-violet);
-  font-size: 13px;
-  font-weight: 750;
-  gap: 5px;
-}
-.npKicker svg {
-  color: #b63f78;
-}
-#journey .npHero h2 {
-  font-size: 26px;
-  margin: 3px 0 6px;
-  line-height: 1.28;
-  color: #482b5b;
-}
-.npChips {
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.npChips .type {
-  font-size: 11px;
-}
-#journey .npChips small {
-  color: #685276;
-}
-.npArt {
-  isolation: isolate;
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-self: center;
-  height: 92px;
-}
-.npArt::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  width: 82px;
-  height: 82px;
-  border-radius: 50%;
-  background: #fffafa9c;
-  box-shadow:
-    0 0 0 7px #fff7fb46,
-    0 0 0 15px #fff7fb36;
-}
-.npArt::after {
-  position: absolute;
-  content: '✦';
-  color: #b65d84;
-  font-size: 20px;
-  right: 2px;
-  top: -4px;
-  text-shadow: -107px 47px #aa71cc;
-}
-.npArt img.mon {
-  position: relative;
-  top: -7px;
-  filter: drop-shadow(0 5px 2px #63306725);
-}
-.npNumbers {
-  display: flex;
-  grid-column: 1/-1;
-  justify-content: space-between;
-  padding-top: 9px;
-  border-top: 1px solid #b178ab35;
-  gap: 7px;
-}
-.npNumbers > div {
-  display: grid;
-  gap: 2px;
-}
-#journey .npNumbers small {
-  color: #73547d;
-}
-.npNumbers b {
-  font-size: 18px;
-  line-height: 1.25;
-}
-.npNumbers > div:first-child b {
-  color: var(--np-pink);
-}
-.npNext :is(.npInstruction, .npLineup, .npSummary) {
-  margin-inline: 15px;
-}
-.npInstruction {
-  align-items: baseline;
-  font-size: 14px;
-  gap: 8px;
-}
-.npInstruction strong {
-  font-size: 12px;
-  background: #e6f7ef;
-  color: #156849;
-  border-radius: 7px;
-  padding: 3px 7px;
-  flex: none;
-}
-.npInstruction strong.npHold {
-  background: #fff0d7;
-  color: #805014;
-}
-.npInstruction span {
-  font-weight: 660;
-}
-.npLineup,
-.npRoster,
-.npChanges,
-.npCandidates,
-.npTeams {
-  display: grid;
-  gap: 8px;
-}
-.npLineup {
-  grid-template-columns: repeat(auto-fit, minmax(min(149px, 100%), 1fr));
-}
-.npUnit {
-  gap: 4px;
-  line-height: 1.3;
-}
-.npUnit img {
-  flex-shrink: 1;
-  min-width: 32px;
-}
-.npUnit b {
-  font-size: 13px;
-}
-.npUnit i {
-  font-size: 11px;
-  font-weight: 650;
-  font-style: normal;
-  color: var(--np-violet);
-  margin-right: 4px;
-}
-#journey .npUnit small {
-  display: block;
-  font-size: 11px;
-}
-.npSummary {
-  margin-top: auto;
-  gap: 7px 16px;
-  flex-wrap: wrap;
-  color: var(--np-quiet);
-  font-size: 12px;
-}
-.npSummary span {
-  gap: 4px;
-}
-.npSummary svg {
-  color: #976baa;
-}
-.npPage .npStatus {
-  display: flex;
-  flex-direction: column;
-  padding: 17px;
-  gap: 11px;
-}
-.npStatus .npTitle {
-  margin: 0;
-}
-.npProgress {
-  gap: 10px;
-}
-.npProgress small {
-  flex: none;
-}
-#journey .npProgress progress {
-  width: 100%;
-  flex: 1;
-  min-width: 30px;
-  height: 7px;
-  border: 0;
-  overflow: hidden;
-  border-radius: 7px;
-  appearance: none;
-  background: #eee5f6;
-}
-.npProgress progress::-webkit-progress-bar {
-  background: #eee5f6;
-}
-.npProgress progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #996acb, #ea96b5);
-  border-radius: 10px;
-}
-.npProgress progress::-moz-progress-bar {
-  background: #996acb;
-}
-.npStatusNums {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 9px 0;
-  border-radius: 13px;
-  background: var(--np-pale);
-}
-.npStatusNums > div {
-  text-align: center;
-  display: grid;
-  gap: 1px;
-}
-.npStatusNums > div + div {
-  border-inline-start: 1px solid #eadff1;
-}
-.npStatusNums b {
-  font-size: 18px;
-}
-.npStatusNums span {
-  font-size: 13px;
-  color: var(--np-quiet);
-}
-.npStatusNums :is(.npBerry b, .npFull) {
-  color: var(--np-pink);
-}
-#journey .npTiming {
-  color: var(--np-violet);
-}
-.npRoster {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.npRoster .npUnit {
-  border-radius: 12px;
-  background: #fdfbfe;
-  min-height: 51px;
-}
-.npIdle {
+.npTitle h3, .npKicker, .npTagRow, .npInstruction, .npUnit, .npTabs, .npSearch, .npToggle, .npFaces, .npRiderFaces, .npBannerBtns, .npStatusMeta, .npAlertRow, .npMiniChip, .npFarmUnit, .npHelperTop, .npPartnerRow, .npTypePills {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: auto;
-  padding: 9px 10px;
-  border-radius: 10px;
-  font-size: 12px;
-  background: #fff4ed;
-  color: #8b5137;
 }
-.npNoPlan {
-  margin: auto;
-  padding: 24px;
-  text-align: left;
-  gap: 15px;
+.npTagRow, .npStatusMeta, .npAlertRow, .npTabs, .npPartnerRow, .npTypePills { flex-wrap: wrap; }
+.npBanner {
+  padding: 11px 15px;
+  border-radius: 16px;
+  border: 1px solid #d5c4e8;
+  background: linear-gradient(110deg, #f5edff, #fdfaff);
 }
-.npNoPlan h3 {
-  margin: 4px 0;
-}
-.npNoPlan small {
-  display: block;
-}
-.npPage .npPick {
-  padding: 3px 1px 0;
-}
-.npSearch {
-  border: 1px solid var(--np-line);
-  border-radius: 12px;
-  padding: 5px 9px;
-  background: white;
-  color: var(--np-quiet);
-  max-width: 100%;
-}
-#journey .npSearch input {
-  width: 160px;
-  max-width: 100%;
-  min-width: 0;
-  line-height: 20px;
-  padding: 0;
-  background: none;
-  border: none;
-  font-size: 13px;
-}
-.npSearch:focus-within {
-  box-shadow: 0 0 0 3px #bda1d855;
-}
-#journey .npSearch input:focus {
-  outline: none;
-}
-.npCandidates {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-height: 295px;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.npTeams,
-.npChanges {
-  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
-}
-#journey .npCandidates button,
-#journey .npTeams button {
-  display: flex;
+.npPage .npStatusBar { padding: 13px 16px; gap: 10px; }
+.npStatusHead {
+  display: grid;
+  grid-template-columns: auto minmax(160px, 1fr) auto;
   align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  text-align: left;
-  background: white;
-  border: 1px solid var(--np-line);
-  border-radius: 14px;
-  padding: 7px 11px 7px 6px;
-  font-size: 14px;
-}
-#journey .npPage :is(.npCandidates, .npTeams, .npTabs) button:hover {
-  background: #f8f1ff;
-}
-#journey .npPage :is(.npCandidates, .npTeams) button[aria-pressed='true'] {
-  color: #572f82;
-  background: #f5eaff;
-  border-color: #ac85ce;
-  box-shadow: inset 0 0 0 1px #b18ed23d;
-}
-.npPage :is(.npCandidates, .npTeams) :is(b, small) {
-  display: block;
-}
-.npPage :is(.npCandidates, .npTeams) :is(svg, strong) {
-  margin-left: auto;
-  color: var(--np-violet);
-}
-.npFaces {
-  gap: 0;
-  flex: none;
-}
-.npTeams button > strong {
-  white-space: nowrap;
-  flex: none;
-}
-.npFaces img + img {
-  margin-left: -8px;
-}
-.npFaces + span b {
-  font-size: 13px;
-}
-.npPage .npToggle {
-  margin: 6px auto 0;
-  font-size: 13px;
-  display: flex;
-  padding: 4px;
-  color: var(--np-violet);
-}
-.npToggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.npNotes {
-  display: grid;
-  gap: 4px;
-}
-.npXP .npInstruction {
-  margin: 12px 0;
-}
-.npChanges {
-  padding-top: 8px;
-  border-top: 1px solid var(--np-line);
-}
-.npTrainee {
-  padding-right: 8px;
-  justify-content: space-between;
-}
-.npTrainee > div + div {
-  display: grid;
-  justify-items: end;
-  font-size: 13px;
-  flex: none;
-}
-.npPage .npCalc {
-  padding-block: 12px;
-}
-.npCalc summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--np-violet);
-  font-size: 14px;
-}
-.npCalcBody {
-  display: grid;
-  gap: 11px;
-  padding-top: 13px;
-}
-.npCalcControls,
-.npCalcInfo {
-  flex-wrap: wrap;
-  gap: 10px 18px;
-}
-.npTabs {
-  border-radius: 11px;
-  padding: 3px;
-  background: var(--np-pale);
-  gap: 2px;
-}
-#journey .npTabs button {
-  padding: 7px 13px;
-  font-size: 13px;
-  color: var(--np-quiet);
-  border-radius: 8px;
-}
-#journey .npTabs button[aria-pressed='true'] {
-  background: #8454b2;
-  color: white;
-}
-.npCalcInfo {
-  color: var(--np-violet);
-}
-#journey .npShort {
-  color: #9f3d48;
-  font-weight: 700;
-}
-.npBlank {
-  padding: 6px 0;
-  color: var(--np-quiet);
-}
-#journey .npPreview .snapStart {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 10px;
-  padding: 8px 15px;
-  justify-content: flex-start;
-  background: #fcf8fe;
-  border: 0;
-  border-radius: 12px;
-}
-#journey .npPreview .snapArt {
-  height: 66px;
-  width: 66px;
-}
-#journey .npPreview .snapStart > div + div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1px 18px;
-  flex: 1;
-}
-#journey .npPreview .snapStart h3 {
-  font-size: 14px;
-  grid-column: 1;
-  margin: 1px 0;
-}
-#journey .npPreview .snapStart p {
-  font-size: 12px;
-  grid-column: 1;
-  color: #954a2a;
-  line-height: 1.5;
-}
-#journey .npPreview .snapActions {
-  grid-column: 2;
-  grid-row: 1/4;
-  margin: 0;
-}
-#journey .npPreview .snapActions button {
-  font-size: 13px;
-  padding: 8px 14px;
-}
-#journey .npPreview .egg-desk {
   gap: 12px;
 }
-#journey .npPreview .egg-desk dl {
-  background: #f4ebfb;
-  padding-block: 9px;
+.npLvBadge {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 11px;
+  background: linear-gradient(120deg, #efe4ff, #fbe9f4);
 }
-#journey .npPreview .egg-desk dl > div {
-  border-color: #e4d5ee;
+.npLvBadge b { font-size: 17px; color: #4f2b75; }
+.npLvBadge span { font-size: 12px; color: var(--np-sub); font-weight: 600; }
+.npOkPill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--np-mint-bg);
+  color: var(--np-mint);
 }
-#journey .npPreview .egg-desk :is(dt, dd, .egg-cap) {
-  color: var(--np-violet);
+#journey .npProgress progress {
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 7px;
+  appearance: none;
+  background: #ede4f5;
 }
-#journey .npPreview .egg-child:not(.is-bright) {
-  background: #f7f3fc;
+.npProgress progress::-webkit-progress-bar { background: #ede4f5; }
+.npProgress progress::-webkit-progress-value { background: linear-gradient(90deg, #8f5ec4, #e588ad); border-radius: 9px; }
+.npNums {
+  display: flex;
+  gap: 14px;
+  padding: 6px 13px;
+  border-radius: 12px;
+  background: var(--np-pale);
+  text-align: center;
 }
-@container nursery (max-width:850px) {
-  .npPage .npTop {
-    grid-template-columns: 1fr;
-  }
-  .npRoster {
-    grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
-  }
-  .npCandidates {
+.npNums > div { display: grid; }
+.npNums b, .npMetrics b { font-size: 16px; }
+.npNums b span { font-size: 12px; color: var(--np-sub); font-weight: 500; }
+.npNums b.is-berry, .npNums b.is-warn, .is-pink, .npMetrics b.is-pink, .npStar { color: var(--np-pink); }
+.npDutyGrid { display: grid; gap: 7px; }
+.npDutySup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.npDutyTrain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.npMiniChip {
+  padding: 6px 10px 6px 7px;
+  border-radius: 12px;
+  border: 1px solid #ede4f5;
+  background: #fcfafe;
+  min-height: 46px;
+}
+.npMiniChip > div { overflow: hidden; }
+.npMiniChip.is-sup, .npSlotCard.is-sup, .npFarmUnit { background: #f6efff; border: 1px solid #d6c0ee; }
+.npMiniChip.is-lay { background: linear-gradient(125deg, #f5eeff, #fff4fa); border: 1px solid #dabde8; }
+.npMiniChip.is-idle { border-style: dashed; background: #faf8fc; color: var(--np-sub); justify-content: flex-start; padding-inline: 11px; }
+.npMiniChip b, .npFarmUnit b, .npRiderFaces b { font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#journey .npMiniChip small { display: block; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.npMiniChip i, .npFarmUnit i { font-style: normal; font-size: 10.5px; font-weight: 750; color: var(--np-v); margin-right: 4px; }
+.npMiniChip.is-lay i { color: var(--np-pink); }
+.npAlertTag, .npLockTag, .npTag.is-amber, .npTipBadge.is-amber, .npInstruction strong.npHold {
+  background: var(--np-amber-bg);
+  color: var(--np-amber);
+}
+.npAlertTag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; }
+.npGoalNav, .npSlotGrid, .npTargetGrid, .npFleetTabs, .npMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.npSlotGrid.is-two, .npCalcGrid, .npDiagGrid, .npFarmGrid, .npFarmSlots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.npFarmSlots.is-single { grid-template-columns: 1fr; }
+.npSlotGrid.is-six, .npRuleStrip, .npHelperGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#journey :is(.npGoalNav button, .npTargetBtn, .npFleetBtn, .npTeams button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--np-line);
+  background: #fff;
+  color: var(--np-ink);
+}
+#journey :is(.npGoalNav button, .npTargetBtn, .npFleetBtn, .npTeams button):not([aria-pressed='true']):hover {
+  background: #faf5ff;
+  border-color: #c7addf;
+}
+#journey :is(.npGoalNav button, .npTargetBtn, .npFleetBtn, .npTeams button)[aria-pressed='true'] {
+  background: linear-gradient(125deg, #f3e8ff, #fdf0f8);
+  border-color: #9668c4;
+  box-shadow: inset 0 0 0 1px #9668c438;
+}
+.npGoalIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--np-pale);
+  color: var(--np-v);
+  flex: none;
+}
+.npGoalNav button[aria-pressed='true'] .npGoalIcon,
+#journey :is(.npTabs button, .npMineBtn)[aria-pressed='true'] {
+  background: #7b4bb0;
+  color: #fff;
+  border-color: #7b4bb0;
+}
+.npGoalNav b, .npUnit b, .npFleetBtn b, .npTargetText b, .npHelperTop b, .npTeams b, .npTeams small { display: block; font-size: 13px; }
+.npTargetText b, .npFleetBtn b, #journey .npFleetBtn small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#journey .npTeams small { font-size: 11px; }
+.npGoalNav b { font-size: 14px; font-weight: 800; }
+#journey .npGoalNav small { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#journey .npTitle h3 { font-size: 16px; font-weight: 820; }
+.npTitle h3 svg, .npKicker, .npRole, .npFarmStats .is-accent, .npTeams button strong { color: var(--np-v); }
+.npPill, .npTag, .npMiniTag, .npLockTag, .npGradeTag, .npReadyBadge {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--np-pale);
+  color: var(--np-sub);
+}
+.npTag.is-pink, .npMiniTag.is-pink, .npTipBadge.is-pink { background: #fdeaf2; color: var(--np-pink); }
+.npTag.is-violet, .npMiniTag.is-violet, .npGradeTag { background: #f1e7ff; color: var(--np-v); }
+.npTag.is-mint, .npMiniTag.is-mint, .npReadyBadge.is-go, .npInstruction strong {
+  background: var(--np-mint-bg);
+  color: var(--np-mint);
+}
+.npTagRow .type, .npTypePills .type { font-size: 11px; }
+.npPage .npBlueprint { background: linear-gradient(180deg, #faf5ff 0, #fff 130px); border-color: #dcc9ec; }
+.npHeroHead { padding-bottom: 9px; border-bottom: 1px solid #ede2f5; flex-wrap: nowrap; }
+.npKicker { font-size: 12px; font-weight: 780; }
+#journey .npHeroHead h2 { font-size: 20px; margin: 2px 0 5px; color: #412358; }
+#journey .npHeroHead h2 small { font-size: 13.5px; color: var(--np-v); }
+.npHeroSprite {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 35%, #f5e6fb 100%);
+}
+.npSlotCard, .npDiagCard, .npFarmCard, .npHelperCard, .npRuleStrip > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--np-line);
+  background: #fcfafe;
+}
+.npFarmCard, .npHelperCard { display: flex; flex-direction: column; }
+.npPartnerRow, .npFarmTip { margin-top: auto; }
+.npSlotCard.is-focus { background: #fff6fa; border-color: #ecc5d8; }
+.npSlotCard.is-proxy, .npHelperCard.is-ditto { background: linear-gradient(135deg, #fff5fa, #f5ecff); border-color: #d99ec2; }
+.npSlotCard.is-bonus { background: #f3fbf7; border-color: #cbeadd; }
+.npSlotCard.is-empty, .npFarmUnit.is-tpl { border-style: dashed; background: #faf8fc; }
+.npSlotCard.npSpan2 { grid-column: span 2; }
+.npSlotCard.npSpanFull { grid-column: 1 / -1; }
+.npFarmCard.is-owned, .npHelperCard.is-owned { background: #fff; border-color: #d5c1e9; }
+.npRole { font-size: 11px; font-weight: 800; }
+.npSlotCard:is(.is-focus, .is-proxy) .npRole { color: var(--np-pink); }
+.npSlotCard.is-bonus .npRole, .npFarmAction { color: var(--np-mint); font-weight: 700; font-size: 12px; }
+#journey .npUnit small { display: block; font-size: 11px; }
+.npFaces img + img, .npRiderFaces img + img { margin-left: -9px; }
+.npMetrics, .npHelperEff, .npFarmStats { padding: 9px 12px; border-radius: 12px; background: var(--np-pale); }
+.npInstruction { padding: 8px 12px; border-radius: 12px; background: #f8f5fc; align-items: baseline; }
+.npInstruction strong { padding: 3px 8px; flex: none; }
+.npInstruction span { font-weight: 660; }
+.npTabs { border-radius: 10px; padding: 3px; background: var(--np-pale); gap: 3px; }
+.npCalcGrid .npTabs { width: 100%; min-height: 36px; }
+#journey :is(.npTabs button, .npMineBtn) { padding: 5px 10px; font-size: 12px; font-weight: 650; color: var(--np-sub); border-radius: 8px; transition: background-color .12s, color .12s; }
+#journey .npMineBtn { border: 1px solid var(--np-line); background: #fff; }
+#journey :is(.npTabs button, .npMineBtn):not([aria-pressed='true']):not(:disabled):hover {
+  background: #eae0f8;
+  color: #4a2670;
+}
+#journey :is(.npTabs button, .npMineBtn)[aria-pressed='true']:hover {
+  background: #6d3fa0;
+  color: #fff;
+  border-color: #6d3fa0;
+}
+#journey .npTabs button:disabled { opacity: 0.4; cursor: not-allowed; }
+.npSearch { border: 1px solid var(--np-line); border-radius: 10px; padding: 4px 9px; background: #fff; color: var(--np-sub); }
+#journey .npSearch input { width: 140px; max-width: 100%; padding: 0; border: 0; background: none; font-size: 13px; outline: none; }
+.npPage .npToggle { margin: 2px auto 0; font-size: 13px; font-weight: 650; padding: 4px 9px; color: var(--np-v); }
+.npToggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.npLabel { display: block; margin-bottom: 5px; font-weight: 700; color: #4c3860; }
+.npRuleStrip strong { font-size: 13px; color: #4a296a; }
+.npTeams { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.npTeams button strong { margin-left: auto; }
+.npTipBadge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--np-pale); color: var(--np-sub); }
+.npFleetDetail { display: grid; gap: 9px; padding: 12px; border-radius: 14px; border: 1px solid #dfd0ed; background: #fbf8fe; }
+.npFleetBanner h4, .npFarmHead h4 { font-size: 15.5px; margin-top: 2px; }
+.npFarmUnit { padding: 6px 9px; border-radius: 10px; }
+#journey .npPreview .snapStart { display: flex; align-items: center; text-align: left; gap: 10px; padding: 8px 14px; background: #fcf8fe; border: 0; border-radius: 12px; }
+#journey .npPreview .snapArt { height: 64px; width: 64px; }
+#journey .npPreview .snapStart > div + div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; flex: 1; }
+#journey .npPreview .snapStart h3 { font-size: 14px; grid-column: 1; }
+#journey .npPreview .snapStart p { font-size: 12px; grid-column: 1; color: #954a2a; }
+#journey .npPreview .snapActions { grid-column: 2; grid-row: 1/4; margin: 0; }
+#journey .npPreview .egg-desk dl { background: #f4ebfb; padding-block: 8px; }
+@container nursery (max-width: 920px) {
+  .npStatusHead { grid-template-columns: auto 1fr; }
+  .npNums { grid-column: 1 / -1; justify-content: space-around; }
+  .npDutySup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .npDutyTrain, .npGoalNav, .npSlotGrid, .npTargetGrid, .npFleetTabs, .npSlotGrid.is-six, .npHelperGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .npRuleStrip { grid-template-columns: 1fr; }
 }
-@container nursery (max-width:590px) {
-  .npPage .npBlock:not(.npNext) {
-    padding: 13px;
-  }
-  .npPage .npTop,
-  #journey .npPage {
-    gap: 10px;
-  }
-  .npPage .npNext {
-    gap: 9px;
-  }
-  .npHero {
-    grid-template-columns: minmax(0, 1fr) 87px;
-    padding: 12px 13px;
-  }
-  #journey .npHero h2 {
-    font-size: 22px;
-  }
-  .npArt {
-    height: 81px;
-  }
-  .npArt::before {
-    width: 68px;
-    height: 68px;
-  }
-  .npArt::after {
-    font-size: 16px;
-    text-shadow: -76px 50px #ab69cf;
-    right: 2px;
-  }
-  .npNumbers {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px 10px;
-  }
-  .npNumbers:has(> div:nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .npNumbers b {
-    font-size: 16px;
-  }
-  .npLineup {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .npNext .npLineup:has(.npUnit:nth-child(3)) .npUnit:first-child {
-    grid-column: 1/-1;
-  }
-  .npNext :is(.npInstruction, .npLineup, .npSummary) {
-    margin-inline: 11px;
-  }
-  .npUnit {
-    gap: 2px;
-  }
-  .npUnit b {
-    font-size: 12px;
-  }
-  .npRoster {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-  #journey .npCandidates button {
-    gap: 4px;
-    padding: 6px 4px;
-    font-size: 13px;
-  }
-  .npCandidates button > svg {
-    display: none;
-  }
-  .npCandidates button img {
-    width: 40px;
-    height: 40px;
-  }
-  .npSearch {
-    flex: 1;
-    max-width: 52%;
-    gap: 4px;
-  }
-  #journey .npPreview .snapStart {
-    display: flex;
-    gap: 5px;
-    padding: 10px;
-  }
-  #journey .npPreview .snapStart > div + div {
-    display: flex;
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
-  }
-  #journey .npPreview .snapActions {
-    margin-top: 5px;
-    justify-content: flex-start;
-    gap: 3px;
-  }
-  #journey .npPreview .snapArt {
-    display: none;
-  }
-  .npTeams,
-  .npChanges {
-    grid-template-columns: 1fr;
-  }
+@container nursery (max-width: 600px) {
+  .npPage .npBlock { padding: 12px; }
+  .npDutySup, .npDutyTrain, .npSlotGrid.is-two, .npCalcGrid, .npDiagGrid, .npFarmGrid, .npHelperGrid, .npSlotGrid, .npSlotGrid.is-six { grid-template-columns: 1fr; }
+  .npMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .npSlotCard.npSpan2 { grid-column: auto; }
+  #journey .npPreview .snapStart > div + div { display: flex; flex-direction: column; align-items: flex-start; }
+  #journey .npPreview .snapArt { display: none; }
 }
-@container nursery (max-width:325px) {
-  #journey .npTeams button {
-    padding-right: 6px;
-    gap: 5px;
-  }
-  .npTeams button > strong {
-    font-size: 12px;
-  }
-  .npLineup,
-  .npRoster {
-    grid-template-columns: 1fr;
-  }
-  .npSearch {
-    max-width: 100%;
-    flex-basis: 100%;
-  }
-  .npPage .npStatus {
-    gap: 8px;
-  }
-  .npPage .npNumbers {
-    grid-template-columns: 1fr 1fr;
-  }
-  .npTitle h3 {
-    font-size: 14px;
-  }
-  .npTeams .npFaces img {
-    width: 33px;
-    height: 33px;
-  }
-  .npCalcControls .npTabs button {
-    padding-inline: 7px;
-  }
+@container nursery (max-width: 380px) {
+  .npGoalNav, .npTargetGrid, .npFleetTabs, .npFarmSlots { grid-template-columns: 1fr; }
 }

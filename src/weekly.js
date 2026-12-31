@@ -2,7 +2,38 @@
 ;(() => {
   const stageNames = { shield: '第一面盾', worldCatch: '普通捕获', second: '第二面盾', trio: '精英与异色' }
   const stamps = { 7: '初次捕获', 1: '精英 Ⅰ', 2: '精英 Ⅱ', 3: '精英 Ⅲ', 4: '精英 Ⅳ', 5: '精英 Ⅴ', 6: '异色' }
-  const kinds = { arceus: '阿尔宙斯', mega: '传说超级团体战' }
+  const kinds = { arceus: '阿尔宙斯', mega: '传说超级团体战', tower: '对战塔' }
+  const STAT_ZH = { atk: '物攻', def: '物防', spa: '特攻', spd: '特防', spe: '速度', hp: '体力' }
+  function flavorChips(m, pct, esc) {
+    const ups = Object.entries(m?.up || {}).filter(([k, v]) => STAT_ZH[k] && v > 0)
+    if (ups.length || (m?.h && STAT_ZH[m.h])) {
+      const chips = ups.map(([k, v]) => {
+        const bonus = typeof Live !== 'undefined' && Live.bonus ? Live.bonus(v) : Math.min(0.2, (v / 25) * 0.2)
+        return `<span class="wkUp">${STAT_ZH[k]} +${pct(bonus)}</span>`
+      })
+      if (m?.h && STAT_ZH[m.h]) chips.push(`<span class="wkDown">${STAT_ZH[m.h]} −20%</span>`)
+      return `<div class="wkTaste">${chips.join('')}</div>`
+    }
+    const raw = Book?.taste?.(m)
+    return `<div class="wkTaste">${raw ? `<span class="wkNeutral">${esc(raw)}</span>` : '<span class="wkNeutral">口味未定</span>'}</div>`
+  }
+  function billView(bill, hasChanges, esc, changes, ui) {
+    const used = bill ? Book?.cost?.(bill.used) || '' : ''
+    const missing = bill && !bill.affordable ? Book?.cost?.(bill.missing) || '库存待确认' : ''
+    const feed =
+      bill?.training?.length && globalThis.DuelPlans?.feeding
+        ? DuelPlans.feeding(bill, changes, { esc, fmt: ui.fmt, name: ui.name })
+        : ''
+    if (!hasChanges) {
+      return '<div class="wkBill wkBillFree"><span>无需材料</span><b>仅调整上阵成员或站位即可生效</b></div>'
+    }
+    if (!bill) {
+      return '<div class="wkBill"><div><span>材料核算</span><b>同步完整库存后可自动核对糖果与宝石缺口</b></div></div>'
+    }
+    return `<div class="wkBill"><div><span>需要消耗</span><b>${esc(used || '无需消耗库存')}</b></div>${
+      missing ? `<div class="wkLack"><span>当前还缺</span><b>${esc(missing)}</b></div>` : ''
+    }</div>${feed}`
+  }
   const time = (ms) =>
     ms
       ? new Date(ms).toLocaleString('zh-CN', {
@@ -98,6 +129,7 @@
       }
     }
     if (key === 'tier' && Object.hasOwn(stamps, v)) s[s.kind === 'mega' ? 'megaTier' : 'tier'] = +v
+    if (key === 'twFilter' && ['all', 'level', 'rank', 'taste'].includes(v)) s.towerFilter = v
     if (key === 'type' && allTypes().includes(v)) {
       if (s.stage === 'trio') {
         if (s.types.includes(v)) s.types = s.types.filter((k) => k !== v)
@@ -113,8 +145,27 @@
     `<button type="button" class="${cls}" data-do="wk:${k}:${id}" data-wk-${k}="${id}" aria-pressed="${!!on}">${content}</button>`
   function navigation(view, s, ui, home = false) {
     const { arceus: a, mega: m } = view
-    const { sprite, ic } = ui
+    const { sprite, ic, fmt } = ui
     const target = m.activeIds[0] || m.previewIds[0] || 73831
+    const tw = Book?.S?.info?.tower
+    const twRes =
+      Book?.jobs &&
+      [...Book.jobs.values()].find(
+        (j) => j.opt?.mode === 'tower' && j.opt?.nextReward && !j.opt?.targetFloor && j.result,
+      )?.result
+    const twBest = tw && globalThis.TowerPlan ? TowerPlan.best(tw) : 0
+    const twPaid = tw && globalThis.TowerPlan?.paid ? TowerPlan.paid(tw) : 0
+    const towerLabel =
+      twRes && globalThis.TowerPlan
+        ? TowerPlan.summary(twRes)
+        : tw
+          ? (twBest ? '本周最高 ' + twBest + ' 层' : '周一刷新') +
+            (twPaid
+              ? ' · 已领 ' + twPaid + ' 层'
+              : Number.isFinite(tw.bp) && fmt
+                ? ' · ' + fmt(tw.bp, 0) + ' BP'
+                : '')
+          : '每周一刷新 · 冲档与连练规划'
     const entries = [
       [
         'arceus',
@@ -128,15 +179,32 @@
               : '周五开启 · ' + time(a.next),
       ],
       ['mega', target, m.open ? '本期至 ' + time(m.end) : '周二开启 · ' + time(m.start)],
+      ['tower', 0, towerLabel],
     ]
     return `<div class="wkNav ${home ? 'wkHome' : ''}">${entries
       .map(([k, id, label]) => {
-        const body = `${sprite(id, 54)}<span><b>${kinds[k]}</b><small>${label}</small></span>${home ? ic('next', 16) : ''}`
+        const icon =
+          k === 'tower'
+            ? `<span class="wkTowerBadge">${ic ? ic('tower', 26) : '♖'}</span>`
+            : sprite(id, 54)
+        const body = `${icon}<span><b>${kinds[k]}</b><small>${label}</small></span>${home ? ic('next', 16) : ''}`
         return home
           ? `<button type="button" class="wkNavItem" data-do="go:weekly:${k}">${body}</button>`
           : tab('kind', k, body, k === s.kind, 'wkNavItem')
       })
       .join('')}</div>`
+  }
+  function tabs(S, ui) {
+    const { s } = context(S)
+    const { ic } = ui
+    const items = [
+      ['arceus', ic ? ic('star', 17) : ''],
+      ['mega', ic ? ic('bolt', 17) : ''],
+      ['tower', ic ? ic('tower', 17) : ''],
+    ]
+    return `<nav class="wkHeaderTabs" role="tablist" aria-label="每周玩法切换">${items
+      .map(([k, icon]) => tab('kind', k, `${icon}<span>${kinds[k]}</span>`, k === s.kind, 'wkHeadTab'))
+      .join('')}</nav>`
   }
   function links(S, ui) {
     const { view, s } = context(S)
@@ -155,12 +223,21 @@
     const tri = s.stage === 'trio'
     const has = (k) => (tri ? s.types.includes(k) : k === s.type)
     const ok = tri ? s.types.length === 3 : !!s.type
-    const label = tri ? '三相属性' : '本段护盾属性'
+    const label = tri ? '三相属性' : '二盾属性'
     const known = tri ? a.types?.length === 3 && equalTypes(s.types, a.types) : !!a.type && a.type === s.type
-    return `<details class="wkTypes" ${!ok ? 'open' : ''}><summary>${label}　${allTypes().filter(has).map(nameType).join(' ')} <small>${known ? '存档 · 可试配' : ok ? '预演 · 可切换' : tri ? '选 3 种试配' : '未公布 · 可手选试配'}</small></summary>
+    const statusText = known
+      ? '本期已确认 · 点开可换属性预演'
+      : ok
+        ? tri
+          ? '手动预演 · 同场按血量连切这 3 种属性'
+          : '手动预演 · 克制该系伤害 ×1.5'
+        : tri
+          ? '请点选 3 种属性试配（开局随机顺序连切三形态）'
+          : '属性未公布 · 可任选 1 种属性预演克制队'
+    return `<details class="wkTypes" ${!ok ? 'open' : ''}><summary>${label}　${allTypes().filter(has).map(nameType).join(' ')} <small>${statusText}</small></summary>
    <div>${allTypes()
      .map((k) => tab('type', k, nameType(k), has(k)))
-     .join('')}${ui.b('重置', 'wk:reset', 'bare')}</div></details>`
+     .join('')}${ui.b('重置为当期', 'wk:reset', 'bare')}</div></details>`
   }
   function formRatings(a, ui) {
     const got = Book.S.shiny
@@ -187,12 +264,12 @@
     const sh = s.stage === 'second' ? a.second : a.shield
     const info =
       s.stage === 'second'
-        ? '克制本段属性的精灵伤害 ×1.5。'
+        ? '捕获后开放第二面盾 · 属性克制本段护盾的精灵伤害 ×1.5（次数与已用精灵和首盾分开算）。'
         : s.stage === 'shield'
-          ? '每天 3 次，每只精灵只能出战一次。'
+          ? '全服共打第一面盾 · 每天可出 3 队，同日每只精灵限上阵 1 次（打满 3 队共需 18 只）。'
           : s.stage === 'worldCatch'
-            ? '首盾击破后开放，先捕获再打第二面盾。'
-            : '二盾击破后开放，同一场依次切换三属性。'
+            ? '首盾击破后开放 24 小时 · 对手为一般系阿尔宙斯（单球 1%，已集齐 18 种普通形态可跳过）。'
+            : '二盾击破后开放 · 同一场战斗按 2/3、1/3 血量依次切换 3 种属性（前 4 阶领宝石，通关 5 阶解锁异色）。'
     const progress =
       a.phase === 'unknown'
         ? '全服进度待确认'
@@ -275,48 +352,91 @@
      ${tiers(s.megaTier, t.tier, true)}
     <details class="wkRules"><summary>本周怎么选 · ${time(m.start)} 至 ${time(m.end)}</summary><p>巴黎时间周二开放。先通关卡洛斯联盟并持有基础形态，捕获普通形态后打五档精英，再挑战异色。初捕和异色分开计球，跨周保留。</p><p>${esc(name(t.id))}　普通已投 ${t.normalTries} 球 · 异色已投 ${t.shinyTries} 球。${active.length ? '' : '本期名单尚未确认，八个目标都可试配。'}</p></details></section>`
   }
-  function teamView(r, title, shield, ui) {
+  function teamView(r, title, shield, ui, extra = {}) {
     const { b, esc, sprite, name, pct, fmt, ic, register } = ui
+    const { changed = null, changesByIdx = null, sub = '', delta = '', legend = false, compact = false } = extra
     const idx = register(r.team, title, '', r)
     const amount = shield
-      ? `<b>${fmt(r.damage, 0)} 伤害</b><small>${fmt(r.low, 0)} – ${fmt(r.high, 0)} · ${r.seconds} 秒</small>`
-      : `<b>${pct(r.value)} 胜率</b><small>${r.wins} / ${r.n} 场</small>`
+      ? `<b>${fmt(r.damage, 0)} 伤害</b><small>波动 ${fmt(r.low, 0)} – ${fmt(r.high, 0)} · ${fmt(r.seconds, 1)} 秒</small>`
+      : r.wins || r.value > 0
+        ? `<b>${pct(r.value)} 胜率</b><small>${r.wins} / ${r.n} 场${sub ? ' · ' + esc(sub) : ''}</small>`
+        : `<b>平均削血 ${pct(r.fraction || 0)}</b><small>0 / ${r.n} 场</small>`
     const cards = r.team
-      .map((m) => {
+      .map((m, pos) => {
         const loan = m.source === 'loan'
-        const note = loan
-          ? '借自 ' + DuelPlans.lender(m, Book.S.info?.loans)
-          : shield
-            ? m.bonus > 1
-              ? '属性克制 ×1.5'
-              : ''
-            : Book.taste(m) || '口味未定'
-        return `<article class="wkMember" data-wk-member="${m.id}" data-wk-index="${m.i}">
-        <button type="button" data-do="mon:${m.id}">${sprite(m.id, 56, m.shiny)}<strong>${m.shiny ? '✦ ' : ''}${esc(name(m.id))}</strong></button>
-        <span data-wk-score title="本场适性，当前候选最高为 100">${fmt(m.score)}</span><small>${m.rank} 阶 · Lv.${m.level}</small>
-        <div class="wkShare">${shield ? fmt(m.damage, 0) + ' 伤害 · ' : '伤害 '}${pct(m.share)}</div><i><u style="width:${Math.max(0, Math.min(100, m.share * 100 || 0))}%"></u></i>
-        ${note ? `<small class="wkNote">${esc(note)}${loan && !shield ? '<br>' + esc(Book.taste(m) || '口味未定') : ''}</small>` : ''}</article>`
+        const isChanged = !!(changed?.has(m.i) && !loan)
+        const cInfo = isChanged ? changesByIdx?.get(m.i) : null
+        const lender = loan ? DuelPlans.lender(m, Book?.S?.info?.loans) : ''
+        const rankLine = cInfo
+          ? `<small class="wkRankUp">${cInfo.from.rank} 阶 Lv.${cInfo.from.level} → <b>${m.rank} 阶 Lv.${m.level}</b></small>`
+          : `<small>${m.rank} 阶 · Lv.${m.level}</small>`
+        const badges = [
+          loan ? `<span class="wkLoanTag">借自 ${esc(lender)}</span>` : '',
+          isChanged && !cInfo ? '<span class="wkUpgradeTag">已提升</span>' : '',
+          shield && m.bonus > 1 ? '<span class="wkBoostTag">克制 ×1.5</span>' : '',
+        ]
+          .filter(Boolean)
+          .join('')
+        const meta = shield
+          ? badges
+            ? `<div class="wkTaste">${badges}</div>`
+            : ''
+          : `${badges ? `<div class="wkTaste">${badges}</div>` : ''}${flavorChips(m, pct, esc)}`
+        return `<article class="wkMember ${isChanged ? 'wkChanged' : ''} ${loan ? 'wkLoan' : ''}" data-wk-member="${m.id}" data-wk-index="${m.i}">
+        <i class="wkPos" title="出战顺位 ${pos + 1}">${pos + 1}</i>
+        <button type="button" data-do="mon:${m.id}">${sprite(m.id, compact ? 50 : 56, m.shiny)}<strong>${m.shiny ? '✦ ' : ''}${esc(name(m.id))}</strong></button>
+        <span data-wk-score title="本场单兵适性分（综合克制、输出与站场能力，当前候选最高为 100 分）">${fmt(m.score)}</span>${rankLine}
+        <div class="wkShare">${shield ? fmt(m.damage, 0) + ' · ' : '伤害 '}${pct(m.share)}</div><i><u style="width:${Math.max(0, Math.min(100, m.share * 100 || 0))}%"></u></i>
+        ${meta}</article>`
       })
       .join('')
-    return `<div class="wkSquad"><div class="wkLine"><div class="wkActions"><h3>${esc(title)}</h3>${b(ic('copy', 15), 'copy:' + idx, 'round', '复制阵容')}${b(ic('save', 15), 'store:' + idx, 'round', '存入队伍夹')}</div><div class="wkAmount">${amount}</div></div><div class="wkTeam">${cards}</div></div>`
+    return `<div class="wkSquad ${compact ? 'wkSquadCompact' : ''}"><div class="wkLine wkSquadHead"><div class="wkActions"><h3>${esc(title)}</h3>${b(ic('copy', 15), 'copy:' + idx, 'round', '复制阵容')}${b(ic('save', 15), 'store:' + idx, 'round', '存入队伍夹')}${delta ? `<span class="wkGain">${esc(delta)}</span>` : ''}${legend ? '<span class="wkLegend">左上为站位 · 右上为单兵适性（最高 100）· 条形为全场伤害占比</span>' : ''}</div><div class="wkAmount">${amount}</div></div><div class="wkTeam">${cards}</div></div>`
   }
   function training(r, ui) {
     const { fmt, sprite, esc, name, pct } = ui
     const value = (v, k) => (k === 'damage' ? fmt(v, 0) : pct(v))
     const level = (m) => m.rank + ' 阶 Lv.' + m.level
+    const shield = r.metric === 'damage'
     const rows = r.upgrades
       .map((u) => {
         const label = { damage: '首队伤害', win: '胜率', progress: '平均削血' }[u.metric]
         const bill = u.cost
-        const materials = bill ? Book.cost(bill.used) || '无消耗' : '材料待确认'
-        const shortage = bill && !bill.affordable ? Book.cost(bill.missing) || '库存待确认' : ''
-        return `<details><summary>${sprite(u.id, 40)}<div><strong>${esc(name(u.id))}</strong><small>${level(u.from)} → ${level(u.to)}</small></div>
-         <div><b>${label} ${value(u.before, u.metric)} → ${value(u.after, u.metric)}</b>
-           <small>${esc(materials)}</small>${shortage ? `<span>缺 ${esc(shortage)}</span>` : ''}</div></summary>
-          <div>复测队伍　${u.team.map((m) => esc(name(m.id))).join(' · ')}</div></details>`
+        const statusTag = !bill
+          ? '<em class="wkTagMuted">库存待同步</em>'
+          : bill.affordable
+            ? '<em class="wkTagOk">库存够用</em>'
+            : '<em class="wkTagShort">材料不足</em>'
+        const deltaNum =
+          u.metric === 'damage'
+            ? '+' + fmt(u.after - u.before, 0) + ' 伤害'
+            : '+' + fmt((u.after - u.before) * 100, 1) + ' 个百分点'
+        const simulatedRow = shield
+          ? { damage: u.after, low: u.after, high: u.after, seconds: r.seconds || 80, team: u.team }
+          : {
+              value: u.metric === 'win' ? u.after : 0,
+              fraction: u.metric === 'progress' ? u.after : 0,
+              wins: u.wins ?? Math.round(u.after * (u.n || r.n || 600)),
+              n: u.n || r.n || 600,
+              team: u.team,
+            }
+        const squadHtml = teamView(
+          simulatedRow,
+          '培养 ' + name(u.id) + ' 后的推荐阵容',
+          shield,
+          ui,
+          {
+            changed: new Set([u.i]),
+            changesByIdx: new Map([[u.i, u]]),
+            delta: deltaNum,
+            compact: true,
+          },
+        )
+        return `<details class="wkSingleUp"><summary>${sprite(u.id, 40)}<div><strong>${esc(name(u.id))}</strong><small>${level(u.from)} → ${level(u.to)}</small></div>
+         <div class="wkSingleGain"><b>${label} ${value(u.before, u.metric)} → ${value(u.after, u.metric)}</b>${statusTag}</div></summary>
+          <div class="wkSingleBody">${billView(bill, true, esc, [u], ui)}${squadHtml}</div></details>`
       })
       .join('')
-    return `<section class="wkPanel wkTraining" data-wk-upgrades><div class="wkLine"><h3>单只提升对比</h3><small>${r.metric === 'damage' ? '按首队增伤' : '按胜率优先队复测'} · 每项独立</small></div>${rows || '<p>这次没有测出更好的单只培养方案。</p>'}</section>`
+    return `<section class="wkPanel wkTraining" data-wk-upgrades><div class="wkLine"><h3>单只培养收益速览</h3><small>${shield ? '按首队增伤测算' : '按最高胜率队复测'} · 每项独立，展开查看完整阵容</small></div>${rows || '<p>这次没有测出更好的单只培养方案。</p>'}</section>`
   }
   function finishTime(row, balls) {
     if (!row?.paceSeconds) return null
@@ -328,17 +448,21 @@
     return WeeklyConfig.weeklyThrows(s.kind, r.tier === 6 ? target?.shinyTries : target?.normalTries)
   }
   function goalPanel(job, balls, ui) {
-    const { esc, fmt, name, sprite, register, b, ic } = ui
+    const { esc, fmt, name, sprite } = ui
     const wrap = (content) => `<section class="wkPanel wkGoals" data-wk-goals>${content}</section>`
     const pending = '<h3>达标怎么练</h3>'
-    if (!job) return wrap(pending + '<p>当前胜率队在本轮模拟中全胜，无需额外培养。</p>')
+    if (!job) return wrap(pending + '<p>当前推荐阵容在本轮模拟中已全胜，无需额外培养。</p>')
     if (!job.result) return wrap(pending + ui.loadView(job))
     const g = job.result.goals
-    if (!g) return wrap(pending + '<p>本轮没有可复测的目标。</p>')
+    if (!g) return wrap(pending + '<p>本轮没有可复测的提档目标。</p>')
     const shield = job.result.kind === 'shield'
     const number = (n) => (shield ? fmt(n, 0) : Duels.rate(n))
     const title = shield ? '剩余总伤害怎么提高' : '达标怎么练'
-    const header = `<div class="wkLine"><h3>${title}</h3><small>${shield ? '当前合计' : '当前最高胜率'} ${number(g.base.value)} · ${shield ? '个人增伤目标' : '目标按模拟胜率'}</small></div>`
+    const header = `<div class="wkLine"><h3>${title}</h3><small>${
+      shield
+        ? '当前预计合计 ' + number(g.base.value) + ' · 按剩余出战次数推算增伤方案'
+        : '当前最高胜率 ' + number(g.base.value) + ' · 展开即可查看培养后完整出战阵容与用料'
+    }</small></div>`
     const groups = new Map(),
       unmet = []
     for (const t of g.targets) {
@@ -352,61 +476,113 @@
       groups.get(t.plan).push(label)
     }
     if (g.closest && ![...groups.keys()].some((x) => x.value >= g.closest.value)) groups.set(g.closest, [])
+    const entries = [...groups.entries()]
+    const firstAffordable = entries.findIndex(([q]) => !q.changes.length || q.cost?.affordable)
+    const defaultOpen = firstAffordable >= 0 ? firstAffordable : 0
     const level = (m) => m.rank + ' 阶 Lv.' + m.level
-    function roster(row, index) {
-      const title = shield ? '第 ' + (index + 1) + ' 队' : '复测队伍'
-      const idx = register(row.team, title, '', row)
-      const names = row.team
-        .map((m) =>
-          esc(
-            (m.source === 'loan' ? '借 ' + DuelPlans.lender(m, Book.S.info?.loans) + ' 的 ' : '') +
-              (m.shiny ? '✦ ' : '') +
-              name(m.id),
-          ),
-        )
-        .join(' · ')
-      return `<div class="wkGoalTeam"><b>${title}</b><span>${names}</span>${b(ic('copy', 15), 'copy:' + idx, 'round', '复制阵容')}</div>`
-    }
     function card([q, labels], index) {
-      const materials = q.cost
-        ? Book.cost(q.cost.used) || (q.cost.affordable ? '无需材料' : '')
-        : q.changes.length
-          ? '材料待确认'
-          : '无需材料'
-      const shortage = q.cost && !q.cost.affordable ? Book.cost(q.cost.missing) || '库存待确认' : ''
-      const edits = q.changes
-        .map(
-          (c) =>
-            `<div class="wkEdit">${sprite(c.id, 32, c.from.shiny)}<strong>${esc(name(c.id))}</strong><span>${level(c.from)} → ${level(c.to)}</span></div>`,
-        )
-        .join('')
-      const members = q.changes.map((c) => name(c.id)).join('、')
+      const statusTag = !q.changes.length
+        ? '<em class="wkTagOk">0 消耗换队</em>'
+        : !q.cost
+          ? '<em class="wkTagMuted">库存待同步</em>'
+          : q.cost.affordable
+            ? '<em class="wkTagOk">库存够用</em>'
+            : '<em class="wkTagShort">材料不足</em>'
+      const edits = q.changes.length
+        ? `<div class="wkEditGrid">${q.changes
+            .map(
+              (c) =>
+                `<div class="wkEdit">${sprite(c.id, 36, c.from.shiny)}<div><strong>${c.from.shiny ? '✦ ' : ''}${esc(name(c.id))}</strong><span>${level(c.from)} → <b>${level(c.to)}</b></span></div></div>`,
+            )
+            .join('')}</div>`
+        : ''
+      const members = q.changes.map((c) => name(c.id))
       const who = q.changes.length
         ? q.changes.length <= 2
-          ? esc(members)
-          : '培养 ' + q.changes.length + ' 只'
-        : '只换队'
+          ? '培养 ' + esc(members.join('、'))
+          : '培养 ' + esc(members.slice(0, 2).join('、')) + ' 等 ' + q.changes.length + ' 只'
+        : '免费调整出战阵容'
       const when = finishTime(q, balls)
+      const deltaVal = shield
+        ? q.value - g.base.value > 0
+          ? '+' + fmt(q.value - g.base.value, 0) + ' 伤害'
+          : ''
+        : q.value - g.base.value > 0
+          ? '+' + fmt((q.value - g.base.value) * 100, 1) + ' 个百分点'
+          : ''
       const performance = shield
         ? number(q.value) + ' 伤害'
         : q.wins
           ? number(q.value) + ' 胜率'
           : '平均削血 ' + Duels.rate(q.fraction)
-      const stats = shield
-        ? ''
-        : `<small>${q.wins} / ${q.n} 场${when ? ' · 平均' + (balls ? '抓到' : '过关') + ' ' + Duels.duration(when) : ''}</small>`
-      const label = labels.length ? '目标 ' + labels.join(' / ') : '本轮最高'
-      return `<details class="wkGoal" ${index === 0 ? 'open' : ''}><summary><strong>${label}</strong><span>${who}${shortage ? '<em>材料不足</em>' : ''}</span><b>${performance}</b></summary>
-      <div class="wkGoalBody">${edits}<div class="wkSpend">${esc(materials)}${shortage ? '<strong>还缺 ' + esc(shortage) + '</strong>' : ''}</div>${stats}${(shield ? q.teams : [q]).map(roster).join('')}</div></details>`
+      const label = labels.length ? '目标 ' + labels.join(' / ') : '本轮上限'
+      const changedSet = new Set(q.changes.map((c) => c.i))
+      const changesMap = new Map(q.changes.map((c) => [c.i, c]))
+      const timeSub = !shield && when ? '平均' + (balls ? '抓到 ' : '过关 ') + Duels.duration(when) : ''
+      const squads = shield
+        ? q.teams
+            .map((row, idx) =>
+              teamView(row, (q.changes.length ? '培养后' : '调整后') + '第 ' + (idx + 1) + ' 队', true, ui, {
+                changed: changedSet,
+                changesByIdx: changesMap,
+                compact: true,
+              }),
+            )
+            .join('')
+        : teamView(q, q.changes.length ? '培养后出战阵容' : '调整后出战阵容', false, ui, {
+            changed: changedSet,
+            changesByIdx: changesMap,
+            sub: timeSub,
+            delta: deltaVal,
+            compact: true,
+          })
+      return `<details class="wkGoal" ${index === defaultOpen ? 'open' : ''}><summary><strong>${label}</strong><span class="wkGoalWho">${who}${statusTag}</span><b>${performance}</b></summary>
+      <div class="wkGoalBody">${edits}${billView(q.cost, q.changes.length > 0, esc, q.changes, ui)}${squads}</div></details>`
     }
     const none =
       shield && !groups.size
         ? !g.tested
-          ? '当前可选精灵的等级和阶数已满。'
-          : '本轮未找到能增加总伤害的培养方案。'
+          ? '当前可选精灵的等级和阶数均已拉满。'
+          : '本轮未找到能继续增加总伤害的培养方案。'
         : ''
-    const note = none || (unmet.length ? '本轮未达标　' + unmet.join('、') : '')
-    return wrap(header + [...groups.entries()].map(card).join('') + (note ? `<p>${note}</p>` : ''))
+    const note = none || (unmet.length ? '更高目标（' + unmet.join('、') + '）在当前候选池满练下暂未达标。' : '')
+    return wrap(header + entries.map(card).join('') + (note ? `<p class="wkGoalNote">${note}</p>` : ''))
+  }
+  function ordersSection(r, ui) {
+    if (!(r.orders?.length > 1)) return ''
+    const { pct } = ui
+    const sorted = r.orders.slice().sort((a, b) => a.value - b.value)
+    const low = sorted[0],
+      high = sorted[sorted.length - 1]
+    const perOrder = low.n || Math.round((r.n || 600) / sorted.length)
+    const spread = high.value - low.value > 1e-6
+    const rangeText = spread
+      ? `最低 ${pct(low.value)} ～ 最高 ${pct(high.value)}（6 种均值即总胜率 ${pct(r.value)}）`
+      : `6 种随机顺序全部 ${pct(low.value)}`
+    const stepsOf = (ids) =>
+      ids
+        .map((id, idx) => `<span class="wkPhaseStep"><em class="wkPhaseNum">${idx + 1}</em>${ui.types(id)}</span>`)
+        .join('<span class="wkPhaseArrow">→</span>')
+    const rows = sorted
+      .map((o) => {
+        const cls =
+          o.value >= 1 - 1e-9
+            ? 'wkOrderFull'
+            : spread && o.value <= low.value + 1e-6
+              ? 'wkOrderWeak'
+              : o.value < 0.95
+                ? 'wkOrderMid'
+                : ''
+        return `<div class="wkOrderRow ${cls}"><div class="wkOrderSeq">${stepsOf(o.ids)}</div><b>${pct(o.value)}</b></div>`
+      })
+      .join('')
+    const weakTip =
+      spread && low.value < 1
+        ? `最易翻车的是 ${low.ids.map((id) => ui.types(id)).join(' → ')}（<b>${pct(low.value)}</b>）：开战仅针对第 1 属性自动排位，前两段战损后进入末段更容易减员。`
+        : ''
+    return `<details class="wkOrders" ${spread && low.value < 0.98 ? 'open' : ''}><summary>三相出场顺序 · ${r.orders.length} 种随机排列胜率　<small>${rangeText}</small></summary>
+      <p class="wkOrderExplain">同一场战斗里，阿尔宙斯在血量降至 <b>2/3</b>、<b>1/3</b> 时依次切换属性；开局随机抽取 1 种先后顺序（每种模拟 ${perOrder} 场）。${weakTip}</p>
+      <div class="wkOrderGrid">${rows}</div></details>`
   }
   function result(r, s, view, ui, opt) {
     const { esc, pct, fmt, sprite, name } = ui
@@ -419,66 +595,79 @@
       shield || r.bestWin?.value < 1 ? Book.weekly({ ...opt, planGoals: true, goalBase: r.bestWin }) : null
     const active = shield ? r.teams : [r]
     const amount = shield ? r.teams.reduce((sum, t) => sum + t.damage, 0) : 0
+    const isBestWinToo = !shield && expected && !(r.bestWin?.value > r.value)
     const title = shield
       ? `${active.length} 队合计约 ${fmt(amount, 0)} 伤害`
       : r.paceSeconds
-        ? `预计最快 · 平均${balls ? '抓到' : '过关'} ${Duels.duration(expected)}`
+        ? `${isBestWinToo ? '最快且胜率最高' : '预计最快'} · 平均${balls ? '抓到' : '过关'} ${Duels.duration(expected)}`
         : `未测到胜场 · 平均削血 ${pct(r.fraction)}`
     const hint = shield
       ? r.unknownType
-        ? '未确认属性，按无克制估算'
+        ? '二盾属性未公布，暂按无克制估算'
         : r.boostUnknown
-          ? '首盾倍率待确认，按 1 倍估算'
-          : '每只限用一次'
+          ? '首盾倍率待确认，暂按 1 倍估算'
+          : '同日每只精灵限上阵 1 次'
       : r.hpxDefault
-        ? '三相 · 默认参数'
-        : '4 倍速 · 含败局'
+        ? '按常规首领血攻估算 · 4 倍速含重试'
+        : '4 倍速 · 已计入败局重试耗时'
+    const contextTags =
+      s.kind === 'arceus' && s.stage === 'trio' && s.types.length === 3
+        ? `<div class="wkContextTypes">${s.types.map(nameType).join('')}</div>`
+        : s.kind === 'arceus' && s.stage === 'second' && s.type
+          ? `<div class="wkContextTypes">${nameType(s.type)}</div>`
+          : ''
+    const subParts = []
+    if (balls && expected) {
+      subParts.push(`单球耗时约 ${Duels.duration(r.paceSeconds)} · 预计投 ${fmt(balls, 1).replace(/\.0$/, '')} 球`)
+    }
+    if (!shield && expected && r.bestWin?.value > r.value) {
+      subParts.push(
+        `比胜率最高队省 ${slow - expected < 0.05 ? '不到 0.1 秒' : Duels.duration(slow - expected)}（胜率低 ${fmt((r.bestWin.value - r.value) * 100, 1)} 个百分点）`,
+      )
+    }
     const lineup = active
       .map((x, i) =>
         teamView(
           x,
           shield
             ? '第 ' + (i + 1) + ' 队'
-            : (s.stage === 'worldCatch' && s.kind === 'arceus' ? '普通捕获' : stamps[r.tier]) + '推荐',
+            : (s.stage === 'worldCatch' && s.kind === 'arceus' ? '普通捕获' : stamps[r.tier]) + '推荐阵容',
           shield,
           ui,
+          { legend: i === 0 },
         ),
       )
       .join('')
-    const advantage = !expected
-      ? ''
-      : r.bestWin?.value > r.value
-        ? `比胜率优先队省 ${slow - expected < 0.05 ? '不到 0.1 秒' : Duels.duration(slow - expected)} · 胜率低 ${fmt((r.bestWin.value - r.value) * 100, 1)} 个百分点`
-        : '这队胜率也最高'
-    const rhythm = expected
-      ? `<div class="wkRhythm"><b>${advantage}</b>${balls ? `<small>平均 ${Duels.duration(r.paceSeconds)} 投一球 · 预计 ${fmt(balls, 1)} 球</small>` : ''}</div>`
-      : ''
     const compare =
       !shield && r.bestWin?.value > r.value
-        ? `<details class="wkCompare"><summary>胜率最高队 · ${pct(r.bestWin.value)} · 平均${balls ? '抓到' : '过关'} ${Duels.duration(slow)}</summary>${teamView(r.bestWin, '胜率优先', false, ui)}</details>`
+        ? `<details class="wkCompare"><summary>对比胜率最高队 · ${pct(r.bestWin.value)} 胜率 · 平均${balls ? '抓到' : '过关'} ${Duels.duration(slow)}</summary>${teamView(r.bestWin, '胜率优先阵容', false, ui)}</details>`
         : ''
     const bench = r.scores?.length
-      ? `<details class="wkBench"><summary>其他人选 · 本场适性前 ${r.scores.length} 名</summary><div>${r.scores.map((m) => `<button type="button" data-do="mon:${m.id}">${sprite(m.id, 36, m.shiny)}<span>${esc(name(m.id))}<small>${m.rank} 阶 · Lv.${m.level}</small></span><b>${fmt(m.score)}</b></button>`).join('')}</div></details>`
+      ? `<details class="wkBench"><summary>替补参考 · 本场单兵适性前 ${r.scores.length} 名</summary><div>${r.scores.map((m) => `<button type="button" data-do="mon:${m.id}">${sprite(m.id, 36, m.shiny)}<span>${esc(name(m.id))}<small>${m.rank} 阶 · Lv.${m.level}</small></span><b>${fmt(m.score)}</b></button>`).join('')}</div></details>`
       : ''
-    const orders =
-      r.orders?.length > 1
-        ? `<details class="wkOrders"><summary>三相顺序 · ${r.orders.length} 种胜率</summary><div>${r.orders
-            .slice()
-            .sort((a, b) => a.value - b.value)
-            .map((o) => `<div>${o.ids.map((id) => ui.types(id)).join(' → ')} <b>${pct(o.value)}</b></div>`)
-            .join('')}</div></details>`
-        : ''
+    const orders = ordersSection(r, ui)
     return `<div class="wkResults"><section class="wkPanel">
-     <div class="wkBanner"><b>${title}</b><small>${hint}</small></div>
-     ${rhythm}${lineup}${compare}${orders}
-     <p>右上角为本场适性，当前可选精灵中最高为 100 分。</p>${bench}</section>
+     <div class="wkBanner">
+       <div class="wkBannerMain"><b>${title}</b>${subParts.length ? `<small class="wkBannerSub">${subParts.join(' · ')}</small>` : ''}</div>
+       <div class="wkBannerSide">${contextTags}<small>${hint}</small></div>
+     </div>
+     ${lineup}${compare}${orders}${bench}</section>
      <div data-wk-progress="${balls}">${goalPanel(goalJob, balls, ui)}</div>
      ${r.upgrades?.length ? training(r, ui) : ''}</div>`
   }
   function page(S, ui) {
     const { s, view, fresh } = context(S)
+    if (s.kind === 'tower') {
+      const twOpt = { towerFilter: s.towerFilter || 'all' }
+      const job = S.box ? Book.daily('tower') : null
+      const body = !S.box
+        ? `<div class="wkPending">同步完整存档后计算本周对战塔进度与培养方案${ui.b('同步 Box', 'sync', 'chip')}</div>`
+        : job?.result
+          ? TowerPlan.show(job.result, ui, twOpt)
+          : ui.loadView(job)
+      return `<div class="page wkPage">${body}</div>`
+    }
     const optionsForFight = options(view, s)
-    const head = navigation(view, s, ui)
     const intro = s.kind === 'mega' ? mega(view, s, ui) : world(view, s, ui)
     const unknown = s.kind === 'arceus' && s.stage === 'trio' && s.types.length !== 3
     const job = S.box && !unknown ? Book.weekly(optionsForFight) : null
@@ -490,7 +679,7 @@
         : job?.result
           ? result(job.result, s, view, ui, optionsForFight)
           : ui.loadView(job)
-    return `<div class="page wkPage">${head}${!fresh ? ask : ''}${intro}${body}</div>`
+    return `<div class="page wkPage">${!fresh ? ask : ''}${intro}${body}</div>`
   }
-  globalThis.Weekly = { initial, options, change, page, links, goalPanel, finishTime }
+  globalThis.Weekly = { initial, options, change, page, links, tabs, goalPanel, finishTime }
 })()

@@ -42,7 +42,7 @@
   const gain = (j) => (Number.isFinite(split?.[j]) ? '+' + split[j] + '%' : '约 +10%')
   // Only the unfiltered potential ranking is stable. Always read the current
   // synchronized members for the player's own roster and current power.
-  let index
+  let index, megaByBase
   let pending
   const tested = new WeakMap()
   // One dynamic measurement per individual and synchronized roster. Never
@@ -55,7 +55,7 @@
     const inputs = members.filter((m) => !m.eliteGuest && m.source !== 'recruit' && ratings.formScore(m.id))
     // Only battle inputs define a score. A second identical copy or a new
     // sync may reuse it even if the ordering of the Box has changed.
-    const key = (m) => JSON.stringify([m.id, m.rank, m.level, m.shiny, m.shinyBonus, m.h, m.up, m.ban])
+    const key = (m) => JSON.stringify([m.id, m.rank, m.level, !!m.shiny, m.h, m.up, m.ban])
     const result = new Map(),
       copies = new Map(),
       batch = []
@@ -124,6 +124,16 @@
     if (!ratings) return null
     if (!index) {
       const rows = ratings.scoreRoster()
+      megaByBase = new Map()
+      for (const r of rows) {
+        if (!r.mega || r.legendary) continue
+        const base = Book.get(r.id)?.num,
+          baseMon = Number.isInteger(base) && base !== r.id ? Book.get(base) : null
+        if (baseMon && !baseMon.legendary && !baseMon.mythical) {
+          if (!megaByBase.has(base)) megaByBase.set(base, [])
+          megaByBase.get(base).push(r.id)
+        }
+      }
       index = new Map(
         rows.map((r, i) => [
           r.id,
@@ -146,17 +156,21 @@
     const requestedId = +id
     const own = score(requestedId)
     let best = null
+    const consider = (form) => {
+      const candidate = score(form)
+      if (candidate && (!best || candidate.rank < best.rank)) best = candidate
+    }
     const seen = new Set()
     const visit = (form) => {
       if (!Number.isInteger(form) || seen.has(form)) return
       seen.add(form)
+      for (const megaId of megaByBase?.get(form) || []) consider(megaId)
       const children = (Book.get(form)?.evoTo || []).filter((m) => !score(m.id)?.mega)
       if (children.length) {
         for (const child of children) visit(child.id)
         return
       }
-      const candidate = score(form)
-      if (candidate && (!best || candidate.rank < best.rank)) best = candidate
+      consider(form)
     }
     if (!own?.mega) visit(requestedId)
     best ||= own
@@ -232,18 +246,36 @@
     const fixed = (n) => (Number.isFinite(n) ? n.toFixed(1) : '—')
     const grade = (n, k = state.mode, col = -1) => ratings.grade?.(n, k, col) ?? n
     const scaled = (row) => grade(row.value, state.mode, state.col)
+    const maxScaled = (row) => grade(ratings.scoreValue?.(row, state.mode, state.col) ?? row.scores?.[state.mode], state.mode, state.col)
     const value = (row) => (state.mode === 'power' ? String(row.value) : fixed(scaled(row)))
-    const levelClass = (row) =>
-      state.mode === 'power' ? '' : scaled(row) >= 90 ? 'rkTop' : scaled(row) >= 60 ? 'rkPass' : 'rkBelow'
-    const boostDifference = (r, k) =>
-      r.boosts?.[k] == null ? null : grade(r.scores[k], k) - grade(r.scores[k] - r.boosts[k], k)
+    const canShiny = (r) => !(r?.noShiny || Book.get(r?.id ?? r)?.noShiny)
+    const isPerfected = (m, r) =>
+      !!(
+        m &&
+        (m.perfected ??
+          (!(m.rank < 5) &&
+            !(m.level < 100) &&
+            (!!m.shiny || !canShiny(r)) &&
+            !m.needsTaste &&
+            !m.ban?.length))
+      )
+    const levelClass = (row, m) =>
+      isBox() && isPerfected(m, row)
+        ? 'rkMaxed'
+        : state.mode === 'power'
+          ? ''
+          : scaled(row) >= 90
+            ? 'rkTop'
+            : scaled(row) >= 60
+              ? 'rkPass'
+              : 'rkBelow'
     const own = (r) =>
       isDex()
         ? null
         : (state.open === r.id && r.members.find((m) => m.i === state.unit)) ||
           (grow && state.mode !== 'power' && r.members.find((m) => !m.maxed)) ||
           r.members[0]
-    const picture = (r, n) => sprite(r.id, n, !!own(r)?.shiny)
+    const picture = (r, n) => sprite(r.id, n, isDex() ? canShiny(r) : !!own(r)?.shiny)
     const shade = (t) => `style="--rank-t:${t.color}"`
     const watched = (id) => !!api.watched?.(id)
     const hideQuery = () => {
@@ -264,7 +296,7 @@
       </div>
       <div data-rank-main></div>
       <details class="rkSource"><summary>评分怎么算</summary>
-        <div>全图鉴按 5 阶、100 级、非异色、默认招式评分。我的 Box 按当前口味和练度复测，同种取本项表现最好的一只。</div>
+        <div>全图鉴满养按异色（+20%）、5 阶、100 级、推荐口味、默认招式评分。我的 Box 按当前练度计算；同种既有普通又有异色时仅展示异色。</div>
         <div>神兽看削血，其他玩法还看击败和用时。综合分权重为 ${weights}。禁上塔的形态该项按零计。联盟单列。</div>
         <div>满养口味比较中性、20 种单项和 30 种双项口味。细分目标沿用该玩法的推荐。分数按各榜全图鉴定标，最高 100 分，与胜率无关。</div>
       </details>
@@ -284,7 +316,7 @@
       const sceneLabel = state.col < 0 ? '全部' + target : scene(state.mode, state.col, name)
       const legend = power
         ? '能力值按种族、阶数与异色加成计算'
-        : (isBox() ? '按当前练度' : '按 5 阶 100 级') + ' · 60 分居中，90 分约前 10%'
+        : (isBox() ? '当前分 / 满养分' : '异色 +20% · 5 阶 100 级') + ' · 60 分居中，90 分约前 10%'
       host.querySelector('[data-rank-bar]').innerHTML =
         `<div class="rkTabs">${Object.entries(modes)
           .filter(([k]) => k !== 'power' || (hasBox && !isDex()))
@@ -436,7 +468,8 @@
                 const label = name(r.id)
                 const short = label.replace('（' + t.zh + '）', '')
                 const held = grow && hasBox && own(r)
-                return `<span class="rkPodium${held ? ' rkHeld' : ''}" title="${esc(held ? label + ' · ' + training(held) : label)}"><i>${i + 1}</i>${picture(r, 32)}<span>${esc(short)}</span><b>${grow && hasBox ? (held ? (held.maxed ? '满练' : (held.rank || 0) + '阶') : '未持有') : value(r)}</b></span>`
+                const boxMax = isBox() && isPerfected(own(r), r)
+                return `<span class="rkPodium${held ? ' rkHeld' : ''}${boxMax ? ' rkPodiumMax' : ''}" title="${esc(held ? label + ' · ' + training(held) : label)}"><i>${i + 1}</i>${picture(r, 32)}<span>${esc(short)}</span><b>${grow && hasBox ? (held ? (held.maxed ? '满练' : (held.rank || 0) + '阶') : '未持有') : value(r)}</b></span>`
               })
               .join('') || '<span class="rkVacant">暂无入榜</span>'
           }
@@ -466,17 +499,27 @@
         row(down, '−20%', 'rkDown')
       )
     }
-    const boost = (amount) => {
-      if (!Number.isFinite(amount)) return '—'
-      if (amount > 0 && amount < 0.05) return '提升 <0.1 分'
-      return amount === 0 ? '与中性同分' : '比中性 ' + (amount > 0 ? '+' : '') + fixed(amount) + ' 分'
-    }
-    const training = (m) =>
+    const training = (m, r) =>
       m
-        ? `${m.maxed ? '已满练 · ' : ''}${m.shiny ? '异色 · ' : ''}${m.rank || 0} 阶 · Lv.${m.level}`
+        ? `${(isBox() ? isPerfected(m, r) : m.maxed) ? '已满练 · ' : ''}${m.shiny ? '异色 · ' : ''}${m.rank || 0} 阶 · Lv.${m.level}`
         : hasBox
           ? '未持有'
           : ''
+    const boxStatusHtml = (m, r) => {
+      if (!m) return ''
+      const done = isPerfected(m, r)
+      const extra = r.members?.length > 1 ? ' · ' + r.members.length + ' 只' : ''
+      return `${done ? '<i class="rkTagMax">已满练</i>' : ''}${m.shiny ? '异色 · ' : ''}${m.rank || 0} 阶 · Lv.${m.level}${extra}`
+    }
+    const foodTip = (member, pair) => {
+      if (!pair) return '重置为中性口味'
+      const [up, down, second] = pair
+      const prepare = member.h === down ? '' : '定' + Book.prop[down] + ' −20% · '
+      const food = second
+        ? '先喂' + flavors[up] + '味，再喂' + flavors[second] + '味'
+        : '喂' + flavors[up] + '味'
+      return prepare + food
+    }
     function compareTaste() {
       pending?.terminate()
       pending = null
@@ -486,23 +529,90 @@
         mode = target.dataset.compareMode
       const member = Book.S.members[i]
       if (!member || member.source === 'loan' || member.lent || member.id !== state.open) return
+      const boxMode = isBox()
+      const col = boxMode && state.mode !== 'power' ? state.col : -1
+      const entry = ratings.formScore?.(member.id)
+      const recPair = entry?.tastes?.[mode] ?? null
+      const row = rows.find((x) => x.id === member.id) || entry || { id: member.id }
+      const ownRow = row.members?.find((x) => x.i === i) || member
       const signature = () =>
         JSON.stringify([
+          boxMode ? 'up' : 'cmp',
           mode,
+          col,
           member.id,
           member.rank,
           member.level,
-          member.shiny,
-          member.shinyBonus,
+          !!member.shiny,
           member.h,
           member.up,
           member.ban,
         ])
       const key = signature()
-      const title = isBox()
-        ? `<span class="rkCurrentHead"><b>口味建议 · ${modes[mode]}${state.col >= 0 ? '均分' : ''}</b></span>`
+      const title = boxMode
+        ? ''
         : `<span class="rkCurrentHead"><b>我的${esc(name(member.id))} · ${modes[mode]}</b><small>按当前等级、阶数和禁招复测</small></span>`
+      function renderUpgrade(r) {
+        if (!r || !Number.isFinite(r.current) || !Array.isArray(r.steps)) {
+          target.innerHTML = '<span class="rkGapMuted">暂时无法计算提升项</span>'
+          return
+        }
+        const done = isPerfected(ownRow, row)
+        const stepGain = (s) => Math.max(0, grade(s.to, mode, col) - grade(s.from, mode, col))
+        if (done) {
+          const tasteStep = r.steps.find((s) => s.key === 'taste')
+          const diff = tasteStep ? stepGain(tasteStep) : 0
+          const matched = (ownRow.tasteModes || []).map((k) => modes[k]).filter(Boolean)
+          const note =
+            !r.modeTasteMatched && diff >= 0.05
+              ? `<small>${matched.length ? '当前为' + matched.join('/') + '口味 · ' : ''}改${modes[mode]}口味（${flavor(r.pair)}）可 +${fixed(diff)} 分</small>`
+              : matched.length && !r.modeTasteMatched
+                ? `<small>已配${matched.join('/')}推荐口味</small>`
+                : '<small>等级、阶数、异色与推荐口味均已满</small>'
+          target.innerHTML = `<div class="rkMaxBanner"><b>✦ 已满练</b>${note}</div>`
+        } else {
+          const items = []
+          let tasteNote = ''
+          for (const s of r.steps) {
+            const delta = stepGain(s)
+            if (s.key === 'level')
+              items.push({ tag: '等级', desc: `Lv.${member.level} → Lv.100`, delta })
+            else if (s.key === 'rank')
+              items.push({ tag: '阶数', desc: `${member.rank || 0} 阶 → 5 阶`, delta })
+            else if (s.key === 'shiny')
+              items.push({ tag: '异色', desc: '普通 → 异色', delta })
+            else if (s.key === 'moves' && delta >= 0.05)
+              items.push({ tag: '招式', desc: '解除禁招', delta })
+            else if (s.key === 'taste') {
+              if (!ownRow.needsTaste) {
+                if (delta >= 0.05) {
+                  const matched = (ownRow.tasteModes || []).map((k) => modes[k]).filter(Boolean)
+                  tasteNote = `<small class="rkGapNote">口味已配${matched.join('/') || '推荐'}（改${modes[mode]}口味可 +${fixed(delta)} 分）</small>`
+                }
+                continue
+              }
+              items.push({
+                tag: '口味',
+                desc: `${flavor(r.pair)} <em>${esc(foodTip(member, r.pair))}</em>`,
+                delta,
+              })
+            }
+          }
+          target.innerHTML = items.length
+            ? `<div class="rkGapList">${items
+                .map(
+                  (it) =>
+                    `<div class="rkGapRow"><span class="rkGapTag">${it.tag}</span><span class="rkGapDesc">${it.desc}</span><b class="rkGapGain">+${fixed(it.delta)} 分</b></div>`,
+                )
+                .join('')}${tasteNote}</div>`
+            : `<div class="rkMaxBanner"><b>✦ 已满练</b><small>各项均已到位</small></div>`
+        }
+        let cache = tested.get(member)
+        if (!cache) tested.set(member, (cache = new Map()))
+        cache.set(key, r)
+      }
       function render(r) {
+        if (boxMode) return renderUpgrade(r)
         const pair = r?.pair
         if (
           !Number.isFinite(r?.current) ||
@@ -536,7 +646,7 @@
       }
       const result = tested.get(member)?.get(key)
       if (result) return render(result)
-      target.innerHTML = title + '<span>正在对比口味…</span>'
+      target.innerHTML = boxMode ? '<span class="rkGapMuted">正在计算差距…</span>' : title + '<span>正在对比口味…</span>'
       let worker
       function finish(data) {
         if (worker !== pending) return
@@ -554,7 +664,7 @@
         worker = pending = new Worker('src/memberratings.js')
         worker.onmessage = ({ data }) => finish(data)
         worker.onerror = worker.onmessageerror = () => finish(null)
-        worker.postMessage({ member, mode })
+        worker.postMessage(boxMode ? { upgrade: true, member, mode, col, pair: recPair } : { member, mode })
       } catch {
         if (worker) finish(null)
         else render(null)
@@ -608,19 +718,17 @@
       const member = own(r),
         global = score(r.id)
       if (isBox() && member) {
-        const raw = ratings.scoreValue(r, state.mode, state.col)
-        const ref = grade(raw, state.mode, state.col)
-        const difference = Number(value(r)) - Number(fixed(ref))
-        const relative =
-          state.mode === 'power'
-            ? ''
-            : `<div class="rkComparePair">
-        <div><small>当前 · ${esc(state.col < 0 ? modes[state.mode] : scene(state.mode, state.col, name))}</small><b>${value(r)}</b></div>
-        <div><small>图鉴满养</small><b>${fixed(ref)}</b></div>
-        <div><small>${difference > 0 ? '高出' : difference < 0 ? '低于满养' : '相差'}</small><b>${fixed(Math.abs(difference))} 分</b></div></div>`
+        const pick =
+          r.members.length > 1
+            ? '<div class="rkChoose">' +
+              r.members
+                .map((m, idx) => button('unit', m.i, idx + 1 + ' · ' + training(m, r), member.i === m.i))
+                .join('') +
+              '</div>'
+            : ''
         return `<div class="rkDetail rkOwn">
-        <div class="rkDetailHead"><strong>${esc(name(r.id))}</strong><small>${training(member)}</small><div>${button('mon', r.id, '图鉴')}${button('budget', r.id, '培养预算')}</div></div>
-        ${relative}
+        <div class="rkDetailHead"><strong>${esc(name(r.id))}</strong><small>${training(member, r)}</small><div>${button('mon', r.id, '图鉴')}${button('budget', r.id, '培养预算')}</div></div>
+        ${pick}
         <div class="rkPersonal" data-compare-index="${member.i}" data-compare-mode="${tasteMode()}" aria-live="polite"></div></div>`
       }
       const all = Object.entries(modes).filter(([k]) => k !== 'power')
@@ -631,7 +739,7 @@
         ${grow ? budget(r, member) : ''}
         ${
           member
-            ? `<div class="rkMember">${training(member)} · 能力 ${Live.powerOf(member)} · ${esc(Book.taste(member) || '中性口味')}</div>
+            ? `<div class="rkMember">${training(member, r)} · 能力 ${Live.powerOf(member)} · ${esc(Book.taste(member) || '中性口味')}</div>
         <div class="rkPersonal" data-compare-index="${member.i}" data-compare-mode="${tasteMode()}" aria-live="polite"></div>`
             : ''
         }
@@ -644,7 +752,6 @@
                     `<div class="rkScoreCard${k === tasteMode() ? ' rkChosen' : ''}" data-rating="${k}">
                      <div class="rkScoreHead"><span>${label}${k === state.mode && state.col >= 0 ? '均分' : ''}</span><b>${fixed(grade(r.scores[k], k))}</b></div>
                      <div class="rkConfig">${k === 'tower' && r.scores[k] === null ? '<span class="rkNeutral">不可上塔</span>' : flavorDetail(r.tastes[k])}</div>
-                     <small>${r.scores[k] === null ? '' : esc(boost(boostDifference(r, k)))}</small>
                     </div>`,
                 )
                 .join('')}</div>`
@@ -655,12 +762,17 @@
     }
     function line(r, i) {
       const m = own(r),
-        open = state.open === r.id
-      return `<button type="button" class="rkLine" data-rank-id="${r.id}" aria-expanded="${open}">
+        open = state.open === r.id,
+        done = isBox() && isPerfected(m, r),
+        points =
+          isBox() && state.mode !== 'power'
+            ? `${value(r)}<em> / ${fixed(maxScaled(r))}</em>`
+            : value(r)
+      return `<button type="button" class="rkLine${done ? ' rkLineMax' : ''}" data-rank-id="${r.id}" aria-expanded="${open}">
         <span class="rkPlace">${i + 1}</span>
-        <span class="rkIdentity">${picture(r, 44)}<span><b>${esc(name(r.id))}${grow && watched(r.id) ? ' ★' : ''}</b>${isDex() ? '' : `<small>${training(m)}${r.counts?.owned > 1 ? ' · 共 ' + r.counts.owned + ' 只' : ''}</small>`}</span></span>
+        <span class="rkIdentity">${picture(r, 44)}<span><b>${esc(name(r.id))}${grow && watched(r.id) ? ' ★' : ''}</b>${isDex() ? '' : `<small>${isBox() ? boxStatusHtml(m, r) : esc(training(m, r)) + (r.counts?.owned > 1 ? ' · 共 ' + r.counts.owned + ' 只' : '')}</small>`}</span></span>
         <span class="rkTyping">${api.types(r.id)}</span>
-        <strong class="rkPoints ${levelClass(r)}" title="${state.mode === 'power' ? '当前能力值' : isBox() ? '当前评分' : '满养评分'}">${value(r)}</strong>
+        <strong class="rkPoints ${levelClass(r, m)}" title="${state.mode === 'power' ? '当前能力值' : isBox() ? (done ? '已满练' : '当前分 / 满养分') : '满养评分'}">${points}</strong>
         <span class="rkFlavor">${isBox() ? esc(Book.taste(m) || '中性口味') : flavor(r.tastes?.[tasteMode()])}</span>
         ${ic('down', 15)}
       </button>${open ? detail(r) : ''}`
@@ -683,7 +795,7 @@
           list.length
             ? `<div class="rkTable">
           <div class="rkLine rkLegend"><span>#</span><span>${isDex() ? '精灵' : '精灵 / 当前练度'}</span><span class="rkTyping">属性</span>
-            <span class="rkPoints">${state.mode === 'power' ? '能力值' : isBox() ? '当前分' : '满养分'} ↓</span><span class="rkFlavor">${isBox() ? '当前口味' : modes[tasteMode()] + '推荐口味'}</span></div>
+            <span class="rkPoints">${state.mode === 'power' ? '能力值' : isBox() ? '当前 / 满养' : '满养分'} ↓</span><span class="rkFlavor">${isBox() ? '当前口味' : modes[tasteMode()] + '推荐口味'}</span></div>
           ${list.slice(0, limit).map(line).join('')}
           ${list.length > limit ? button('more', '', '再看 50 个 · 剩余 ' + (list.length - limit), null, 'rkMore') : ''}
         </div>`

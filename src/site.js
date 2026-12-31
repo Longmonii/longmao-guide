@@ -28,7 +28,7 @@ const Site = (() => {
     })
     if (!file) return false
     const wrong = () => {
-      alert('请选择 PokeCatch 0.6.401 版的 app.js 文件。文件仅用于当前标签页。')
+      alert('请选择 PokeCatch 0.6.41 版的 app.js 文件。文件仅用于当前标签页。')
       return false
     }
     return (await verify(file)) || wrong()
@@ -38,7 +38,7 @@ const Site = (() => {
     const sum = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
     if (
       Array.from(new Uint8Array(sum), (b) => b.toString(16).padStart(2, '0')).join('') !==
-      '95b6422fe049dd5f13948a18e9efe90ca6c09f76d7edf0008c0235b67ff78336'
+      'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9'
     )
       return false
     rules = file
@@ -60,7 +60,7 @@ const Site = (() => {
   function localTool(tool, options, tick, progress) {
     if (!current || tick !== current.save.lastTick) throw Error('请重新导入完整存档。')
     const extra = ['eggs', 'rest'].includes(tool)
-    if (extra && !rules) throw Error('请先选择 0.6.401 版 app.js。')
+    if (extra && !rules) throw Error('请先选择 0.6.41 版 app.js。')
     return new Promise((resolve, reject) => {
       const worker = extra ? new Worker('work/rules.js', { type: 'module' }) : new Worker('work/tools.js')
       function stop(e, value) {
