@@ -175,5 +175,21 @@
     const summary = `<div class="duSummary"><b>${esc(status())}</b>${S.box && rows.length ? '<span>已算 ' + progress + ' / ' + rows.length + '</span>' : ''}</div>`
     return { summary, content, rows, progress, row }
   }
-  globalThis.Duels = { extract, select, table, detail, rate, milestones }
+  function duration(seconds, compact = false) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return '—'
+    const tenths = Math.max(1, Math.round(seconds * 10)) / 10
+    if (tenths < 60) return tenths + '秒'
+    if (compact) {
+      if (seconds < 99.5) return Math.round(seconds) + '秒'
+      if (seconds < 3600) return Number((seconds / 60).toFixed(1)) + '分'
+      if (seconds < 86400) return Number((seconds / 3600).toFixed(1)) + '时'
+      return Number((seconds / 86400).toFixed(1)) + '天'
+    }
+    const whole = Math.round(seconds)
+    const h = Math.floor(whole / 3600),
+      m = Math.floor(whole / 60) % 60,
+      s = whole % 60
+    return (h ? h + '时' : '') + (m ? m + '分' : '') + (s ? s + '秒' : '')
+  }
+  globalThis.Duels = { duration, extract, select, table, detail, rate, milestones }
 })()

@@ -536,6 +536,10 @@ const Book = (() => {
     boss,
     bossKey,
     clearScans,
+    weekly(opt) {
+      const settings = { ...opt, mode: 'weekly', night: S.clock.night }
+      return request('weekly-' + JSON.stringify(settings), settings, 3)
+    },
     daily,
     onUpdate(f) {
       onUpdate = f

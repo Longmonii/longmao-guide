@@ -1,0 +1,581 @@
+.wkEntry {
+  margin: 18px 0;
+}
+.wkEntry h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  margin: 0 0 9px;
+}
+.wkPage,
+.wkEntry {
+  --wk-main: #7044a3;
+  --wk-sub: #786787;
+  --wk-light: #f5effc;
+  font-variant-numeric: tabular-nums;
+}
+.wkPage {
+  max-width: 1220px;
+  margin: auto;
+  min-width: 0;
+}
+.wkPage small,
+.wkPage p,
+.wkNav small {
+  color: var(--wk-sub);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.wkNav,
+.wkTargets,
+.wkStages,
+.wkTeam,
+.wkBench > div,
+.wkOrders > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.wkNavItem {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  padding: 9px 17px;
+  background: linear-gradient(105deg, #fff8e7, white);
+  border: 1px solid #f0dfb9;
+  min-width: 0;
+  border-radius: 17px;
+  line-height: 1.5;
+}
+.wkNavItem + button {
+  background: linear-gradient(105deg, #f3f2ff, #fff);
+  border-color: #e6dff1;
+}
+.wkNavItem b,
+.wkNavItem small,
+.wkMember b,
+.wkMember small,
+.wkBench small,
+.wkTraining small {
+  display: block;
+}
+.wkNavItem b {
+  font-size: 17px;
+}
+.wkNavItem > svg {
+  margin-left: auto;
+}
+.wkNavItem[aria-pressed='true'],
+.wkNavItem:hover {
+  border-color: var(--wk-main);
+  box-shadow: inset 0 0 0 1px var(--wk-main);
+}
+.wkNavItem[aria-pressed='true'] b {
+  color: var(--wk-main);
+}
+.wkIntro,
+.wkPanel,
+.wkPending {
+  min-width: 0;
+  padding: 16px 19px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  margin-top: 13px;
+  box-shadow: var(--ch-shadow);
+}
+.wkPending,
+.wkLine,
+.wkHero,
+.wkBanner,
+.wkActions,
+.wkAmount,
+.wkHero dl,
+.wkTiers,
+.wkTypes > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wkLine,
+.wkBanner,
+.wkPending {
+  justify-content: space-between;
+}
+.wkHero {
+  gap: 14px;
+}
+.wkHero h2,
+.wkPage h3,
+.wkPage p,
+.wkPage dl,
+.wkPage dd {
+  margin: 0;
+}
+.wkHero h2 {
+  font-size: 20px;
+}
+.wkRating {
+  background: var(--wk-light);
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: var(--wk-main);
+  vertical-align: middle;
+}
+.wkPage .wkHero dl {
+  margin-left: auto;
+  gap: 0;
+}
+.wkHero dl > div {
+  padding: 1px 22px;
+  line-height: 1.5;
+}
+.wkHero dl > div + div {
+  border-left: 1px solid var(--line);
+}
+.wkHero dt {
+  font-size: 12px;
+  color: var(--wk-sub);
+}
+.wkHero dd {
+  font-size: 16px;
+  font-weight: 700;
+}
+.wkPage h3 {
+  font-size: 16px;
+}
+.wkPage p {
+  margin-top: 10px;
+}
+.wkStages {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 9px;
+}
+.wkTiers {
+  margin-top: 10px;
+}
+.wkStages button,
+.wkTiers button {
+  padding: 9px 6px;
+  border-radius: 10px;
+  background: #f7f5fa;
+  font-weight: 600;
+  text-align: center;
+  color: var(--wk-sub);
+  font-size: 13px;
+}
+.wkTiers button {
+  flex: 1;
+  white-space: nowrap;
+  min-width: 70px;
+}
+.wkStages i,
+.wkTargets i,
+.wkTiers i {
+  font-size: 11px;
+  font-style: normal;
+}
+.wkTiers i {
+  margin-left: 4px;
+}
+.wkStages i {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #dfd6ec80;
+}
+.wkStages button[aria-pressed='true'],
+.wkTiers button[aria-pressed='true'] {
+  color: white;
+  background: var(--wk-main);
+}
+.wkTypes,
+.wkCompare,
+.wkOrders,
+.wkBench,
+.wkTraining details {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+.wkPage summary {
+  cursor: pointer;
+  color: var(--wk-main);
+  font-weight: 600;
+  font-size: 13px;
+}
+.wkPage summary small {
+  font-weight: 400;
+}
+.wkTypes > div,
+.wkBench > div,
+.wkOrders > div {
+  margin-top: 10px;
+}
+.wkType {
+  display: inline-block;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--type) 19%, white);
+  color: color-mix(in srgb, var(--type) 59%, black);
+  padding: 3px 10px;
+  font-size: 12px;
+  margin-inline: 1px;
+}
+.wkTypes button[aria-pressed='true'] .wkType {
+  outline: 2px solid var(--wk-main);
+}
+.wkTargets {
+  margin: 12px 0 16px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.wkTargets button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  position: relative;
+  background: #f9f7fc;
+  border-radius: 14px;
+  padding: 10px 2px 7px;
+  line-height: 1.45;
+  gap: 2px;
+  border: 1px solid transparent;
+}
+.wkTargets b {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.wkTargets strong {
+  color: var(--wk-main);
+  font-size: 14px;
+}
+.wkTargets i {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  background: #d9f6e9;
+  color: #176443;
+  padding: 1px 4px;
+  border-radius: 5px;
+}
+.wkTargets [aria-pressed='true'],
+.wkTargets button:hover {
+  border-color: var(--wk-main);
+  background: var(--wk-light);
+}
+.wkBanner {
+  border-radius: 12px;
+  background: #f1eafa;
+  padding: 12px 14px;
+  color: #583483;
+}
+.wkBanner b {
+  font-size: 17px;
+}
+.wkSquad {
+  margin-top: 12px;
+}
+.wkAmount b {
+  font-size: 16px;
+  color: #386f60;
+}
+.wkActions button.round {
+  height: 27px;
+  width: 27px;
+}
+.wkTeam {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 8px;
+  gap: 7px;
+}
+.wkMember {
+  position: relative;
+  min-width: 0;
+  border-radius: 13px;
+  text-align: center;
+  background: #f9f7fc;
+  padding: 8px;
+  line-height: 1.45;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.wkMember button {
+  display: grid;
+  max-width: 100%;
+  justify-items: center;
+  margin: auto;
+}
+.wkMember [data-wk-score] {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  background: #fff;
+  padding: 1px 6px;
+  font-size: 12px;
+  color: #7140a4;
+  font-weight: 750;
+  border-radius: 8px;
+}
+.wkShare {
+  font-weight: 650;
+  font-size: 12px;
+  color: #694398;
+  margin-top: 5px;
+}
+.wkMember > i {
+  display: block;
+  height: 4px;
+  background: #e6dcec;
+  border-radius: 6px;
+  margin: 4px 6px;
+}
+.wkMember > i u {
+  display: block;
+  height: 100%;
+  background: #9362cb;
+  border-radius: 6px;
+}
+.wkMember .wkNote {
+  font-size: 11px;
+}
+.wkOrders > div > div,
+.wkBench button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  background: #faf8fc;
+  padding: 7px 10px;
+  border-radius: 12px;
+}
+.wkOrders b,
+.wkBench b {
+  margin-left: auto;
+  color: var(--wk-main);
+}
+.wkBench button {
+  text-align: left;
+}
+.wkTraining summary {
+  display: grid;
+  grid-template-columns: 45px minmax(150px, 1fr) minmax(175px, 2fr) 12px;
+  gap: 8px;
+  align-items: center;
+  color: inherit;
+}
+.wkTraining summary::after {
+  content: '⌄';
+  color: var(--wk-main);
+}
+.wkTraining details[open] summary::after {
+  content: '⌃';
+}
+.wkTraining summary span,
+.wkTraining summary b {
+  font-size: 13px;
+  color: #20765e;
+}
+.wkTraining summary span {
+  font-size: 12px;
+  color: #ad4826;
+}
+.wkTraining details > div {
+  padding-top: 7px;
+  font-size: 13px;
+}
+.wkPending {
+  font-size: 14px;
+  color: var(--wk-sub);
+}
+@media (max-width: 1000px) {
+  .wkTargets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .wkTeam {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wkHero dl > div {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 695px) {
+  .wkNav {
+    gap: 6px;
+  }
+  .wkNavItem {
+    padding: 7px 4px;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 1px;
+  }
+  .wkNavItem b,
+  .wkPage h3 {
+    font-size: 14px;
+  }
+  .wkNavItem small {
+    font-size: 11px;
+  }
+  .wkNavItem img {
+    width: 40px;
+    height: 40px;
+  }
+  .wkNavItem svg {
+    display: none;
+  }
+  .wkHero {
+    gap: 7px;
+  }
+  .wkHero img {
+    width: 52px;
+    height: 52px;
+  }
+  .wkHero h2 {
+    font-size: 17px;
+  }
+  .wkPage .wkHero dl {
+    margin: 6px 0;
+    justify-content: space-around;
+    width: 100%;
+  }
+  .wkHero dl > div {
+    padding-inline: 6px;
+  }
+  .wkHero dd {
+    font-size: 13px;
+  }
+  .wkIntro,
+  .wkPanel {
+    padding: 11px;
+  }
+  .wkStages,
+  .wkTeam {
+    gap: 5px;
+  }
+  .wkStages i {
+    display: none;
+  }
+  .wkStages button,
+  .wkTiers button {
+    font-size: 12px;
+    padding: 8px 2px;
+  }
+  .wkTargets {
+    gap: 4px;
+  }
+  .wkTargets button {
+    padding-top: 14px;
+  }
+  .wkTargets i,
+  .wkTargets small {
+    font-size: 10px;
+  }
+  .wkTargets b {
+    font-size: 11px;
+  }
+  .wkOrders > div,
+  .wkBench > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wkTraining summary {
+    grid-template-columns: 39px 1fr 14px;
+    column-gap: 5px;
+  }
+  .wkTraining summary > div:nth-of-type(2) {
+    grid-column: 2;
+  }
+  .wkTraining summary:after {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .wkBanner b {
+    font-size: 15px;
+  }
+  .wkMember {
+    padding: 5px 3px;
+  }
+  .wkMember [data-wk-score] {
+    font-size: 11px;
+    right: 2px;
+    top: 2px;
+    padding: 1px 4px;
+  }
+}
+@media (max-width: 420px) {
+  .wkTeam,
+  .wkStages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wkTargets img {
+    width: 39px;
+    height: 39px;
+  }
+  .wkPage .wkLine {
+    gap: 4px;
+  }
+  .wkOrders > div > div {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+}
+
+.wkForms,
+.wkRules {
+  margin-top: 10px;
+}
+.wkRules ol {
+  padding-left: 20px;
+  line-height: 1.75;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.wkForms > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.wkForm {
+  display: flex;
+  align-items: center;
+  background: #faf7fc;
+  gap: 5px;
+  border-radius: 12px;
+  font-size: 13px;
+  padding-inline: 4px;
+}
+.wkForm:hover {
+  background: var(--wk-light);
+}
+.wkForm small {
+  margin-left: auto;
+  font-size: 10px;
+}
+.wkForm .wkType {
+  white-space: nowrap;
+  padding: 2px 6px;
+}
+#journey .duRate.picked .duPace {
+  color: inherit;
+}
+.wkPage summary:hover {
+  color: #46246a;
+}
+.wkPage .wkLine button.round {
+  color: var(--wk-main);
+}
+.wkEntry > h2 {
+  color: var(--ink);
+}
+@media (min-width: 1150px) {
+  #journey .page.wkPage {
+    width: 100%;
+    max-width: 1120px;
+  }
+}

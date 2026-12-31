@@ -88,7 +88,6 @@
     `<label class="selector">${label}<select data-change="${act}" aria-label="${label}">${list.map(([k, s]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>`
   const keys = {
     map: '攻略首页',
-    manual: '章节攻略',
     catch: '神兽对战',
     ranks: '精灵评分',
     swap: '交换推荐',
@@ -105,7 +104,7 @@
   }
   const flavor = { atk: '辣', def: '酸', spa: '涩', spd: '苦', spe: '甜', all: '全色' }
   const roles = {
-    chapterBook: '章节攻略',
+    weekly: '每周备战',
     ...Object.fromEntries(SnapshotTools.list().map(([k, [, t]]) => [k, t])),
     candy: '糖果工厂',
     bloc: '方块首领',
@@ -193,233 +192,7 @@
     pop.scrollTop = 0
   }
 
-  let chapterNo = 0,
-    bookTeam = 0,
-    chapterOrder = 'owned',
-    chapterLeader = '',
-    wideView = read('readerWide' + mode, false)
-  const activeChapter = () =>
-    B.sources.get(chapterNo) ||
-    B.sources.get(+S.info?.chapter) ||
-    B.sources.get(read('lastRead', 1)) ||
-    D.chapters[0]
-  const listChapters = () =>
-    D.chapters.map((c) => [c.chapterNo, '第 ' + c.chapterNo + ' 章 · ' + c.regionZh + ' · ' + c.nameZh])
-  function chapterLink() {
-    const c = activeChapter()
-    return b(
-      `<span><small>${ic('dex', 16)} 章节攻略　·　${c.regionZh}</small><strong>第 ${c.chapterNo} 章　${esc(c.nameZh)}</strong><small>${esc(c.routeSummaryZh)}</small></span>${ic('next', 20)}`,
-      'read:' + c.chapterNo,
-      'chapterLink',
-    )
-  }
-  let waitingForChapter = null
-  const failedPacks = new Set()
-  function completeChapter(c) {
-    const pack = c.pack
-    if (waitingForChapter === pack || failedPacks.has(pack)) return
-    waitingForChapter = pack
-    window.handbookChunks.chapter(c).catch(() => failedPacks.add(pack)).finally(() => {
-      if (waitingForChapter !== pack) return
-      waitingForChapter = null
-      if (panel === 'chapterBook' && (activeChapter() === c || !activeChapter().pack || activeChapter().pack === pack))
-        sheet(true)
-    })
-  }
-  function chapterView() {
-    const c = activeChapter(),
-      num = +c.chapterNo
-    if (c.pack) completeChapter(c)
-    const selection = c.branches.find((b) => b.leader === chapterLeader) || c.branches[0]
-    chapterLeader = selection.leader
-    const sameFight = (b) => b.starter === selection.starter && !!b.night === !!selection.night
-    const main = c.branches.filter((b) => b.leader.endsWith(' · 精选'))
-    const group = main.find(sameFight)
-    const opponent = group.leader.slice(0, -5)
-    const categories = c.branches.filter(sameFight)
-    const switching =
-      main.length > 1
-        ? option(
-            '对手',
-            main.map((b) => [b.leader, b.leader.slice(0, -5)]),
-            group.leader,
-            'opponent',
-          )
-        : ''
-    const status = c.pack && (failedPacks.has(c.pack)
-      ? b('重试加载其他队伍', 'retryTeams', 'chip')
-      : '<small role="status">正在读取其他队伍…</small>')
-    const scenario = c.pack ? '' : option(
-      '条件',
-      categories.map((b) => [b.leader, b.leader.slice(opponent.length + 3)]),
-      chapterLeader,
-      'leader',
-    )
-    const allOwned = S.box && chapterOrder === 'owned' && selection === group
-    const roster = new Map()
-    for (const m of S.members)
-      if (m.source !== 'loan' && (!roster.has(m.id) || roster.get(m.id).level < m.level)) roster.set(m.id, m)
-    const variants = new Map()
-    for (const branch of c.branches) {
-      if (allOwned ? !sameFight(branch) : selection !== branch) continue
-      for (const t of branch.teams) {
-        const k = JSON.stringify([t.ids, t.levels || t.level, t.restrictedTags, t.winRate])
-        if (!variants.has(k))
-          variants.set(k, {
-            ...t,
-            have: t.ids.filter((n) => roster.has(n)).length,
-            ready: t.ids.filter((n, i) => roster.get(n)?.level >= (t.levels?.[i] ?? t.level)).length,
-          })
-      }
-    }
-    const hasRoute = [...variants.values()].some((t) => t.approachRuns)
-    const order =
-      (chapterOrder === 'owned' && !S.box) || (chapterOrder === 'route' && !hasRoute)
-        ? hasRoute
-          ? 'route'
-          : 'rate'
-        : chapterOrder
-    const teams = [...variants.values()].sort(
-      (a, b) =>
-        (order === 'route' ? (b.approachRate ?? -1) - (a.approachRate ?? -1) : 0) ||
-        (order === 'owned' && S.box
-          ? Number(b.have === b.ids.length) - Number(a.have === a.ids.length) ||
-            a.ids.length - a.have - (b.ids.length - b.have) ||
-            a.ids.length - a.ready - (b.ids.length - b.ready) ||
-            Number(b.runs >= 1024) - Number(a.runs >= 1024)
-          : 0) ||
-        (order === 'cost' ? Number(b.winRate >= 90) - Number(a.winRate >= 90) : 0) ||
-        (chapterOrder === 'cost' ? a.totalXp - b.totalXp : 0) ||
-        b.winRate - a.winRate ||
-        b.runs - a.runs ||
-        a.totalXp - b.totalXp,
-    )
-    const t = teams[bookTeam] || teams[0]
-    const change = (key, s) => b(s, 'read:' + key, 'chip')
-    const prev = B.sources.has(num - 1) ? change(num - 1, '上一章') : '',
-      next = B.sources.has(num + 1) ? change(num + 1, '下一章') : ''
-    const level = (team, i) => team.levels?.[i] ?? team.level
-    const intro =
-      header('章节攻略', '', 'dex') +
-      `<div class="page chapterPage"><div class="bookPick">${prev}${option('章节', listChapters(), num, 'read')}${next}${S.info?.chapter && B.sources.has(+S.info.chapter) && +S.info.chapter !== num ? change(+S.info.chapter, '回到存档章节') : ''}</div>
- <div class="chapterHero"><div><small>${c.regionZh}　 /　 第 ${num} 章</small><h1>${esc(c.nameZh)}</h1><b>${esc(c.routeSummaryZh)}</b></div><div>${ic('medal', 56)}<div><small>对手</small><h2>${esc(opponent.split(' · ')[0])}</h2><strong>等级上限　Lv.${c.chapterCap}</strong></div></div></div>`
-    if (!t) return intro + (status || '本章没有参考阵容') + '</div>'
-    const sortOpts = [
-      ...(S.box ? [['owned', '已有成员多']] : []),
-      ...(hasRoute ? [['route', '含途中']] : []),
-      ['rate', '首领胜率'],
-      ['cost', '经验少'],
-    ]
-    const controls = `<div class="secTitle"><h3>推图配队</h3><div class="chapterFilters">${switching}${scenario}</div>${status || buttons(sortOpts, order, 'chapterOrder')}</div>`
-    const units = t.ids.map((n, i) => ({
-      id: n,
-      shiny: false,
-      label: 'Lv.' + level(t, i),
-      extra: S.box ? (roster.has(n) ? '自有 Lv.' + roster.get(n).level : '未持有此形态') : '',
-    }))
-    const data = {
-      chapter: true,
-      title: '第 ' + num + ' 章 · ' + opponent,
-      subtitle:
-        t.role +
-        ' · 首领战 ' +
-        t.wins +
-        '/' +
-        t.runs +
-        ' 胜 · ' +
-        t.winRate +
-        '%　·　总经验 ' +
-        fmt(t.totalXp, 0) +
-        (S.box ? '　·　已持有 ' + t.have + '/' + t.ids.length + '　·　等级达标 ' + t.ready + ' 只' : ''),
-      units,
-      time: Date.now(),
-      stamp: S.info?.tick,
-    }
-    const missing = t.ids.filter((n) => !roster.has(n))
-    const hints = t.restrictedTags?.length
-      ? '<p class="limits">' + ic('timer', 17) + esc(t.restrictedTags.join('　')) + '</p>'
-      : ''
-    const sources = t.ids
-      .map((n, i) => {
-        const m = get(n),
-          o = roster.get(n)
-        const path = t.sources?.[i]
-        const where = path
-          ? '第 ' + path[0] + ' 章 · ' + name(path[1]) + (path[1] === n ? '' : ' → ' + name(n))
-          : m?.habitats?.find((s) => /^Ch\.(\d+)/i.test(s) && parseInt(s.slice(3)) <= num) ||
-            (m?.evoFrom && name(m.evoFrom.id) + ' · ' + m.evoFrom.cond) ||
-            m?.legendInfo?.place ||
-            m?.habitats[0] ||
-            '查获取条件'
-        return b(
-          sprite(n, 54) +
-            '<span class="rowWords"><strong>' +
-            name(n) +
-            ' · Lv.' +
-            level(t, i) +
-            '</strong><small>' +
-            esc(where) +
-            '</small></span>' +
-            (S.box
-              ? pill(
-                  o
-                    ? o.level < level(t, i)
-                      ? '还差 ' + (level(t, i) - o.level) + ' 级'
-                      : '已有 Lv.' + o.level
-                    : '未持有',
-                  o?.level >= level(t, i),
-                )
-              : '') +
-            ic('next', 14),
-          'mon:' + n,
-          'row',
-        )
-      })
-      .join('')
-    const more = teams
-      .map((s, i) =>
-        b(
-          `<b>${i + 1}</b><span class="teamStrip">${s.ids.map((n, j) => '<span>' + sprite(n, 48) + '<small>Lv.' + level(s, j) + '</small></span>').join('')}</span><span>${S.box ? s.have + ' / ' + s.ids.length + ' 持有' : s.approachRuns ? '途中 ' + s.approachRate + '%' : s.role}</span><span>${fmt(s.totalXp, 0)} 经验</span><b>${s.winRate}%<small> · ${s.runs}局</small></b>${ic('next', 15)}`,
-          'pickTeam:' + i,
-          'teamOption ' + (t === s ? 'picked' : ''),
-        ),
-      )
-      .join('')
-    return (
-      intro +
-      controls +
-      '<div class="enemyLine">首领阵容　' +
-      (c.branches.find((b) => b.leader === chapterLeader)?.foes || [])
-        .map(([id, lv]) => name(id) + ' Lv.' + lv)
-        .join(' · ') +
-      '</div>' +
-      teamCard(data) +
-      (t.approachRuns
-        ? '<small class="trial">从最后一次治疗出发　' +
-          t.approachWins +
-          '/' +
-          t.approachRuns +
-          ' 胜 · ' +
-          t.approachRate +
-          '%</small>'
-        : '') +
-      '<small class="trial">首领战按满血开局，普通形态、无升阶和口味。经验从 1 级累计。</small>' +
-      hints +
-      brief(
-        '成员与获取方式',
-        S.box && missing.length
-          ? b(ic('plus', 16) + ' 缺的加入补图路线', 'need:' + missing.join(','), 'chip')
-          : '',
-      ) +
-      '<div class="howGet">' +
-      sources +
-      '</div>' +
-      (c.pack ? '' : brief('其他参考队伍', pill(teams.length + ' 组')) +
-      '<div class="variants">' +
-      more +
-      '</div><small>队伍以独立模拟结果排序，样本全胜仍有失败可能。</small>') + '</div>'
-    )
-  }
+  let wideView = read('readerWide' + mode, false)
   let order = 0,
     rankId = 0
   const uiApi = {
@@ -483,7 +256,7 @@
   }
   function homeBosses() {
     const board = duelBoard(true)
-    return `<div class="guideHeading duTitle"><h2>${ic('shine', 21)} ${S.box && S.targets.some((t) => !t.reg) ? '未收集的异色' : '神兽胜率'}</h2>${S.box ? board.summary : ''}${b('查看全部 ' + ic('next', 14), 'nav:catch', 'bare')}</div>${board.content()}`
+    return `<div class="guideHeading duTitle"><h2>${ic('shine', 21)} ${S.box && S.targets.some((t) => !t.reg) ? '未收集的异色' : '神兽配队'}</h2>${S.box ? board.summary : ''}${b('查看全部 ' + ic('next', 14), 'nav:catch', 'bare')}</div>${board.content()}`
   }
   function catchMain() {
     const options = S.box
@@ -647,7 +420,7 @@
    .map(([key, s]) =>
      b(
        ic(
-         { map: 'flag', manual: 'dex', ranks: 'medal', swap: 'sync', dex: 'catch', catch: 'shine' }[key] ||
+         { map: 'flag', ranks: 'medal', swap: 'sync', dex: 'catch', catch: 'shine' }[key] ||
            key,
          19,
        ) + s,
@@ -656,9 +429,9 @@
      ),
    )
    .join('')}</nav>
- ${b(ic('find', 19) + '<span>搜章节、精灵、招式</span><kbd>/</kbd>', 'search', 'findBar', '搜索')}
+ ${b(ic('find', 19) + '<span>搜精灵、招式、工具</span><kbd>/</kbd>', 'search', 'findBar', '搜索')}
  <div class="userBar">${b(ic('box', 18) + '<span>Box' + (S.box ? ' <strong>' + S.members.length + '</strong>' : '') + '</span>', 'go:box', 'boxBtn', '我的 Box')}
- ${b(ic('sync', 18) + '<span>同步<span class="syncWord"> Box</span></span>', 'sync', 'syncBtn', readyToSync ? '正在同步' : '同步 Box')}</div></header>`
+ ${b(ic('sync', 18) + '<span>同步</span>', 'sync', 'syncBtn', readyToSync ? '正在同步' : '同步 Box')}</div></header>`
   }
   function header(title, side = '', icon = '', kicker = '') {
     const back = phoneSheet && mode === 'dex' ? b(ic('back', 18), 'back', 'round compactBack', '回列表') : ''
@@ -761,7 +534,7 @@
     if (v?.state === 'stopped') return '今日推演已停止'
     const pick = MinePlans.get(S.info)
     if (!S.info || S.left.caves === 0) return ''
-    return pick ? '今日路线 · ' + MinePlans.names[pick.key] : '比较收益，选今日路线'
+    return pick ? '今日路线 · ' + MinePlans.names[pick.key] : '比较晶洞和糖果收益'
   }
   function cavePower(summary) {
     const left = remainingLabel('caves')
@@ -845,7 +618,7 @@
       [
         'tower',
         '对战塔',
-        l ? '历史最高 ' + l.tower.top + ' 层' : '轮换与培养',
+        l ? '历史最高 ' + l.tower.top + ' 层' : '下一档奖励',
         l ? fmt(l.tower.bp) + ' BP' : '看奖励',
         minis('tower'),
         'blue',
@@ -893,12 +666,13 @@
     <div class="dayHeading"><div><h1>今日攻略</h1><small>${myDate()}</small></div><div>
     ${b(ic('grow', 16) + ' 培养', 'nav:grow', 'chip')}
     ${b(ic('save', 16) + ' 队伍夹' + (plans.length ? ' ' + plans.length : ''), 'go:saved', 'chip')}
-    ${l ? b(ic('bolt', 17) + (doing ? '计算中 · ' + doing : queueBatch ? '查看配队' : '一键配队'), 'batch', 'accent', '一键计算日常队伍') : b('同步 Box', 'sync', 'bare')}</div></div>
+    ${l ? b(ic('bolt', 17) + (doing ? '计算中 · ' + doing : queueBatch ? '查看配队' : '一键配队'), 'batch', 'accent', '一键计算日常队伍') : b('导入存档', 'go:box', 'bare')}</div></div>
      ${!l ? `<div class="connect">${ic('sync', 20)}<div><strong>${S.box ? '更新日常进度' : '同步我的 Box'}</strong><small>${S.box ? '当前仅有精简 Box' : Site.publicPage ? '存档留在当前浏览器' : '仅在点击时读取已保存的进度'}</small></div>${b('同步', 'sync', 'primary')}</div>` : ''}
     <div class="guideTop"><div id="activityList">${pick}</div><div class="eventStack">
-     ${r ? `<div class="feature"><div class="fringe"></div><div class="featureText"><small><i></i>${current ? '章节团战 · 进行中' : '下场团战 · ' + hm(s.at)}</small><h2>${r.nameZh}</h2><div>第 ${r.chapter} 章 · ${raidRating(r.megaId) ? fmt(HandbookRatings.grade(raidRating(r.megaId).score), 1) + ' 分 · ' : ''}${current ? '剩 ' + minutes(s.at + 3600000) : minutes(s.at) + '后'}</div><div class="featureBtns"><button class="raidLink" data-do="raidDraft:${r.megaId}">配队 ${ic('next', 13)}</button>${b('时间表 ' + ic('next', 13), 'go:raid', 'bare')}</div></div>${b(sprite(r.megaId, 140), 'mon:' + r.megaId, 'featureBoss')}${s.raids.length > 1 ? b('切换 ' + (s.raids.indexOf(r) + 1) + '/' + s.raids.length, 'switchRaid', 'switchRaid') : ''}</div>` : ''}
+     ${r ? `<div class="feature"><div class="fringe"></div><div class="featureText"><small><i></i>${current ? '章节团战 · 进行中' : '下场团战 · ' + hm(s.at)}</small><h2>${r.nameZh}</h2><div>第 ${r.chapter} 章 · ${raidRating(r.megaId) ? fmt(HandbookRatings.grade(raidRating(r.megaId).score), 1) + ' 分 · ' : ''}${current ? '剩 ' + minutes(s.at + 3600000) : minutes(s.at) + '后'}</div><div class="featureBtns"><button class="raidLink" data-do="raidDraft:${r.megaId}">参考配队 ${ic('next', 13)}</button>${b('时间表 ' + ic('next', 13), 'go:raid', 'bare')}</div></div>${b(sprite(r.megaId, 140), 'mon:' + r.megaId, 'featureBoss')}${s.raids.length > 1 ? b('切换 ' + (s.raids.indexOf(r) + 1) + '/' + s.raids.length, 'switchRaid', 'switchRaid') : ''}</div>` : ''}
     ${raidHome()}</div></div>
-    <div class="manualLink">${chapterLink()}</div><div id="homeBosses">${homeBosses()}</div>
+    ${Weekly.links(S, uiApi)}
+    <div id="homeBosses">${homeBosses()}</div>
     <div class="snapHeading"><h2>${ic('timer', 20)} 更多玩法</h2>${b('<small>' + (l ? new Date(l.tick).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) + ' ' + hm(l.tick) + ' · 手动同步' : '未同步') + '</small>' + ic('next', 14), 'go:box', 'bare')}</div>
     ${quickTools()}
      </div>`
@@ -1511,7 +1285,7 @@
           extra: m.i != null ? '#' + (m.i + 1) : '',
         })),
       }
-      finish('<p>' + esc(r.placeZh) + '</p>' + teamCard(set) + b('本章路线', 'read:' + r.chapter, 'chip'))
+      finish('<p>' + esc(r.placeZh) + '</p>' + teamCard(set))
     }
     w.postMessage({ target, box: S.box, night: S.clock.night })
   }
@@ -1574,7 +1348,7 @@
     )
     let prev = ''
     return (
-      header('每日团战', b('精灵评分', 'nav:ranks', 'chip')) +
+      header('每日团战', b('每周备战', 'go:weekly', 'chip') + b('精灵评分', 'nav:ranks', 'chip')) +
       '<div class="page">' +
       brief('今日异色', pill(S.draw.reg ? region[S.draw.reg] + '已抽取' : '每日轮换')) +
       dailyOpponents() +
@@ -1954,6 +1728,7 @@
     ['go:candy', '糖果工厂', 'bolt', '属性'],
     ['go:tower', '对战塔', 'tower', '爬塔'],
     ['go:nursery', '培育屋', 'grow', '孵蛋 离线 经验'],
+    ['go:weekly', '每周备战', 'shine', '阿尔宙斯 世界首领 护盾 周二 传说超级团体战 每周团战 三相'],
     ['go:raid', '每日团战', 'cal', '超级 章节 每日'],
     ...SnapshotTools.list().map(([k, [, title, desc]]) => [
       'go:' + k,
@@ -2039,36 +1814,10 @@
     )
   }
   function searchHTML(q) {
-    const hits = q
-      ? D.chapters
-          .filter(
-            (c) =>
-              [String(c.chapterNo), '第' + c.chapterNo + '章', 'ch.' + c.chapterNo].includes(q) ||
-              [c.nameZh, c.routeSummaryZh, ...c.branches.map((b) => b.leader)].some((x) => x?.includes(q)),
-          )
-          .slice(0, 8)
-          .map((c) =>
-            b(
-              '<span class="rowWords"><strong>第 ' +
-                c.chapterNo +
-                ' 章 · ' +
-                esc(c.nameZh) +
-                '</strong><small>' +
-                esc(c.routeSummaryZh) +
-                '</small></span>' +
-                ic('next'),
-              'read:' + c.chapterNo,
-              'row',
-            ),
-          )
-          .join('')
-      : ''
-
     const tools = toolGrid(q),
       results = q ? searchRows(q).slice(0, 45) : []
     return (
       (tools.startsWith('<p>') ? '' : '<div class="toolGrid">' + tools + '</div>') +
-      hits +
       (q
         ? results
             .map(({ m, p, hit }) =>
@@ -2078,7 +1827,7 @@
                 types(m.id),
               ),
             )
-            .join('') || (!hits && tools.startsWith('<p>') ? '<p>换个关键词试试</p>' : '')
+            .join('') || (tools.startsWith('<p>') ? '<p>换个关键词试试</p>' : '')
         : '')
     )
   }
@@ -2102,7 +1851,9 @@
         () => header(t, b('工具箱', 'nav:kit', 'bare')) + SnapshotTools.panel(k),
       ]),
     ),
-    chapterBook: chapterView,
+    weekly: () =>
+      header('每周备战', b('每日团战', 'go:raid', 'bare')) +
+      Weekly.page(S, { ...uiApi, b, loadView, register: (...args) => clickRows.push(teamSet(...args)) - 1 }),
     ledger: catchMain,
     ranks: () => toolPage('精灵评分', b('培养计划', 'nav:grow', 'chip')),
     swap: () => toolPage('交换推荐', b('已挂订单', 'go:offers', 'chip')),
@@ -2370,10 +2121,6 @@
       shade,
       order,
       rankId,
-      chapterNo,
-      bookTeam,
-      chapterLeader,
-      chapterOrder,
       sy: $('.library')?.scrollTop || 0,
       py: $('.page')?.scrollTop || 0,
     }
@@ -2393,10 +2140,6 @@
       shade,
       order = 0,
       rankId = 0,
-      chapterNo = 0,
-      bookTeam = 0,
-      chapterLeader = '',
-      chapterOrder = 'owned',
     } = o)
     render()
     if ($('.library')) $('.library').scrollTop = o.sy
@@ -2404,20 +2147,12 @@
   }
   function navigate(action, a, v, skip = false) {
     const before = state()
-    if (action === 'read') {
-      mode = 'manual'
-      panel = 'chapterBook'
-      phoneSheet = true
-      chapterNo = save('lastRead', B.sources.has(+a) ? +a : activeChapter().chapterNo)
-      bookTeam = 0
-      chapterLeader = document.getElementById('quickBook')?.dataset.opponent || ''
-    } else if (action === 'nav') {
+    if (action === 'nav') {
       mode = a
       term = ''
       phoneSheet = false
       panel = {
         map: 'day',
-        manual: 'chapterBook',
         catch: 'ledger',
         ranks: 'ranks',
         swap: 'swap',
@@ -2440,6 +2175,7 @@
       phoneSheet = true
       if (action === 'go') {
         panel = a
+        if (panel === 'weekly' && v) Weekly.change(S, 'kind', v)
         if (!['route', 'mon', 'budget'].includes(a)) mode = 'map'
         if (panel === 'day' || (panel === 'route' && mode !== 'dex')) {
           mode = panel === 'day' ? 'map' : 'dex'
@@ -2463,9 +2199,7 @@
     if (!skip) {
       history.replaceState({ view: before, depth: history.state?.depth || 0 }, '')
       const frag =
-        panel === 'chapterBook'
-          ? 'chapter/' + activeChapter().chapterNo
-          : action === 'nav' && a === 'map'
+        action === 'nav' && a === 'map'
             ? 'home'
             : action === 'budget'
               ? 'budget/' + rankId
@@ -2481,8 +2215,11 @@
   }
   function route() {
     const [key, a, t] = location.hash.slice(1).split('/')
-    if (key === 'chapter' || key === 'manual') navigate('read', a, null, true)
-    else if (!key || ['today', 'home'].includes(key)) navigate('nav', 'map', null, true)
+    if (['chapter', 'manual', 'chapterBook'].includes(key)) {
+      history.replaceState(null, '', location.pathname + location.search)
+      navigate('nav', 'map', null, true)
+    } else if (!key || ['today', 'home'].includes(key)) navigate('nav', 'map', null, true)
+    else if (key === 'weekly' && a) navigate('go', 'weekly', a, true)
     else if (Object.hasOwn(keys, key)) navigate('nav', key, null, true)
     else if (['scorer', 'rankings', 'scores'].includes(key)) navigate('nav', 'ranks', a, true)
     else if (['swap', 'exchange', 'trade'].includes(key)) navigate('nav', 'swap', null, true)
@@ -2524,6 +2261,10 @@
       n = +a
     if (pop.open) pop.close()
     if (k === 'fight') return openDuel(+a, +v)
+    if (k === 'wk' && panel === 'weekly') {
+      Weekly.change(S, a, v)
+      return sheet(true)
+    }
     if (k === 'score') return navigate('nav', 'ranks', +a)
     if (k === 'go' && ['swap', 'ranks', 'ledger'].includes(a))
       return navigate('nav', a === 'ledger' ? 'catch' : a)
@@ -2540,18 +2281,6 @@
         return document.querySelectorAll('.miniUnit input').forEach((input) => {input.checked=false})
       case 'places':
         return showMap()
-      case 'read':
-        return navigate('read', n)
-      case 'retryTeams':
-        failedPacks.delete(activeChapter().pack)
-        return sheet(true)
-      case 'pickTeam':
-        bookTeam = n
-        return sheet()
-      case 'chapterOrder':
-        chapterOrder = a
-        bookTeam = 0
-        return sheet(true)
       case 'raidDraft':
         return raidDraft(n)
       case 'reader':
@@ -2788,12 +2517,6 @@
     const k = e.target.dataset.change,
       v = e.target.value
     if (!k) return
-    if (k === 'read') return navigate('read', +v)
-    if (k === 'leader' || k === 'opponent') {
-      chapterLeader = v
-      bookTeam = 0
-      return sheet(true)
-    }
     if (k === 'sortTier') {
       order = +v
       return renderBoard(false, false, true)

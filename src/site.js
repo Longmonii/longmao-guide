@@ -153,7 +153,7 @@ const Stamps = (() => {
     const path = (shiny ? 'shiny/' : '') + m.id + '.png'
     const base = custom.has(path) ? 'art/' : 'sprites/'
     const label = (shiny ? '异色 · ' : '') + m.nameZh
-    return `<img class="mon" width="${size}" height="${size}" alt="${label}" loading="lazy" decoding="async" data-sprite="${path}" src="${window.handbookIcons?.[path] || base + path}">`
+    return `<img class="mon" width="${size}" height="${size}" alt="${label}" loading="lazy" decoding="async" data-sprite="${path}" src="${base + path}">`
   }
   return { draw }
 })()

@@ -6,26 +6,6 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-#journey .trial {
-  display: block;
-  margin: 8px 0;
-  color: #695e78;
-}
-#journey .enemyLine {
-  margin: 0 0 12px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #6a5276;
-}
-#journey .manualLink {
-  margin: 14px 0;
-  display: flex;
-}
-#journey .manualLink .chapterLink {
-  width: 100%;
-  text-align: left;
-  min-height: 84px;
-}
 #journey .feature .raidLink {
   border: 0;
   border-radius: 18px;
@@ -35,30 +15,12 @@
   padding: 6px 12px;
   cursor: pointer;
 }
-#journey .teamStrip .elementBadge {
-  display: block;
-}
-#journey .teamOption .teamStrip .elementBadge {
-  display: inline-block;
-}
 #journey .top nav button {
   white-space: nowrap;
 }
-#journey .chapterPage .secTitle {
-  flex-wrap: wrap;
-  gap: 10px;
-}
-#journey .chapterPage .selector {
-  max-width: 100%;
-  min-width: 0;
-}
-#journey .chapterPage select {
-  min-width: 0;
-  max-width: 100%;
-}
 @media (max-width: 850px) {
   #journey .top nav {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0;
   }
   #journey .top nav button {
@@ -66,56 +28,9 @@
     padding: 5px 0;
     min-width: 0;
   }
-  #journey .enemyLine {
-    font-size: 12px;
-  }
-  #journey .chapterHero > div:last-child h2 {
-    max-width: 100px;
-  }
-  #journey .chapterPage .bookPick select {
-    max-width: 46vw;
-  }
-  #journey .teamStrip .elementBadge {
-    max-width: 28px;
-    height: 34px;
-  }
 }
 @media (max-width: 365px) {
   #journey .top nav button {
     font-size: 9px;
-  }
-}
-
-@media (max-width: 850px) {
-  #journey .chapterHero > div:last-child h2 {
-    max-width: 150px;
-    font-size: 16px;
-  }
-  #journey .chapterHero > div:last-child {
-    gap: 8px;
-  }
-}
-
-#journey .chapterFilters {
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-#journey .chapterFilters .selector {
-  max-width: 245px;
-  flex: 1 1 168px;
-}
-#journey .chapterFilters select {
-  text-overflow: ellipsis;
-}
-@media (max-width: 850px) {
-  #journey .chapterFilters {
-    flex: 1 1 220px;
-  }
-  #journey .chapterFilters .selector {
-    max-width: 100%;
-    width: 100%;
-    flex: 1 1 165px;
   }
 }
