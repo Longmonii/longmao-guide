@@ -1792,6 +1792,8 @@
       ) +
       '<div class="inline">' +
       pill(esc(read('live', null)?.source || '本地') + ' · 手动同步') +
+      (read('live', null)?.checked ? '<small>上次同步 ' + new Date(read('live', null).checked).toLocaleString('zh-CN') + '</small>' : '') +
+      buildLabel() +
       (S.box ? b('导出 Box', 'download', 'chip') + b('清除 Box', 'clearSnapshot', 'bare') : '') +
       (document.documentElement.dataset.tideBridge ? b('同步本机默认用户', 'localSync', 'chip') : '') +
       '</div>' +
@@ -2117,6 +2119,11 @@
   }
   const gameLink =
     '<a href="https://pokecatch-online.app/" target="_blank" rel="noopener noreferrer">打开游戏</a>'
+  function buildLabel() {
+    const meta = k => document.querySelector('meta[name="handbook-' + k + '"]')?.content
+    const build = meta('assistant'), engine = meta('engine')
+    return !build ? '' : '<small>' + (Site.companion ? '离线助手 ' : '网页 ') + esc(build.replace('+', ' · 构建 ')) + (engine ? ' · 引擎 ' + esc(engine) : '') + '</small>'
+  }
   function connectBox() {
     const phone =
       /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -2133,7 +2140,7 @@
     modal(
       '同步我的 Box',
       `<div class="setupCard">
-      <strong>电脑首次使用 · Chrome / Edge</strong>
+      <strong>同步助手 · Chrome / Edge</strong><div>${buildLabel()}</div>
       <p>已安装旧版时，把解压后的文件放进原助手目录，在扩展管理页点「重新加载」，再刷新手册。存档留在本机。</p>
       <button class="primary" id="getCompanion">下载同步助手</button>
       </div><ol><li>解压下载的 ZIP，保留文件夹。</li>

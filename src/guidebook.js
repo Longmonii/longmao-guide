@@ -393,7 +393,8 @@ const Book = (() => {
   function versionOf() {
     if (version) return version
     const source = JSON.stringify([
-      'duels-time-3',
+      'duels-time-4',
+      globalThis.document?.querySelector?.('meta[name="handbook-engine"]')?.content,
       S.box,
       S.info?.seq?.map((x) => [x.tag, x.used]),
       S.info?.loans,
@@ -658,6 +659,7 @@ const Book = (() => {
           team: team.map(({ key, id, rank, level }) => ({ key, id, rank, level })),
         }
       }
+      if (settings.planGoals) settings.ratings = ratingsForGrowth()
       return request('weekly-' + JSON.stringify(key), settings, settings.planGoals ? 1 : 3)
     },
     daily,
