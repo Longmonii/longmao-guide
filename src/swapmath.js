@@ -254,7 +254,8 @@
           warnings.push('缺少' + (e.cond || '进化道具').replace(/^道具：/, '').split(' · ')[0])
         }
       } else if (from === 665) warnings.push('花纹受所在区域限制，进化分支不确定')
-      else if ([236, 265, 677].includes(from)) warnings.push('进化分支不确定，可能无法得到指定形态')
+      else if ([236, 265].includes(from)) cond += '（手动选择分支）'
+      else if (from === 677) warnings.push('进化分支受性别影响，需核对形态')
       if (ctx.have.has(to)) warnings.push('已有同色' + name(to) + '，需确认进化空位')
       conditions.push(name(to) + ' · ' + cond)
     }

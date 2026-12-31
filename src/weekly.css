@@ -561,9 +561,6 @@
   white-space: nowrap;
   padding: 2px 6px;
 }
-#journey .duRate.picked .duPace {
-  color: inherit;
-}
 .wkPage summary:hover {
   color: #46246a;
 }
@@ -577,5 +574,141 @@
   #journey .page.wkPage {
     width: 100%;
     max-width: 1120px;
+  }
+}
+
+.wkRhythm,
+.wkEdit,
+.wkGoalTeam,
+.wkSpend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+.wkRhythm {
+  justify-content: space-between;
+  margin: 10px 2px;
+  color: #14745d;
+}
+.wkGoals .wkLine {
+  margin-bottom: 10px;
+}
+.wkGoal {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  margin-top: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+.wkPage .wkGoal summary {
+  padding: 12px 14px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(138px, 1fr) minmax(0, 2.4fr) auto 11px;
+  gap: 6px 12px;
+  color: var(--ink);
+  font-size: 14px;
+  list-style: none;
+}
+.wkGoal summary::-webkit-details-marker {
+  display: none;
+}
+.wkGoal summary:after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid var(--wk-sub);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.wkGoal[open] summary:after {
+  transform: rotate(225deg);
+}
+.wkGoal[open] summary {
+  background: var(--wk-light);
+}
+.wkGoal summary strong {
+  color: var(--wk-main);
+}
+.wkGoal summary b {
+  color: #116b55;
+}
+.wkGoal summary em {
+  display: inline-block;
+  margin-left: 8px;
+  color: #a34220;
+  font-size: 12px;
+  font-style: normal;
+}
+.wkGoalBody {
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+.wkEdit strong {
+  min-width: 7em;
+}
+.wkEdit span {
+  color: var(--wk-sub);
+}
+.wkSpend {
+  margin: 6px 0;
+  line-height: 1.65;
+}
+.wkSpend strong {
+  color: #a34220;
+}
+.wkGoalTeam {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  margin-top: 7px;
+}
+.wkGoalTeam span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.7;
+}
+.wkPage .wkGoalTeam button.round {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.wkPage .wkGoals p {
+  margin-top: 9px;
+}
+@media (max-width: 695px) {
+  .wkPage .wkGoal summary {
+    grid-template-columns: minmax(0, 1fr) auto 9px;
+    font-size: 13px;
+    gap: 5px 8px;
+    padding: 10px;
+  }
+  .wkGoal summary span {
+    grid-area: 2 / 1 / 3 / 4;
+    font-size: 12px;
+  }
+  .wkGoalBody {
+    padding: 9px;
+  }
+  .wkEdit {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 2px 5px;
+    margin-bottom: 7px;
+  }
+  .wkEdit img {
+    grid-row: 1/3;
+  }
+  .wkEdit span {
+    grid-column: 2;
+    font-size: 12px;
+  }
+  .wkGoalTeam {
+    font-size: 12px;
+  }
+  .wkGoalTeam b {
+    width: 100%;
   }
 }

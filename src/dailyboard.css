@@ -109,19 +109,39 @@
   margin-bottom: 9px;
   line-height: 1.5;
 }
-#journey .duKey label {
+#journey .duKey label.selector {
   margin: 0;
   flex: none;
-  padding: 0;
+  position: relative;
+  padding: 0 0 0 12px;
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
 }
+#journey .duKey .selector:focus-within {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+#journey .duKey .selector::after {
+  content: '';
+  position: absolute;
+  right: 13px;
+  top: calc(50% - 5px);
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
 #journey .duKey select {
+  appearance: none;
+  cursor: pointer;
+  outline: none;
   font-size: 12px;
-  min-height: 31px;
-  padding-block: 3px;
+  min-height: 32px;
+  padding: 3px 29px 3px 2px;
 }
 .duIntro,
 .duEmpty {
@@ -185,8 +205,10 @@
 .duHead button:nth-last-child(2) {
   color: #a4486e;
 }
-.duName {
+#journey .duGrid .duName {
+  justify-content: flex-start;
   text-align: left;
+  padding: 0;
   line-height: 1.3;
   min-width: 0;
   gap: 6px;
@@ -204,8 +226,11 @@
   font-size: 10px;
   margin-top: 3px;
 }
-.duName img {
+#journey .duGrid .duName > img {
   flex: none;
+  object-fit: contain;
+}
+.duName img {
   width: 48px;
   height: 48px;
 }
@@ -582,12 +607,6 @@
   .duName {
     grid-area: 1/1/2/4;
   }
-  .duName > span {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-  }
   .duName strong {
     font-size: 13px;
   }
@@ -655,8 +674,9 @@
     font-size: 11px;
     gap: 5px;
   }
-  .duKey label {
-    font-size: 0 !important;
+  #journey .duKey label.selector {
+    font-size: 0;
+    gap: 0;
   }
   .duKey select {
     max-width: 94px;
@@ -711,9 +731,6 @@
   }
   #journey .dayPage .duGrid:not(.duHead) {
     padding-bottom: 8px;
-  }
-  .duName > span {
-    display: block;
   }
   .duRate {
     font-size: 11px;
@@ -865,3 +882,74 @@
 .pmRate span{padding:3px 7px;border-radius:8px;font-size:12px;font-weight:600}
 .pmRate .pmUp{color:#0d7759;background:#dff6eb}
 .pmRate .pmDown{color:#ab3a5a;background:#ffe7eb}
+
+/* A single roster per tier. The clock and its chance always describe that roster. */
+.duRate:has(.duPace),
+#journey .dayPage .duRate:has(.duPace) {
+  padding-block: 5px;
+  gap: 1px;
+}
+#journey .duGrid .duRate .duPace {
+  color: inherit;
+}
+.duRate .duPace {
+  font: inherit;
+  font-size: 1.03em;
+  white-space: nowrap;
+  line-height: 1.24;
+  font-variant-numeric: tabular-nums;
+}
+.duRate .duPace + span {
+  color: inherit;
+  font-size: max(11px, 0.85em);
+  font-weight: 550;
+  opacity: 0.88;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 580px) {
+  #journey .sheetTitle:has(.duRest) {
+    gap: 5px;
+  }
+  #journey .sheetTitle:has(.duRest) .bare {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .duRate .duPace + span {
+    font-size: 10px;
+  }
+  .duRate .duPace {
+    font-size: 11px;
+  }
+  .duRate:has(.duPace) {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 365px) {
+  .duRate .duPace + span {
+    letter-spacing: -0.4px;
+  }
+  .duRate .duPace {
+    font-size: 10.5px;
+  }
+}
+
+.duRate.duSaving {
+  position: relative;
+}
+.duRate.duSaving::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (max-width: 580px) {
+  .duRate.duSaving::after {
+    width: 4px;
+    height: 4px;
+    right: 3px;
+  }
+}

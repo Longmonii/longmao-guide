@@ -123,26 +123,50 @@
         ${flavor(m)}${damageBar(share)}${note ? '<small class="dgMove">' + esc(note) + '</small>' : ''}
       </button>`
     }
-    function party(v, current, caption, side = '') {
+    function party(v, current, caption, side = '', champion = false, decision = null) {
+      const timed = !ui.factory && (current || Number.isFinite(v.paceSeconds))
+      const time = Duels.duration(decision?.capture ? v.captureSeconds : Duels.pace(v))
+      const paceLabel = decision?.label || Duels.paceLabel(ui.tier)
+      const heading = champion
+        ? '胜率优先'
+        : current
+          ? timed && Duels.pace(v)
+            ? '省时推荐'
+            : '当前'
+          : v.kind === 'free'
+            ? '换队后'
+            : '培养后'
       const suffix =
         title +
         ' · ' +
-        (current ? '当前' : v.kind === 'free' ? '换队后' : '培养后') +
+        heading +
         ' ' +
-        Duels.rate(v.value)
+        Duels.rate(v.value) +
+        (timed && Duels.pace(v) ? ' · ' + paceLabel + ' ' + time : '')
+      const pace = timed
+        ? `<span class="dgTiming">${paceLabel}<strong class="dgPace">${time}</strong></span>`
+        : ''
+      const battle =
+        timed && Number.isFinite(v.avgBattleSeconds)
+          ? '单场 ' + Duels.duration(v.avgBattleSeconds) + ' · '
+          : ''
+      const ball = decision?.capture ? '平均投一球 ' + Duels.duration(Duels.pace(v)) + ' · ' : ''
+      const rateLabel = ui.factory ? (current ? '当前' : '预计') + '到达率' : current ? '胜率' : '预计胜率'
+      const role = champion ? 'dgChampion' : current ? 'dgCurrent' : 'dgProposed'
+      const rateClass = champion ? 'dgChampionRate' : current ? 'dgBase' : 'dgAfter'
       const ix = register(v.team, suffix, caption, v)
       const shares = damageShares(v)
       const actions =
         b(ic('save', 15), 'store:' + ix, 'round', '存入队伍夹') +
-        b(ic('copy', 15), 'copy:' + ix, 'round', '复制阵容') +
-        b(ic('mini', 15), 'mini:' + ix, 'round', '打开跟队小窗')
+        b(ic('copy', 15), 'copy:' + ix, 'round', '复制阵容')
       const changed = new Set(v.changes?.map((x) => x.i))
-      return `<section class="${current ? 'dgCurrent' : 'dgProposed'}">
-        <div class="dgHead"><span>${current ? '当前' : '预计'}${ui.factory ? '到达率' : '胜率'}</span>
-         <strong class="${current ? 'dgBase' : 'dgAfter'}" title="${fmt(v.wins ?? Math.round(v.value * v.n), 0)} ${ui.factory ? '次到达' : '胜'} / ${fmt(v.n, 0)} 场">${rate(v.value)}</strong>${side}
-         <small>${v.value === 1 ? (ui.factory ? '样本全部到达 · ' : '样本全胜 · ') : ''}${fmt(v.n, 0)} 场</small><div class="dgActions">${actions}</div>
+      const metrics = `${pace}<span>${rateLabel}</span>
+         <strong class="${rateClass}" title="${fmt(v.wins ?? Math.round(v.value * v.n), 0)} ${ui.factory ? '次到达' : '胜'} / ${fmt(v.n, 0)} 场">${rate(v.value)}</strong>`
+      return `<section class="${role}">
+        <div class="dgHead">${decision?.against ? '' : metrics}${side}
+         <small>${battle}${ball}${v.value === 1 ? (ui.factory ? '样本全部到达 · ' : '样本全胜 · ') : ''}${fmt(v.n, 0)} 场</small><div class="dgActions">${actions}</div>
         </div>
-        <div class="units dgUnits">${v.team.map((m, i) => member(m, i, changed.has(m.i) && m.source !== 'loan', shares?.[i])).join('')}</div>
+        <div class="${champion ? '' : 'units '}dgUnits">${v.team.map((m, i) => member(m, i, changed.has(m.i) && m.source !== 'loan', shares?.[i])).join('')}</div>
         ${peerNote(v)}
       </section>`
     }
@@ -155,22 +179,58 @@
           return '<small class="dgNoPeer">比纯自有队高 ' + fmt(v.guestGain * 100, 1) + ' 个百分点</small>'
         return ''
       }
+      const comparison = (r) =>
+        (Duels.pace(r)
+          ? (ui.tier === 6 ? '每球 ' : '过关 ') + Duels.duration(r.paceSeconds, true) + ' · '
+          : '') + rate(r.value)
       const card = (m, label, p) =>
         `<div><b>${esc(label)}</b><span>${esc(level(m))} · ${m.shiny ? '异色' + (Number.isFinite(m.shinyBonus) ? ' 图鉴 +' + m.shinyBonus + '%' : '') : '普通'} · ${esc(taste(m) || '口味未定')} · ${esc(moves(m) || '默认招式')}</span><b>${rate(p)}</b></div>`
-      return `<details class="dgFeed dgPeer"><summary>${tag(borrowed)} · 同位置用自己的 ${rate(peer.value)} → 借用 ${rate(v.value)}</summary>
+      return `<details class="dgFeed dgPeer"><summary>${tag(borrowed)} · 同位置用自己的 ${comparison(peer)} → 借用 ${comparison(v)}</summary>
       ${card(peer.member, '我的', peer.value)}${card(borrowed, '借自 ' + lender(borrowed, loans), v.value)}
       <small>固定其余队员与顺序，各 ${peer.n} 场 · 亲密度不加战斗属性</small></details>`
     }
-    function original(v, r) {
+    function currentTeam(v, r, champion, decision) {
       const borrower = v.team.find((m) => m.source === 'loan')
-      const own = r.owned
+      const own = v.owned || (champion || v === r.baseline ? r.owned : null)
       const state = borrower && loanStatus(borrower)
       const scopeLabel = scope === 'own' ? '仅自有' : borrower ? '借自 ' + lender(borrower, loans) : '自有队'
-      const delta =
-        borrower && Number.isFinite(own?.value) ? b('纯自有 ' + rate(own.value), 'scope:own', 'dgOwn') : ''
+      const ownLabel = Duels.pace(own)
+        ? Duels.duration(decision.capture ? Duels.goalTime(own) : Duels.pace(own), true) +
+          ' · ' +
+          rate(own.value)
+        : Number.isFinite(own?.value)
+          ? rate(own.value)
+          : ''
+      const delta = borrower ? b('纯自有' + (ownLabel ? ' ' + ownLabel : ''), 'scope:own', 'dgOwn') : ''
       const label = state ? '当前' + state + ' · 仅预演' : scopeLabel
       const side = '<span class="dgFlag ' + (state ? 'warn' : '') + '">' + esc(label) + '</span>' + delta
-      return party(v, true, scopeLabel, side)
+      return party(v, true, scopeLabel, side, champion, decision)
+    }
+    function original(v, r, base = r?.baseline || r) {
+      const d = Duels.decision(r, ui.tier)
+      const sample = [
+        d.tested > 1 ? '复测 ' + fmt(d.tested, 0) + ' 队' : '',
+        d.capture && Number.isFinite(r.catchRate) ? '单球 ' + rate(r.catchRate) : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      const line = `<div class="dgVerdict"><b>${esc(d.title)}</b>${d.against ? `<span>比胜率优先队平均省 <strong>${esc(d.saved)}</strong> · ${esc(d.cost)}</span>` : ''}<small>${sample}</small></div>`
+      const main = currentTeam(v, r, false, d)
+      if (!d.against) return line + main
+      function choice(team, pick) {
+        const code = pick ? 'time' : 'wins'
+        const seconds = d.capture ? team.captureSeconds : Duels.pace(team)
+        return `<button type="button" class="dgStrategy" aria-pressed="${pick}" data-do="duelChoice:${code}">
+          <b>${pick ? '省时推荐' : '胜率优先'}</b>
+          <span class="dgTiming">${d.label}<strong class="dgPace">${Duels.duration(seconds)}</strong></span>
+          <span>胜率 <strong class="${pick ? 'dgBase' : 'dgChampionRate'}">${rate(team.value)}</strong></span>
+        </button>`
+      }
+      return `<div class="dgCompare">${line}
+        <div class="dgChoices" role="group" aria-label="切换查看阵容">${choice(v, true)}${choice(base, false)}</div>
+        <div data-duel-party="time">${main}</div>
+        <div data-duel-party="wins" hidden>${currentTeam(base, r, true, d)}</div>
+      </div>`
     }
     const need = (q) =>
       q.recruits?.length
@@ -278,12 +338,19 @@
         : `<div class="dgNearest"><b>${rate(targets[i]?.threshold)} 尚未达标${q ? ' · ' + (q.wins ?? q.n - failed) + ' / ' + q.n + ' 胜，' + failed + ' 场失利' : ''}</b>
         <small>${esc(q && detail ? detail : targets[i]?.reason || '本轮搜索没有找到通过复测的组合。')}${q ? ' 下方是最接近的方案。' : ''}</small></div>`
       const flags = q?.recruits?.length ? '<div class="dgWarnings">补抓按 0 阶 Lv.5 估算</div>' : ''
-      return `<div class="dgGrowth"><div class="dgTitle"><b>提升胜率</b>${b('收起', 'deep', 'bare')}</div>
+      return `<div class="dgGrowth"><div class="dgTitle"><b>提升胜率 · 从 ${rate(base.value)} 起</b>${b('收起', 'deep', 'bare')}</div>
         <div class="dgTargets">${cards}</div>${tabs}${notice}${flags}
         ${q ? candidate(q, base) : ''}
         </div>`
     }
     return { original, growth, party, prices, change, short }
   }
-  globalThis.DuelPlans = { lender, options, view, damageShares, damageBar, feeding }
+  function choose(host, code) {
+    if (!host || !['time', 'wins'].includes(code)) return
+    for (const b of host.querySelectorAll('.dgStrategy'))
+      b.setAttribute('aria-pressed', String(b.dataset.do === 'duelChoice:' + code))
+    for (const panel of host.querySelectorAll('[data-duel-party]'))
+      panel.hidden = panel.dataset.duelParty !== code
+  }
+  globalThis.DuelPlans = { choose, lender, options, view, damageShares, damageBar, feeding }
 })()

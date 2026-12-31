@@ -1,0 +1,206 @@
+#journey .towerPlan {
+  width: min(100%, 900px);
+  margin: 6px auto 20px;
+  color: #493c60;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  font-size: 14px;
+}
+#journey .twGoal {
+  background:
+    radial-gradient(ellipse at 90% -20%, #ffc3da4d, transparent 65%),
+    linear-gradient(107deg, #694790, #83569a);
+  color: white;
+  padding: 22px 12px;
+  border-radius: 20px;
+  display: flex;
+  align-items: stretch;
+}
+#journey .twGoal > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  text-align: center;
+}
+#journey .twGoal > div + div {
+  border-left: 1px solid #fff4;
+}
+#journey .twGoal span,
+#journey .twGoal b {
+  font-size: 13px;
+  color: #fbecff;
+  font-weight: 550;
+}
+#journey .twGoal strong {
+  font-size: clamp(20px, 2.3vw, 31px);
+  line-height: 1.4;
+  color: white;
+  font-variant-numeric: tabular-nums;
+  margin: auto 0;
+}
+#journey .twGoal .twTitle b {
+  color: #ffe7a3;
+  font-weight: 800;
+}
+#journey .twMain {
+  padding: 19px;
+  background: white;
+  border-radius: 18px;
+  border: 1px solid #eadff4;
+  box-shadow: 0 6px 25px #79518b08;
+}
+#journey .twHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#journey .twHead h3 {
+  color: #4d375e;
+  font-size: 17px;
+  margin: 0;
+}
+#journey .twHead > b {
+  font-size: 13px;
+  border-radius: 18px;
+  padding: 4px 11px;
+}
+#journey .twOk {
+  background: #e0f7f0;
+  color: #24735c;
+}
+#journey .twWait,
+#journey .twNotice {
+  background: #fff2e4;
+  color: #905630;
+}
+#journey .twNotice {
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+#journey .twEdits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(259px, 100%), 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+#journey .twEdit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f9f6ff;
+  border-radius: 13px;
+  padding: 11px 13px;
+}
+#journey .twEdit > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+#journey .twEdit b {
+  font-size: 15px;
+}
+#journey .twEdit span {
+  color: #766287;
+  white-space: nowrap;
+}
+#journey .twEdit strong {
+  color: #864098;
+  white-space: nowrap;
+}
+#journey .twEdit small {
+  color: #81587d;
+  font-size: 12px;
+}
+#journey .twOption {
+  margin-top: 12px;
+  border-top: 1px solid #efe8f6;
+  padding-top: 12px;
+}
+#journey .twOption > summary {
+  color: #734592;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+#journey .twOption > p {
+  color: #6b5a7d;
+  font-size: 13px;
+}
+#journey .twBill {
+  display: grid;
+  gap: 7px;
+  padding: 0 5px;
+  line-height: 1.6;
+}
+#journey .twBill > div {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 3em minmax(0, 1fr);
+}
+#journey .twBill span {
+  font-weight: 500;
+  color: #706080;
+}
+#journey .twLack b {
+  color: #af4159;
+}
+#journey .twMeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: center;
+  font-size: 13px;
+  color: #705e85;
+  text-align: center;
+  line-height: 1.6;
+}
+#journey .twMore {
+  font-size: 12px;
+  color: #776785;
+  line-height: 1.7;
+  margin: auto;
+  max-width: 620px;
+}
+#journey .twMore summary {
+  cursor: pointer;
+  text-align: center;
+}
+#journey .twMain p,
+#journey .twMore p {
+  margin: 10px 0 0;
+  line-height: 1.65;
+}
+@media (max-width: 560px) {
+  #journey .twGoal {
+    padding: 14px 2px;
+  }
+  #journey .twGoal > div {
+    padding: 0 3px;
+  }
+  #journey .twGoal span,
+  #journey .twGoal b {
+    font-size: 11px;
+  }
+  #journey .twGoal strong {
+    font-size: clamp(16px, 5vw, 21px);
+  }
+  #journey .twMain {
+    padding: 12px;
+  }
+  #journey .twMeta {
+    font-size: 11px;
+  }
+  #journey .twEdit {
+    gap: 7px;
+    padding: 8px 5px;
+    font-size: 12px;
+  }
+  #journey .twBill {
+    font-size: 13px;
+  }
+}

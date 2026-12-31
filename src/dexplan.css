@@ -1,0 +1,511 @@
+#journey [data-dex-plan] {
+  max-width: 1170px;
+  margin: 4px auto 22px;
+  color: #493752;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+#journey
+  :is(
+    .dxTitle,
+    .dxIntro,
+    .dxRegion > span,
+    .dxViews,
+    .dxTools,
+    .dxTools > div,
+    .dxTools label,
+    .dxOther,
+    .dxNav,
+    .dxAreas,
+    .dxIntro h3,
+    .dxMon,
+    .dxNav button,
+    .dxNoData > div
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#journey :is(.dxTitle, .dxIntro, .dxRegion > span, .dxTools, .dxOther) {
+  justify-content: space-between;
+}
+#journey .dxTitle {
+  margin-bottom: 10px;
+}
+#journey :is(.dxTitle, .dxIntro) h3 {
+  margin: 0;
+  color: #513963;
+  font-size: 16px;
+  line-height: 1.45;
+}
+#journey [data-dex-plan] small {
+  font-size: 12px;
+  color: #766582;
+}
+#journey .dxCards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+}
+#journey .dxRegion {
+  padding: 8px 13px 12px;
+  background: white;
+  border: 1px solid #ebdfed;
+  border-radius: 18px;
+  display: grid;
+  gap: 3px;
+  color: var(--dx-ink);
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#journey .dxRegion[aria-pressed='true'],
+#journey .dxRegion:hover {
+  background: linear-gradient(160deg, var(--dx-bg), white 94%);
+  border-color: var(--dx-ink);
+}
+#journey .dxRegion[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--dx-ink);
+}
+#journey .dxRegion > span:first-child {
+  font-size: 15px;
+}
+#journey .dxRegion > span:nth-child(2) {
+  align-items: baseline;
+}
+#journey .dxRegion b {
+  font-size: 25px;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+}
+#journey .dxRegion .dxTicks {
+  display: flex;
+  gap: 3px;
+  margin: 5px 0;
+}
+#journey .dxTicks i {
+  height: 6px;
+  border-radius: 3px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--dx-ink) var(--fill), #e8e3ed var(--fill));
+}
+#journey .dxRemaining {
+  font-size: 12px;
+  font-weight: 650;
+  flex-wrap: wrap;
+}
+#journey .dxRemaining em {
+  font-size: 11px;
+  font-style: normal;
+  color: #897891;
+}
+#journey .dxViews {
+  margin: 16px 0 12px;
+  border-bottom: 1px solid #e9dfef;
+}
+#journey .dxViews button {
+  font-size: 14px;
+  border-radius: 0;
+  padding: 8px 16px 11px;
+  color: #796784;
+  border-bottom: 3px solid transparent;
+}
+#journey .dxViews [aria-pressed='true'] {
+  color: #794ba5;
+  font-weight: 750;
+  border-bottom-color: #8a54bd;
+}
+#journey .dxGoal {
+  background: #f4ecfc;
+  border-radius: 17px;
+  padding: 14px 18px;
+  border: 1px solid #ebddf4;
+  background: linear-gradient(108deg, #f2eafd, #fff2f8);
+}
+#journey .dxIntro small {
+  color: #794792;
+  font-size: 13px;
+  font-weight: 600;
+}
+#journey .dxSteps {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+#journey .dxStep {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  background: #fffdffed;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+#journey .dxStep > b {
+  color: white;
+  background: #8856af;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  width: 23px;
+  height: 23px;
+}
+#journey .dxStep > div {
+  display: grid;
+  gap: 3px;
+}
+#journey .dxStep > div > span,
+.dxOther {
+  font-size: 13px;
+  color: #786384;
+  line-height: 1.5;
+}
+#journey .dxStep .dxStack {
+  display: flex;
+  flex-wrap: wrap;
+}
+#journey .dxStep .dxStack img + img {
+  margin-left: -6px;
+}
+#journey .dxAct,
+#journey .dxMore {
+  border-radius: 12px;
+  padding: 8px 13px;
+  color: #734699;
+  background: #f3ebfb;
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 650;
+}
+#journey .dxAct:hover,
+#journey .dxMore:hover {
+  background: #e7d8f8;
+}
+#journey .dxTools {
+  margin: 15px 0 11px;
+  flex-wrap: wrap;
+}
+#journey .dxTools > div,
+#journey .dxAreas {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+#journey .dxTools button,
+#journey .dxAreas button {
+  background: white;
+  border: 1px solid #ebdff1;
+  padding: 6px 12px;
+  border-radius: 11px;
+  color: #6c5678;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#journey .dxTools button[aria-pressed='true'],
+#journey .dxAreas button.current {
+  background: #8054ae;
+  color: white;
+  border-color: transparent;
+}
+#journey .dxTools button small {
+  color: inherit;
+  opacity: 0.85;
+}
+#journey .dxTools label {
+  background: white;
+  border: 1px solid #e8daef;
+  border-radius: 13px;
+  padding: 0 10px;
+  color: #8b7397;
+  height: 34px;
+}
+#journey .dxTools label input {
+  border: 0;
+  background: none;
+  font-size: 13px;
+  width: 145px;
+  min-width: 0;
+  outline: none;
+}
+#journey .dxTools label:focus-within {
+  outline: 2px solid #aa85c8;
+}
+#journey .dxRow {
+  border: 1px solid #eedff2;
+  background: white;
+  padding: 9px 17px;
+  border-radius: 14px;
+  margin-bottom: 6px;
+}
+#journey .dxLine {
+  display: grid;
+  grid-template-columns: minmax(160px, 22%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+#journey .dxMon {
+  text-align: left;
+  padding: 0;
+  justify-content: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#journey .dxMon > span {
+  display: grid;
+  gap: 2px;
+}
+#journey .dxMon small {
+  display: flex;
+  gap: 3px;
+}
+#journey .dxMon .type {
+  font-size: 10px;
+  min-width: 20px;
+  padding: 1px 7px;
+}
+#journey .dxWhy {
+  color: #644d6e;
+  font-size: 13px;
+  line-height: 1.65;
+}
+#journey .dxKind {
+  background: #f4eef9;
+  padding: 3px 8px;
+  border-radius: 7px;
+  margin-right: 8px;
+  color: #754e95;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#journey .dxNow {
+  background: #dcf6ef;
+  color: #18745b;
+}
+#journey .dxRow details {
+  margin-left: calc(22% + 12px);
+}
+#journey [data-dex-plan] summary {
+  font-size: 12px;
+  color: #825a9a;
+  cursor: pointer;
+  padding: 5px 0;
+}
+#journey .dxOther {
+  padding: 7px 0;
+  border-top: 1px solid #eee7f3;
+}
+#journey .dxNotes {
+  color: #745d7d;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 14px 0;
+}
+#journey .dxFold summary {
+  text-align: center;
+  margin-top: 7px;
+}
+#journey .dxFold .dxStep {
+  margin-top: 6px;
+}
+#journey .dxMore {
+  display: block;
+  margin: 12px auto;
+}
+#journey .dxNormals {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  margin-top: 12px;
+}
+#journey .dxNormal {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  background: white;
+  border: 1px solid #ebdff1;
+  font-size: 13px;
+  padding: 8px 4px;
+  border-radius: 14px;
+}
+#journey .dxNoData {
+  padding: 40px 14px;
+  background: white;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  border-radius: 19px;
+  border: 1px solid #eadfec;
+}
+#journey .dxNoData h3 {
+  margin: 10px 0 0;
+}
+#journey .dxNoData p,
+#journey .dxNothing {
+  color: #806b8a;
+  font-size: 13px;
+}
+#journey .dxAreas {
+  margin: 10px 0;
+  justify-content: space-between;
+}
+#journey .dxAreas button {
+  padding: 5px 9px;
+  flex: auto;
+}
+#journey .dxRead {
+  grid-column: 1/-1;
+  text-align: center;
+  padding-top: 20px;
+}
+@container (max-width:930px) {
+  #journey .dxCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #journey .dxRegion > span:first-child {
+    height: 30px;
+  }
+  #journey .dxRegion img {
+    width: 36px;
+    height: 36px;
+  }
+  #journey .dxRegion b {
+    font-size: 21px;
+  }
+  #journey .dxIntro {
+    align-items: start;
+    flex-direction: column;
+  }
+  #journey .dxRegion {
+    padding: 8px 12px;
+  }
+}
+@container (max-width:650px) {
+  #journey .dxTitle h3,
+  #journey .dxIntro h3 {
+    font-size: 14px;
+  }
+  #journey .dxCards {
+    gap: 6px;
+  }
+  #journey .dxRegion {
+    border-radius: 13px;
+    padding: 7px;
+    gap: 3px;
+  }
+  #journey .dxRegion > span {
+    gap: 1px;
+    flex-wrap: wrap;
+  }
+  #journey .dxRegion > span:first-child {
+    font-size: 13px;
+    height: 25px;
+  }
+  #journey .dxRegion img {
+    width: 29px;
+    height: 29px;
+  }
+  #journey .dxRegion b {
+    font-size: 18px;
+  }
+  #journey .dxRegion small,
+  #journey .dxRegion .dxRemaining {
+    font-size: 10px;
+  }
+  #journey .dxRegion .dxTicks {
+    gap: 1px;
+    flex-wrap: nowrap;
+    margin: 3px 0;
+  }
+  #journey .dxTicks i {
+    height: 4px;
+  }
+  #journey .dxViews {
+    justify-content: space-between;
+    gap: 3px;
+    margin: 10px 0;
+  }
+  #journey .dxViews button {
+    flex: auto;
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+  #journey .dxGoal {
+    padding: 11px;
+  }
+  #journey .dxStep {
+    grid-template-columns: 18px 1fr auto;
+    gap: 6px;
+    padding: 8px;
+  }
+  #journey .dxStep > b {
+    font-size: 11px;
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+  }
+  #journey .dxStep .dxStack {
+    display: none;
+  }
+  #journey .dxStep > div > span {
+    font-size: 12px;
+  }
+  #journey .dxAct {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  #journey .dxRow {
+    padding: 8px 11px;
+  }
+  #journey .dxLine {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  #journey .dxLine .dxWhy {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  #journey .dxRow details {
+    margin: 0;
+  }
+  #journey .dxTools button {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+  #journey .dxTools label,
+  #journey .dxTools input {
+    flex: 1;
+  }
+  #journey .dxTitle small {
+    font-size: 11px;
+  }
+}
+@container (max-width:360px) {
+  #journey .dxRegion b {
+    font-size: 16px;
+  }
+  #journey .dxRegion small {
+    font-size: 10px;
+  }
+  #journey .dxRegion > span:nth-child(2) {
+    flex-direction: column;
+  }
+  #journey .dxRegion {
+    padding: 6px;
+  }
+  #journey .dxRemaining {
+    line-height: 1.4;
+  }
+}
+@media (max-width: 510px) {
+  #journey .dxNav button {
+    font-size: 12px;
+    padding: 5px 9px;
+    gap: 4px;
+  }
+  #journey .dxNav svg {
+    display: none;
+  }
+}

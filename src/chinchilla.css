@@ -22,8 +22,7 @@
   font-family: ui-rounded, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
 }
 #journey .chLogo,
-#sidebar .chLogo,
-.miniPage .chLogo {
+#sidebar .chLogo {
   display: inline-block;
   flex: none;
   width: 58px;
@@ -144,8 +143,7 @@
 }
 #journey .sheet,
 #journey .library,
-#journey .desk,
-.miniPage {
+#journey .desk {
   background: #fffaf8;
 }
 #journey .library,
@@ -385,8 +383,7 @@
   color: #63536a;
 }
 #journey .guideRate,
-#journey .good,
-.miniPage .bare {
+#journey .good {
   color: #1c7b6c;
 }
 #journey :is(.guideCta, .bare, .quiet),
@@ -731,3 +728,9 @@
 .connectBox .setupAlt { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
 .connectBox .chip { font-size:14px; padding:5px 10px }
 @media(max-width:850px){.syncWord{display:none}}
+#journey .rankCave {background:#fff;border:1px solid #ecdfea;border-radius:15px;padding:12px 16px;margin-bottom:9px}
+#journey .rankCave>summary {font-size:14px;font-weight:bold;cursor:pointer;line-height:1.8;color:var(--ink)}
+#journey .duKey {flex-wrap:wrap}
+
+#journey .duKey select[data-change=gemType] {max-width:124px}
+#journey .duSummary>span {white-space:nowrap}

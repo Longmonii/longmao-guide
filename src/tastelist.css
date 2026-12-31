@@ -1,0 +1,330 @@
+.tasteList {
+  --tl-ink: #473951;
+  --tl-muted: #806b8b;
+  --tl-purple: #77429a;
+  --tl-blush: #fff3f8;
+  --tl-line: #ebdfea;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  color: var(--tl-ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  container: taste-list / inline-size;
+}
+.tasteList [hidden] {
+  display: none;
+}
+.tasteList button {
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  color: inherit;
+}
+.tasteList button:focus-visible,
+.tasteList input:focus,
+.tasteList select:focus {
+  outline: 2px solid #9a60cb;
+  outline-offset: -2px;
+}
+.tasteList .tlScope {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 13px;
+  background: #f7f2fa;
+  padding: 3px;
+}
+.tlScope button,
+.tlFilters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  min-height: 32px;
+  font-size: 13px;
+  border-radius: 10px;
+  color: var(--tl-muted);
+  font-weight: 650;
+}
+.tlScope b,
+.tlFilters b {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.88;
+}
+.tlScope button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 2px 5px #63377c17;
+  color: var(--tl-purple);
+}
+.tlFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 6px;
+}
+.tasteList .tlFields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--tl-line);
+  padding: 6px 9px;
+  height: 36px;
+  line-height: 1.4;
+  color: var(--tl-ink);
+  border-radius: 11px;
+  font-size: 13px;
+}
+.tasteList .tlFields input::placeholder {
+  color: #987fa6;
+}
+.tlFilters,
+.tlPages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tlFilters small,
+.tlPages span,
+.tasteList .tlLocal {
+  font-size: 12px;
+  color: var(--tl-muted);
+  font-weight: 550;
+}
+.tlFilters button {
+  background: var(--tl-blush);
+  color: #a63e70;
+  padding: 5px 10px;
+  min-height: 30px;
+}
+.tlFilters button::before {
+  content: '✦';
+  font-size: 15px;
+  line-height: 1;
+}
+.tlFilters button[aria-pressed='true'] {
+  background: #ae4173;
+  color: white;
+}
+.tlItems {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: clamp(230px, 53vh, 590px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #dcc6e6 transparent;
+}
+.tlMember {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  border: 1px solid transparent;
+  padding: 2px;
+  border-radius: 14px;
+}
+.tlMember:has([data-ls-index][aria-pressed='true']) {
+  background: linear-gradient(108deg, #f7eeff 12%, #fff1f6 95%);
+  border-color: #ddbeeb;
+}
+.tlMember [data-ls-index] {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 7px;
+  text-align: left;
+  padding: 3px 2px;
+  border-radius: 11px;
+  color: var(--tl-ink);
+}
+.tlMember [data-ls-index][aria-pressed='true'] {
+  color: var(--tl-purple);
+}
+.tlSprite {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.tlSprite img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.tlSprite em {
+  position: absolute;
+  top: -2px;
+  right: -1px;
+  color: #d88700;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow:
+    0 0 2px white,
+    0 0 3px white;
+}
+.tlWord,
+.tlPower {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  line-height: 1.25;
+}
+.tlWord b,
+.tlWord small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tlWord b,
+.tlPower strong {
+  font-size: 14px;
+  font-weight: 720;
+}
+.tlWord small {
+  font-size: 11.5px;
+  color: var(--tl-muted);
+  font-weight: 520;
+}
+.tlPower {
+  justify-items: end;
+}
+.tlPower > span {
+  display: flex;
+  gap: 2px;
+}
+.tlPower em {
+  color: #bc4279;
+  font-style: normal;
+  font-size: 13px;
+  margin-right: 1px;
+}
+.tlPower i {
+  font-size: 10px;
+  padding: 1px 3px;
+  border-radius: 5px;
+  line-height: 1.35;
+  font-weight: 700;
+  font-style: normal;
+  background: color-mix(in srgb, var(--tl-type) 18%, white);
+  color: color-mix(in srgb, var(--tl-type) 65%, #17101e);
+}
+.tlMember button[data-tl-toggle] {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 40px;
+  border-radius: 10px;
+}
+.tlMember [data-tl-toggle] i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #d7c5de;
+  border-radius: 7px;
+  background: white;
+  color: white;
+}
+.tlMember [data-tl-toggle][aria-pressed='true'] i {
+  background: #915bb7;
+  border-color: #915bb7;
+}
+.tlMember [data-tl-toggle]:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.tlMember [data-tl-toggle]:disabled i {
+  background: #efe6f6;
+  border-color: #efe6f6;
+  color: var(--tl-purple);
+}
+.tlPages button {
+  width: 36px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--tl-purple);
+  background: #f7f1fb;
+  font-size: 22px;
+  line-height: 1;
+}
+.tlPages button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.tlEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px 0;
+  color: var(--tl-muted);
+  font-size: 13px;
+}
+.tlEmpty button {
+  color: var(--tl-purple);
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #f6effb;
+}
+@media (hover: hover) {
+  .tlMember:not(:has([aria-pressed='true'])):hover {
+    background: #faf6fd;
+  }
+  .tlMember [data-tl-toggle]:enabled:hover i {
+    border-color: #a569c9;
+    box-shadow: 0 0 0 3px #a569c922;
+  }
+  .tlPages button:enabled:hover,
+  .tlScope button[aria-pressed='false']:hover {
+    background: #ecdff6;
+    color: #683189;
+  }
+}
+@media (max-width: 850px) {
+  .tasteList {
+    gap: 7px;
+  }
+  .tlItems {
+    max-height: 170px;
+  }
+}
+@container taste-list (max-width:280px) {
+  .tlMember {
+    grid-template-columns: minmax(0, 1fr) 30px;
+  }
+  .tlMember [data-ls-index] {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .tlFields {
+    grid-template-columns: minmax(0, 1fr) 82px;
+  }
+  .tasteList .tlFields :is(input, select) {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .tlScope button {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .tlScope b,
+  .tlWord small {
+    font-size: 11px;
+  }
+  .tlWord b,
+  .tlPower strong {
+    font-size: 13px;
+  }
+}
+@container taste-list (min-width:540px) {
+  .tlItems {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

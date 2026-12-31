@@ -184,3 +184,35 @@
     padding-inline: 2px;
   }
 }
+.factoryGrowth .fgFirst {
+  background: #fff;
+  padding: 2px 12px 4px;
+  border-radius: 14px;
+  border: 1px solid #e9def2;
+  margin-bottom: 10px;
+}
+.fgFirst .fgTitle b {
+  color: #176b56;
+}
+.fgFirst .fgFoot {
+  font-size: 13px;
+}
+.factoryGrowth .fgOption summary small {
+  display: inline-block;
+  font-size: 12px;
+  margin-left: 8px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.factoryGrowth .fgTrialDetails summary {
+  color: #735132;
+}
+@container duel (max-width:650px) {
+  .factoryGrowth .fgFirst {
+    padding-inline: 7px;
+  }
+  .factoryGrowth .fgOption summary small {
+    display: block;
+    margin: 5px 0 0;
+  }
+}

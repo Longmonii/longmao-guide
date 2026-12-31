@@ -226,7 +226,7 @@ const Book = (() => {
       }),
     ]),
   )
-  function itinerary(list, reg = '') {
+  function itinerary(list, reg = '', commonOnly = false) {
     const regions = new Set(
       D.chapters.filter((c) => !reg || c.regionZh === region[reg]).map((c) => +c.chapterNo),
     )
@@ -234,6 +234,18 @@ const Book = (() => {
     for (const id of list)
       for (const r of habitats.get(id) || []) {
         if (reg && !regions.has(r.ch)) continue
+        // A daily rotation is a list of possibilities, never a single stop.
+        if (
+          commonOnly &&
+          ((S.info?.chapter > 0 && r.ch > S.info.chapter) ||
+            /每日轮换|朋友狩猎|赠|剧情|定点|初始|化石|复活|领取|兑换|研究所|NPC|交换|拾取|三选一|二选一|的蛋|仅一次|隐藏初/.test(
+              r.where,
+            ))
+        )
+          continue
+        // For a saved route, prefer any regular habitat over an unknown
+        // day's rotation. Show rotating-only species with their condition.
+        if (/每日轮换|朋友狩猎/.test(r.where)) continue
         if (!byChapter.has(r.ch)) byChapter.set(r.ch, new Map())
         const m = byChapter.get(r.ch)
         m.set(id, [...(m.get(id) || []), r.where])
@@ -316,6 +328,7 @@ const Book = (() => {
   function versionOf() {
     if (version) return version
     const source = JSON.stringify([
+      'duels-time-3',
       S.box,
       S.info?.seq?.map((x) => [x.tag, x.used]),
       S.info?.loans,
@@ -462,7 +475,7 @@ const Book = (() => {
     if (train) {
       if (jobs.has(key)) return request(key, opt, priority)
       const current = boss(id, tier, scope, false, 3)
-      const { current: base } = Duels.detail(current?.result, null, tier)
+      const { base } = Duels.detail(current?.result, null, tier)
       const goals = Duels.milestones(base?.value)
       if (!base?.team?.length || !goals.length) return null
       opt.training = goals
@@ -493,7 +506,13 @@ const Book = (() => {
         checkpoint: o.stage || 0,
       },
       bloc: { mode: 'bloc', boss: o.boss || S.boss, flavor: o.flavor || S.flavor, checkpoint: o.stage || 0 },
-      tower: { mode: 'tower', route: 'current', expand: true, date: new Date().toISOString().slice(0, 10) },
+      tower: {
+        mode: 'tower',
+        nextReward: true,
+        route: 'current',
+        expand: true,
+        date: new Date().toISOString().slice(0, 10),
+      },
     }[k]
     if (!opts || (k === 'candy' && !opts.type) || (!S.info && k === 'caves')) return null
     const key = k + '-' + JSON.stringify(opts)
@@ -538,7 +557,12 @@ const Book = (() => {
     clearScans,
     weekly(opt) {
       const settings = { ...opt, mode: 'weekly', night: S.clock.night }
-      return request('weekly-' + JSON.stringify(settings), settings, 3)
+      const { goalBase, ...key } = settings
+      if (goalBase) {
+        const { n, wins, team } = goalBase
+        settings.goalBase = { n, wins, team: team.map(({ key, id, rank, level }) => ({ key, id, rank, level })) }
+      }
+      return request('weekly-' + JSON.stringify(key), settings, settings.planGoals ? 1 : 3)
     },
     daily,
     onUpdate(f) {

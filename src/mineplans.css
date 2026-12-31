@@ -47,6 +47,22 @@
   margin-bottom: 14px;
   scroll-margin-top: 10px;
 }
+details#mineChoices > summary {
+  color: #704494;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #e6daef;
+  background: #faf6fe;
+}
+details#mineChoices > summary:hover {
+  background: #f3ebfc;
+}
+details#mineChoices[open] > summary {
+  margin-bottom: 12px;
+}
 #mineStudy .mrBar {
   font-size: 14px;
   margin-bottom: 10px;
@@ -187,7 +203,7 @@
   display: block;
   overflow-wrap: anywhere;
   font-size: 12px;
-  color: var(--soft);
+  color: #675572;
 }
 #mineStudy .mrGems b {
   font-size: 14px;
@@ -272,7 +288,7 @@
   #mineStudy .mrBar .stretch button {
     padding: 6px;
   }
-  #mrOptIn .pmHead .pmGem {
+  #mineStudy .pmHead .pmGem {
     display: none;
   }
   #mrOptIn .pmHead {
@@ -366,5 +382,11 @@
   }
   #mineStudy .mrTeams .squad {
     padding: 10px;
+  }
+}
+
+@media (max-width: 370px) {
+  #journey .syncBtn[data-do='localSync'] svg {
+    display: none;
   }
 }

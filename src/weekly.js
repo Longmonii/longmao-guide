@@ -316,18 +316,113 @@
           <div>复测队伍　${u.team.map((m) => esc(name(m.id))).join(' · ')}</div></details>`
       })
       .join('')
-    return `<section class="wkPanel wkTraining" data-wk-upgrades><div class="wkLine"><h3>优先培养</h3><small>${r.metric === 'damage' ? '按首队增伤' : '按胜率优先队复测'} · 每项独立</small></div>${rows || '<p>这次没有测出更好的单只培养方案。</p>'}</section>`
+    return `<section class="wkPanel wkTraining" data-wk-upgrades><div class="wkLine"><h3>单只提升对比</h3><small>${r.metric === 'damage' ? '按首队增伤' : '按胜率优先队复测'} · 每项独立</small></div>${rows || '<p>这次没有测出更好的单只培养方案。</p>'}</section>`
   }
-  function result(r, s, ui) {
+  function finishTime(row, balls) {
+    if (!row?.paceSeconds) return null
+    return balls ? row.paceSeconds * balls - 1.12 : row.paceSeconds
+  }
+  function expectedBalls(r, s, view) {
+    if (![6, 7].includes(r.tier)) return 0
+    const target = view.mega.targets.find((t) => t.id === s.target)
+    return WeeklyConfig.weeklyThrows(s.kind, r.tier === 6 ? target?.shinyTries : target?.normalTries)
+  }
+  function goalPanel(job, balls, ui) {
+    const { esc, fmt, name, sprite, register, b, ic } = ui
+    const wrap = (content) => `<section class="wkPanel wkGoals" data-wk-goals>${content}</section>`
+    const pending = '<h3>达标怎么练</h3>'
+    if (!job) return wrap(pending + '<p>当前胜率队在本轮模拟中全胜，无需额外培养。</p>')
+    if (!job.result) return wrap(pending + ui.loadView(job))
+    const g = job.result.goals
+    if (!g) return wrap(pending + '<p>本轮没有可复测的目标。</p>')
+    const shield = job.result.kind === 'shield'
+    const number = (n) => (shield ? fmt(n, 0) : Duels.rate(n))
+    const title = shield ? '剩余总伤害怎么提高' : '达标怎么练'
+    const header = `<div class="wkLine"><h3>${title}</h3><small>${shield ? '当前合计' : '当前最高胜率'} ${number(g.base.value)} · ${shield ? '个人增伤目标' : '目标按模拟胜率'}</small></div>`
+    const groups = new Map(),
+      unmet = []
+    for (const t of g.targets) {
+      const label = shield ? (t.gain ? '+' + t.gain + '%' : number(t.threshold)) : number(t.threshold)
+      if (!t.plan) {
+        unmet.push(label)
+        continue
+      }
+      // Multiple targets may genuinely share one cheapest verified lineup.
+      if (!groups.has(t.plan)) groups.set(t.plan, [])
+      groups.get(t.plan).push(label)
+    }
+    if (g.closest && ![...groups.keys()].some((x) => x.value >= g.closest.value)) groups.set(g.closest, [])
+    const level = (m) => m.rank + ' 阶 Lv.' + m.level
+    function roster(row, index) {
+      const title = shield ? '第 ' + (index + 1) + ' 队' : '复测队伍'
+      const idx = register(row.team, title, '', row)
+      const names = row.team
+        .map((m) =>
+          esc(
+            (m.source === 'loan' ? '借 ' + DuelPlans.lender(m, Book.S.info?.loans) + ' 的 ' : '') +
+              (m.shiny ? '✦ ' : '') +
+              name(m.id),
+          ),
+        )
+        .join(' · ')
+      return `<div class="wkGoalTeam"><b>${title}</b><span>${names}</span>${b(ic('copy', 15), 'copy:' + idx, 'round', '复制阵容')}</div>`
+    }
+    function card([q, labels], index) {
+      const materials = q.cost
+        ? Book.cost(q.cost.used) || (q.cost.affordable ? '无需材料' : '')
+        : q.changes.length
+          ? '材料待确认'
+          : '无需材料'
+      const shortage = q.cost && !q.cost.affordable ? Book.cost(q.cost.missing) || '库存待确认' : ''
+      const edits = q.changes
+        .map(
+          (c) =>
+            `<div class="wkEdit">${sprite(c.id, 32, c.from.shiny)}<strong>${esc(name(c.id))}</strong><span>${level(c.from)} → ${level(c.to)}</span></div>`,
+        )
+        .join('')
+      const members = q.changes.map((c) => name(c.id)).join('、')
+      const who = q.changes.length
+        ? q.changes.length <= 2
+          ? esc(members)
+          : '培养 ' + q.changes.length + ' 只'
+        : '只换队'
+      const when = finishTime(q, balls)
+      const performance = shield
+        ? number(q.value) + ' 伤害'
+        : q.wins
+          ? number(q.value) + ' 胜率'
+          : '平均削血 ' + Duels.rate(q.fraction)
+      const stats = shield
+        ? ''
+        : `<small>${q.wins} / ${q.n} 场${when ? ' · 平均' + (balls ? '抓到' : '过关') + ' ' + Duels.duration(when) : ''}</small>`
+      const label = labels.length ? '目标 ' + labels.join(' / ') : '本轮最高'
+      return `<details class="wkGoal" ${index === 0 ? 'open' : ''}><summary><strong>${label}</strong><span>${who}${shortage ? '<em>材料不足</em>' : ''}</span><b>${performance}</b></summary>
+      <div class="wkGoalBody">${edits}<div class="wkSpend">${esc(materials)}${shortage ? '<strong>还缺 ' + esc(shortage) + '</strong>' : ''}</div>${stats}${(shield ? q.teams : [q]).map(roster).join('')}</div></details>`
+    }
+    const none =
+      shield && !groups.size
+        ? !g.tested
+          ? '当前可选精灵的等级和阶数已满。'
+          : '本轮未找到能增加总伤害的培养方案。'
+        : ''
+    const note = none || (unmet.length ? '本轮未达标　' + unmet.join('、') : '')
+    return wrap(header + [...groups.entries()].map(card).join('') + (note ? `<p>${note}</p>` : ''))
+  }
+  function result(r, s, view, ui, opt) {
     const { esc, pct, fmt, sprite, name } = ui
     if (!r.team.length) return `<div class="wkPending">${esc(r.reason || '暂无可安排的成员')}</div>`
     const shield = r.metric === 'damage'
+    const balls = expectedBalls(r, s, view)
+    const expected = finishTime(r, balls)
+    const slow = finishTime(r.bestWin, balls)
+    const goalJob =
+      shield || r.bestWin?.value < 1 ? Book.weekly({ ...opt, planGoals: true, goalBase: r.bestWin }) : null
     const active = shield ? r.teams : [r]
     const amount = shield ? r.teams.reduce((sum, t) => sum + t.damage, 0) : 0
     const title = shield
       ? `${active.length} 队合计约 ${fmt(amount, 0)} 伤害`
       : r.paceSeconds
-        ? `平均${[6, 7].includes(r.tier) ? '投一球' : '过关'} ${Duels.duration(r.paceSeconds)}`
+        ? `预计最快 · 平均${balls ? '抓到' : '过关'} ${Duels.duration(expected)}`
         : `未测到胜场 · 平均削血 ${pct(r.fraction)}`
     const hint = shield
       ? r.unknownType
@@ -350,9 +445,17 @@
         ),
       )
       .join('')
+    const advantage = !expected
+      ? ''
+      : r.bestWin?.value > r.value
+        ? `比胜率优先队省 ${slow - expected < 0.05 ? '不到 0.1 秒' : Duels.duration(slow - expected)} · 胜率低 ${fmt((r.bestWin.value - r.value) * 100, 1)} 个百分点`
+        : '这队胜率也最高'
+    const rhythm = expected
+      ? `<div class="wkRhythm"><b>${advantage}</b>${balls ? `<small>平均 ${Duels.duration(r.paceSeconds)} 投一球 · 预计 ${fmt(balls, 1)} 球</small>` : ''}</div>`
+      : ''
     const compare =
       !shield && r.bestWin?.value > r.value
-        ? `<details class="wkCompare"><summary>胜率最高队 · ${pct(r.bestWin.value)} · ${Duels.duration(r.bestWin.paceSeconds)}</summary>${teamView(r.bestWin, '胜率优先', false, ui)}</details>`
+        ? `<details class="wkCompare"><summary>胜率最高队 · ${pct(r.bestWin.value)} · 平均${balls ? '抓到' : '过关'} ${Duels.duration(slow)}</summary>${teamView(r.bestWin, '胜率优先', false, ui)}</details>`
         : ''
     const bench = r.scores?.length
       ? `<details class="wkBench"><summary>其他人选 · 本场适性前 ${r.scores.length} 名</summary><div>${r.scores.map((m) => `<button type="button" data-do="mon:${m.id}">${sprite(m.id, 36, m.shiny)}<span>${esc(name(m.id))}<small>${m.rank} 阶 · Lv.${m.level}</small></span><b>${fmt(m.score)}</b></button>`).join('')}</div></details>`
@@ -367,9 +470,10 @@
         : ''
     return `<div class="wkResults"><section class="wkPanel">
      <div class="wkBanner"><b>${title}</b><small>${hint}</small></div>
-     ${lineup}${compare}${orders}
+     ${rhythm}${lineup}${compare}${orders}
      <p>右上角为本场适性，当前可选精灵中最高为 100 分。</p>${bench}</section>
-     ${training(r, ui)}</div>`
+     <div data-wk-progress="${balls}">${goalPanel(goalJob, balls, ui)}</div>
+     ${r.upgrades?.length ? training(r, ui) : ''}</div>`
   }
   function page(S, ui) {
     const { s, view, fresh } = context(S)
@@ -384,9 +488,9 @@
       : !S.box
         ? ''
         : job?.result
-          ? result(job.result, s, ui)
+          ? result(job.result, s, view, ui, optionsForFight)
           : ui.loadView(job)
     return `<div class="page wkPage">${head}${!fresh ? ask : ''}${intro}${body}</div>`
   }
-  globalThis.Weekly = { initial, options, change, page, links }
+  globalThis.Weekly = { initial, options, change, page, links, goalPanel, finishTime }
 })()

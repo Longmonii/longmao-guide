@@ -28,13 +28,7 @@
   align-items: center;
   gap: 8px;
 }
-.rankScene .rkFilters {
-  display: grid;
-  align-items: center;
-  grid-template-columns: auto minmax(130px, 1fr) auto;
-  gap: 12px;
-}
-.rankScene :is(.rkSwitch, .rkFind, select, .rkSync, .rkControls > b) {
+.rankScene :is(.rkSwitch, .rkFind) {
   min-height: 38px;
   border: 1px solid var(--rk-line);
   border-radius: 14px;
@@ -71,28 +65,6 @@
 }
 .rankScene .rkFind:focus-within {
   outline: 2px solid #b59cda;
-}
-.rankScene :is(.rkSync, .rkControls > b) {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  color: var(--rk-orchid);
-  background: var(--rk-mist);
-}
-.rankScene .rkBar {
-  justify-content: space-between;
-  margin: 10px 0 13px;
-  flex-wrap: wrap;
-}
-.rankScene .rkBar > small {
-  color: var(--soft);
-  font-size: 12px;
-}
-.rankScene .rkBar select {
-  flex: 0 1 auto;
-  min-height: 31px;
-  font-size: 13px;
-  max-width: 100%;
 }
 .rankScene .rkTabs {
   gap: 4px;
@@ -439,9 +411,6 @@
     grid-template-columns: 25px minmax(0, 1fr) 100px 60px 219px 16px;
     gap: 5px;
   }
-  .rankScene .rkBar > small {
-    display: none;
-  }
   .rankScene .rkBreakdown {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -449,16 +418,6 @@
 @container (max-width: 685px) {
   .rankScene .rkTiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .rankScene .rkFilters {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 7px;
-  }
-  .rankScene .rkControls {
-    grid-column: 1/-1;
-  }
-  .rankScene .rkControls > * {
-    flex: 1;
   }
   .rankScene .rkLine {
     grid-template-columns: 23px minmax(0, 1fr) 102px 66px 16px;
@@ -497,8 +456,21 @@
     grid-template-columns: 19px minmax(0, 1fr) 59px 15px;
     padding-inline: 8px;
   }
-  .rankScene .rkTyping {
+  .rankScene .rkLegend .rkTyping {
     display: none;
+  }
+  .rankScene .rkLine:not(.rkLegend) .rkTyping {
+    grid-area: 2/2/3/-1;
+    margin: 1px 0 3px;
+    justify-content: flex-start;
+  }
+  .rankScene .rkLine:not(.rkLegend) .rkTyping .type {
+    font-size: 10px;
+    padding: 1px 6px;
+    min-width: 0;
+  }
+  .rankScene .rkLine:not(.rkLegend) .rkFlavor {
+    grid-row: 3;
   }
   .rankScene .rkIdentity {
     gap: 4px;
@@ -797,5 +769,357 @@
 @container (max-width:515px) {
   .rankScene .rkCounts:has(button[data-rank-filter='owned']):not(:has(button[data-rank-filter='all'])) {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Keep the data source and activity visible above either view. */
+.rankScene .rkToolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin: 0 auto 14px;
+}
+.rankScene .rkToolbar > div:empty,
+.rankScene .rkBoards:empty {
+  display: none;
+}
+.rankScene .rkTopBar,
+.rankScene .rkBoards,
+.rankScene .rkForms,
+.rankScene .rkTabs button,
+.rankScene .rkSwitch button,
+.rankScene .rkBoards button,
+.rankScene [data-rank-scenes],
+.rankScene .rkTargets > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rankScene .rkTopBar {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rankScene .rkBoards {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #f2ebfa;
+}
+#journey .rkBoards button {
+  padding: 9px 18px;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 15px;
+  border-radius: 13px;
+  color: #76578a;
+  font-weight: 700;
+}
+#journey .rkBoards button[aria-pressed='true'] {
+  color: white;
+  background: linear-gradient(115deg, #7750af, #9651a1);
+  box-shadow: 0 3px 7px #49265b23;
+}
+#journey .rkBoards button[data-rank-board='box'][aria-pressed='true'] {
+  background: linear-gradient(110deg, #8354aa, #b84984);
+}
+#journey .rkSwitch {
+  margin-left: auto;
+  border-color: #eee3f0;
+}
+#journey .rkSwitch button {
+  padding: 4px 11px;
+  justify-content: center;
+  font-size: 13px;
+}
+#journey .rkSwitch button[aria-pressed='true'] {
+  background: #f0e7fb;
+  color: #6d3f99;
+  box-shadow: none;
+}
+#journey .rkToolbar .rkFind {
+  flex: 0 1 235px;
+  max-width: 100%;
+  min-width: 0;
+}
+#journey .rkToolbar .rkFind input {
+  min-width: 0;
+  font-size: 13px;
+}
+#journey .rkGrow .rkSwitch {
+  margin-left: 0;
+  margin-right: auto;
+}
+.rankScene .rkBar {
+  border-bottom: 1px solid #ede1ef;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+}
+#journey .rkTabs button {
+  font-size: 14px;
+  min-height: 35px;
+  justify-content: center;
+  padding: 5px 15px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-weight: 620;
+}
+#journey .rkTabs button[aria-pressed='true'] {
+  font-weight: 750;
+  background: #f0e5fc;
+  color: #683895;
+}
+.rankScene .rkTabs button svg {
+  color: #9c7cb3;
+}
+#journey .rkTabs button[aria-pressed='true'] svg {
+  color: #8545b3;
+}
+#journey .rkControls {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+}
+#journey .rkControls small {
+  font-size: 12px;
+  color: #806d8f;
+}
+.rankScene .rkForms {
+  gap: 4px;
+}
+#journey .rkForms button {
+  padding: 5px 13px;
+  color: #705c78;
+  font-size: 13px;
+  border-radius: 9px;
+}
+#journey .rkForms button[aria-pressed='true'],
+#journey .rkForms button:hover {
+  background: white;
+  box-shadow: inset 0 0 0 1px #ddbee7;
+  color: #713e96;
+  font-weight: 700;
+}
+#journey [data-rank-scenes],
+#journey .rkTargets button {
+  background: white;
+  border: 1px solid #e7d6f1;
+  color: #5e4279;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  border-radius: 11px;
+  padding: 5px 13px;
+}
+#journey [data-rank-scenes] {
+  margin-left: auto;
+  background: #fbf7ff;
+  color: #6a3ca3;
+  border-color: #cdb4e3;
+}
+#journey [data-rank-scenes][aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+#journey .rkTargets {
+  padding: 12px;
+  border-radius: 16px;
+  background: #f8f4fc;
+}
+#journey .rkTargets > div:first-child {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+#journey .rkTargets input {
+  max-width: 100%;
+  border: 1px solid #e5d9eb;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  margin-left: auto;
+}
+#journey .rkTargets button[aria-pressed='true'],
+#journey .rkTargets button:hover {
+  background: #7952a5;
+  color: white;
+}
+#journey .rkScenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(137px, 100%), 1fr));
+  gap: 6px;
+  margin-top: 9px;
+  max-height: 264px;
+  overflow-y: auto;
+}
+#journey .rkScenes button {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 3px 8px;
+}
+#journey .rkScenes [hidden] {
+  display: none;
+}
+#journey .rkProgress {
+  padding: 36px 14px;
+  border-radius: 16px;
+  text-align: center;
+  color: #6d477f;
+  background: white;
+  border: 1px solid #efe4f2;
+}
+#journey .rkProgress progress {
+  display: block;
+  margin: 16px auto 0;
+  accent-color: #8d55b5;
+  width: min(94%, 340px);
+  height: 8px;
+}
+#journey .rkComparePair {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 10px;
+  background: white;
+  border-radius: 14px;
+  padding: 12px 0;
+}
+#journey .rkComparePair > div {
+  display: grid;
+  text-align: center;
+  gap: 3px;
+  color: #674981;
+  font-size: 18px;
+}
+#journey .rkComparePair > div + div {
+  border-left: 1px solid #eadfee;
+}
+#journey .rkComparePair small {
+  font-size: 12px;
+}
+#journey .rkRanks .rkTile {
+  box-shadow: 0 3px 10px #50236f06;
+  background: #fff;
+}
+#journey .rkRanks .rkCap {
+  background: var(--rk-tint);
+  padding: 3px 9px;
+}
+#journey .rkRanks .rkPodium {
+  min-height: 34px;
+}
+#journey .rkRanks .rkPodium:first-of-type {
+  font-weight: bold;
+}
+#journey .rkRanks .rkPodium b {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+@container (max-width:853px) {
+  #journey .rkToolbar .rkFind {
+    flex: 1 1 100px;
+  }
+  #journey .rkTabs button {
+    padding: 4px 9px;
+  }
+  #journey .rkBoards button {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  #journey .rkTopBar {
+    gap: 6px;
+  }
+}
+@container (max-width:665px) {
+  #journey .rkBoards {
+    width: 100%;
+  }
+  #journey .rkBoards button {
+    flex: 1;
+    padding: 7px 3px;
+    font-size: 13px;
+  }
+  #journey .rkToolbar .rkSwitch {
+    margin: 0;
+  }
+  #journey .rkToolbar .rkSwitch button {
+    font-size: 12px;
+    padding: 3px 7px;
+  }
+  #journey .rkToolbar .rkSwitch svg {
+    display: none;
+  }
+  #journey .rkToolbar .rkFind {
+    flex: 1;
+  }
+  #journey .rkTabs {
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #journey .rkTabs button {
+    padding: 3px 7px;
+    font-size: 13px;
+    min-height: 30px;
+    flex: auto;
+  }
+  #journey .rkTabs button svg {
+    display: none;
+  }
+  #journey .rkBar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  #journey [data-rank-scenes] {
+    justify-self: stretch;
+    justify-content: space-between;
+    margin: 2px 0 0;
+    min-height: 28px;
+  }
+  #journey .rkToolbar {
+    gap: 6px;
+  }
+  #journey .rkForms {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #journey .rkForms button {
+    flex: auto;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  #journey .rkControls small {
+    font-size: 11px;
+  }
+  #journey .rkComparePair b {
+    font-size: 15px;
+  }
+  #journey .rkRanks .rkPodium {
+    min-height: 31px;
+  }
+  #journey .rkRanks .rkPodium b {
+    font-size: 12px;
+  }
+  #journey .rkTargets {
+    padding: 8px;
+  }
+  #journey .rkScenes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #journey .rkScenes button {
+    font-size: 12px;
+    padding: 2px 3px;
+  }
+}
+@container (max-width:350px) {
+  #journey .rkBoards button svg {
+    display: none;
+  }
+  #journey .rkTabs button {
+    font-size: 12px;
+    padding: 3px 5px;
   }
 }

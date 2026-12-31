@@ -2,13 +2,13 @@
 ;(() => {
   const store = 'mine-route14'
   const names = {
-    supreme: '至尊优先',
+    supreme: '至尊均值',
     legend: '传说优先',
     high: '传说＋至尊',
     candy: '神奇糖果',
     both: '晶洞和糖果',
     eq: '碎片折价',
-    premium: '至尊优先 · 存档推演',
+    premium: '今日至尊 · 存档推演',
   }
   let last
   function get(info) {
@@ -111,7 +111,7 @@
     const pair = r.materials?.total || r.materials?.known
     const partial = pair && !r.materials?.total
     const duration = Math.max(...r.rows.map((x) => x.end ?? x.at + x.minutes))
-    return `<div class="mrPreview"><strong>已排 ${num(r.covered)} 趟</strong><span>至尊 <b>${range(r.total, r.high)}</b></span>${partial ? '<strong>其余仅计已知洞窟</strong>' : ''}${measures
+    return `<div class="mrPreview"><strong>存档推演 · 已排 ${num(r.covered)} 趟</strong><span>预计至尊 <b>${range(r.total, r.high)}</b></span>${partial ? '<strong>其余仅计已知洞窟</strong>' : ''}${measures
       .slice(1, 4)
       .map(([n, f]) => '<span>' + n + ' <b>' + show(pair, f) + '</b></span>')
       .join(
@@ -119,7 +119,7 @@
       )}<span>首批 <b>${num(r.parallel)} 队</b></span><span>预计用时 <b>${time(duration)}</b></span></div>`
   }
   function grid(plans, key, ready) {
-    const columns = ['路线', '至尊', '传说', '神奇糖果', '直接碎片', '含晶洞折价', '总用时', '']
+    const columns = ['常规路线', '平均至尊', '平均传说', '神奇糖果', '直接碎片', '含晶洞折价', '总用时', '']
     const list = Object.keys(names).filter((k) => k !== 'premium')
     const rows = list.map((k) => [k, summary(plans?.[k])])
 
@@ -138,9 +138,11 @@
                 ? '复核中'
                 : '计算中'
               : enabled
-                ? key
-                  ? '换这条'
-                  : '选这条'
+                ? key === 'premium'
+                  ? '改用均值'
+                  : key
+                    ? '换这条'
+                    : '选这条'
                 : '暂无队伍'
           const cells = vals(s)
             .map((v, i) => {

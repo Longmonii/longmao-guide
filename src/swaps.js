@@ -165,7 +165,7 @@
         visible[0] ||
         catalog[0]
       const initial = catalog.some((m) => m.id === memory.id) ? memory.id : first?.id
-      if (!memory.id) {
+      if (!memory.id || visible.some((m) => m.id === initial)) {
         memory.page = Math.max(0, Math.floor(visible.findIndex((m) => m.id === initial) / count))
         filterList()
       }
@@ -409,5 +409,16 @@
     })
     load()
   }
-  window.Swaps = { mount }
+  function want(id) {
+    Object.assign(memory, {
+      id: +id,
+      shiny: true,
+      query: '',
+      scope: 'all',
+      region: '',
+      page: 0,
+      collapsed: false,
+    })
+  }
+  window.Swaps = { mount, want }
 })()

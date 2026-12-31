@@ -211,8 +211,6 @@ select {
 .outcome,
 .step,
 .miniChange,
-.miniHead,
-.miniUnit,
 .stat,
 .stop,
 .routeIntro,
@@ -970,7 +968,6 @@ select {
 .focus small,
 .miniChange small,
 .step small,
-.miniUnit small,
 .squad > small {
   display: block;
   margin: 4px 0;
@@ -1129,8 +1126,7 @@ input[type='checkbox'] {
   flex: none;
   cursor: pointer;
 }
-.step:has(input:checked),
-.miniUnit:has(input:checked) {
+.step:has(input:checked) {
   opacity: 0.5;
   text-decoration: line-through;
 }
@@ -1225,30 +1221,11 @@ input[type='checkbox'] {
   display: flex;
   flex-wrap: wrap;
 }
-.miniPage {
-  background: var(--paper);
-  padding: 16px;
-}
-.miniHead,
-.miniUnit {
-  gap: 10px;
-  margin: 9px 0;
-}
-.miniHead h2 {
-  font-size: 19px;
-  flex: 1;
-}
-.miniInfo,
 .markTime {
   padding: 10px;
   font-size: 13px;
   background: #eef5f0;
   border-radius: 12px;
-}
-.miniUnit {
-  cursor: pointer;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--line);
 }
 dialog {
   background: var(--paper);

@@ -1,5 +1,6 @@
 const Site = (() => {
-  const publicPage = document.querySelector('meta[name=edition]')?.content !== 'local'
+  const publicPage = !(location.protocol === 'http:' && location.hostname === '127.0.0.1' &&
+    ['18762', '18763'].includes(location.port)) && document.querySelector('meta[name=edition]')?.content !== 'local'
   const companion = location.protocol === 'chrome-extension:' && !!globalThis.chrome?.runtime?.id
   let current = null
   const active = new Map()

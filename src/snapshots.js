@@ -5,7 +5,7 @@
     taste: ['blocks', '宝可方块', '口味与加减属性', 133, 'mango'],
     casino: ['casino', '游戏城', '五线代币路线', 52, 'rose'],
     eggs: ['eggs', '孵蛋预览', '槽位与后续批次', 175, 'mint'],
-    rest: ['rest', '离线定点', '已保存的神兽挑战', 382, 'sky'],
+    rest: ['rest', '当前神兽挑战', '出战阵容、胜率与捕获用时', 382, 'sky'],
     stones: ['stones', '超级石', '收藏与来源', 448, 'lilac'],
     offers: ['offers', '已挂订单', '预计匹配时间', 64, 'aqua'],
   }
@@ -14,7 +14,7 @@
   function register(key, fn) {
     handlers.set(key, fn)
   }
-  const list = () => Object.entries(entries).filter(([k]) => registered(k))
+  const list = () => Object.entries(entries).filter(([k]) => k !== 'eggs' && registered(k))
   const local = () => ['Chrome 本机', '本机存档'].includes(Book.read('live', null)?.source)
   const time = () => {
     const ts = Book.S.info?.tick
@@ -66,7 +66,7 @@
          </div>
        </div></div>`
   }
-  function mount() {
+  function mount(close) {
     const root = document.querySelector('[data-tool-root]')
     if (!root) return
     const k = root.parentElement.dataset.snap
@@ -97,7 +97,8 @@
     }
     async function start() {
       if (!active() || !ready()) return
-      root.innerHTML = `<div class="snapStamp">存档 · ${time()}<button type="button" class="bare" data-do="go:${k}">收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
+      root.innerHTML = `<div class="snapStamp">存档 · ${time()}<button type="button" class="bare" ${close ? 'data-close-preview' : 'data-do="go:' + k + '"'}>收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
+      if (close) root.querySelector('[data-close-preview]').onclick = close
       const child = root.querySelector('[data-snap-body]')
       try {
         await handlers.get(key)(child, {

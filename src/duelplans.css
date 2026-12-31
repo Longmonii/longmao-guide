@@ -543,3 +543,148 @@
 #journey .rkPrice .dgFeed summary {
   padding-block: 5px;
 }
+
+.duDetail .dgTiming {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  color: #694393;
+}
+.duDetail .dgHead:has(.dgTiming) {
+  gap: 5px 8px;
+}
+.duDetail .dgHead:has(.dgTiming) strong:not(.dgPace) {
+  font-size: 1.15em;
+  color: var(--ink);
+}
+/* One visible party at a time, with both outcomes available above it. */
+.dgVerdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 8px 0 10px;
+  color: #554665;
+  font-size: 13px;
+}
+.dgVerdict b,
+.dgVerdict strong {
+  color: #0c725a;
+  font-size: 14px;
+}
+.dgVerdict small {
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 12px;
+}
+.dgCompare [data-duel-party][hidden] {
+  display: none;
+}
+.dgChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 10px;
+}
+#journey .dgChoices .dgStrategy {
+  background: #fff;
+  border: 1px solid #e5dbee;
+  border-radius: 12px;
+  color: var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  text-align: left;
+}
+#journey .dgStrategy[aria-pressed='true'] {
+  background: #f1ebff;
+  border-color: #8861b9;
+  box-shadow: inset 0 0 0 1px #8861b9;
+}
+#journey .dgStrategy:hover {
+  border-color: #8861b9;
+}
+.dgStrategy > b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.dgStrategy > b::before {
+  content: '';
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border: 1px solid #c6b9d7;
+}
+.dgStrategy[aria-pressed='true'] > b::before {
+  background: #7751a6;
+  border-color: #7751a6;
+  box-shadow: inset 0 0 0 2px white;
+}
+.dgStrategy strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+.dgStrategy .dgPace {
+  font-size: 19px;
+  color: #684598;
+}
+@container duel (max-width:900px) {
+  #journey .dgChoices .dgStrategy {
+    flex-wrap: wrap;
+    padding: 9px 11px;
+  }
+  .dgStrategy > b {
+    width: 100%;
+  }
+}
+@container duel (max-width:625px) {
+  #journey .dgChoices .dgStrategy {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .dgStrategy .dgPace {
+    font-size: 16px;
+  }
+  .dgStrategy > b {
+    font-size: 13px;
+  }
+  .dgVerdict small {
+    margin-left: 0;
+  }
+}
+@container duel (max-width:455px) {
+  .duDetail .dgStrategy .dgTiming {
+    flex-direction: column;
+    gap: 1px;
+  }
+  #journey .dgChoices .dgStrategy {
+    padding: 8px;
+    white-space: normal;
+  }
+  .dgVerdict span {
+    order: 3;
+    width: 100%;
+  }
+  .dgVerdict small {
+    font-size: 11px;
+  }
+}
+#journey .duDetail .dgStart {
+  flex-wrap: wrap;
+}
+@container duel (max-width:455px) {
+  .duDetail .dgHead:has(.dgTiming) {
+    gap: 4px 6px;
+  }
+}
