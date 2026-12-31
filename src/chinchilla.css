@@ -603,6 +603,11 @@
     border-radius: 15px;
   }
 }
+@media (max-width: 425px) {
+  #journey .top:has(.readerUpdate) .wordmark > span:not(.chLogo) {
+    display: none;
+  }
+}
 @media (max-width: 380px) {
   #journey .top {
     gap: 5px;

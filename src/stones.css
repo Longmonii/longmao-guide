@@ -117,9 +117,10 @@
 .stone-desk .rock-list p {
   padding: 6px 16px;
 }
+.stone-desk .rock-columns,
 .stone-desk .rock-row {
   display: grid;
-  grid-template-columns: minmax(215px, 1fr) minmax(0, 1.85fr) minmax(180px, auto);
+  grid-template-columns: minmax(204px, 1fr) minmax(215px, 1.6fr) minmax(150px, .88fr) minmax(140px, .92fr);
   align-items: center;
   gap: 10px;
   padding: 11px 15px;
@@ -146,38 +147,74 @@
   color: #804c0b;
   background: #fff0cc;
 }
-.stone-desk .rock-rate {
-  text-align: right;
+
+.stone-desk .rock-columns {
+  background: #f6f0fa;
+  color: #705981;
+  border-radius: 15px 15px 0 0;
+  font-size: 12px;
 }
-.stone-desk .rock-source small {
+.stone-desk .rock-row small {
   display: block;
-  margin-top: 2px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--soft);
 }
-.stone-desk .rock-rate strong {
+.stone-desk .rock-source,
+.stone-desk .rock-task {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.stone-desk .rock-next strong {
+  display: block;
+  margin-top: 5px;
+}
+.stone-desk .rock-task { grid-column: 3 / -1; }
+.stone-desk .rock-task div + div { margin-top: 6px; }
+.stone-desk .rock-time strong {
   color: var(--teal);
+  font-size: 16px;
 }
-@container (max-width: 715px) {
+.stone-desk .rock-time b {
+  font-size: 13px;
+  font-weight: 550;
+  color: #72627b;
+}
+.stone-desk :is(.rkShinyStone,.rkNormalStone) {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #32647c;
+  background: #e4f3fa;
+}
+.stone-desk .rkShinyStone,
+.stone-desk [data-val="next"][aria-pressed="true"] {
+  color: #8e4a0a;
+  background: #fff0cc;
+}
+@container (max-width: 799px) {
+  .stone-desk .rock-columns { display: none; }
   .stone-desk .rock-row {
-    grid-template-columns: 1fr auto;
-    gap: 4px 8px;
+    grid-template-columns: 1.05fr 1fr;
+    align-items: start;
+    gap: 10px;
   }
+  .stone-desk .rock-task { grid-column: 1 / -1; }
+  .stone-desk .rock-name { grid-column: 1 / -1; }
   .stone-desk .rock-source {
-    grid-row: 2;
     grid-column: 1 / -1;
+    grid-row: 3;
+    border-top: 1px dashed var(--line);
+    padding-top: 6px;
   }
+  .stone-desk .rock-time { text-align: right; }
+  .stone-desk .rock-owned-seg { flex: 1 0 100%; }
+  .stone-desk .rock-owned-seg button { flex: 1 0 auto; }
 }
-@container (max-width: 470px) {
-  .stone-desk .rock-owned-seg {
-    width: 100%;
-  }
-  .stone-desk .rock-owned-seg button {
-    flex: 1;
-    padding-inline: 6px;
-  }
-  .stone-desk .rock-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .stone-desk .rock-rate {
-    text-align: left;
-  }
+@container (max-width: 520px) {
+  .stone-desk .rock-owned-seg button { flex: 1 0 28%; padding-inline: 4px; }
+  .stone-desk .rock-row { padding: 14px; }
+  .stone-desk .rock-head { justify-content: space-between; }
 }

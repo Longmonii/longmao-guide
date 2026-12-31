@@ -847,6 +847,14 @@
     ${quickTools()}
      </div>`
   }
+  function stoneSummary() {
+    const rows = S.info?.stoneReport?.rows
+    if (!rows) return ''
+    const pending = rows.filter(r => r.pending).length
+    if (pending) return pending + ' 颗待领取'
+    const next = rows.filter(r => r.forecast?.color === '异色').length
+    return next ? next + ' 种下颗为异色' : ''
+  }
   function quickTools() {
     const p = S.info?.nursery
     const desc = p
@@ -862,7 +870,7 @@
               '</div><div class="quickText"><strong>' +
               title +
               '</strong><small>' +
-              text +
+              ((k === 'stones' && stoneSummary()) || text) +
               '</small></div>' +
               ic('next', 16),
             'go:' + k,
@@ -3356,7 +3364,7 @@
     readyToSync = true
     $('.syncBtn')?.classList.add('syncing')
     try {
-      const fingerprint = () => JSON.stringify([S.box, S.info ? { ...S.info, tick: 0 } : null]),
+      const fingerprint = () => JSON.stringify([S.box, S.info ? { ...S.info, tick: 0, stoneReport: null, stoneSample: null } : null]),
         old = fingerprint()
       if (Site.publicPage && !local?.delivery) return connectBox()
       if (Site.publicPage ? await Site.syncGame(await local.delivery) : await B.sync(local)) {
@@ -3371,7 +3379,8 @@
           for (const j of jobs.values()) if (j.opt.comparison) B.stop(j.key)
           render(true, true)
         }
-        flash('同步完成 · ' + S.members.length + ' 只')
+        const note = stoneSummary()
+        flash('同步完成 · ' + S.members.length + ' 只' + (note ? ' · 超级石 ' + note : ''))
         return true
       }
     } catch (e) {

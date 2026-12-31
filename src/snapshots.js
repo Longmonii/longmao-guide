@@ -6,7 +6,7 @@
     casino: ['casino', '游戏城', '五线代币路线', 52, 'rose'],
     eggs: ['eggs', '孵蛋预览', '槽位与后续批次', 175, 'mint'],
     rest: ['rest', '当前神兽挑战', '捕获序列、剩余球数与阵容用时', 382, 'sky'],
-    stones: ['stones', '超级石', '收藏与来源', 448, 'lilac'],
+    stones: ['stones', '超级石', '下一颗颜色、次数与用时', 448, 'lilac'],
     offers: ['offers', '已挂订单', '预计匹配时间', 64, 'aqua'],
   }
   const handlers = new Map()
@@ -35,15 +35,15 @@
   function panel(k) {
     const [key, title, desc, id, tone] = entries[k]
     const src = Book.read('live', null)?.source
-    const ok = ready()
-    const risky = key !== 'stones'
+    const report = key === 'stones' && Book.S.info?.stoneReport
+    const ok = report || ready()
     const stamp = ok
       ? '存档 · ' + time()
       : src === '标签页直连'
         ? '直连仅同步 Box，请选用完整存档。'
         : '需要完整存档'
     const next =
-      Site.publicPage && ok && !Site.hasRules() && ['eggs', 'rest'].includes(key)
+      Site.publicPage && ok && ['eggs', 'rest'].includes(key) && !Site.hasRules()
         ? '<button class="primary" data-run-snapshot>选择 0.6.41 版 app.js 并计算</button>'
         : Site.publicPage && !ok
           ? action('同步 Box', 'sync') + action('导入存档','file','chip')
@@ -58,12 +58,12 @@
          .map(([name, [, t]]) => action(t, 'go:' + name, name === k ? 'selected' : ''))
          .join('')}</nav>
        <div class="snapRoot" data-tool-root>
-         <div class="snapStart ${tone}">
+         ${report ? '' : `<div class="snapStart ${tone}">
            <div class="snapArt">${islandBridge.sprite(id, 116)}</div>
            <div><small>${stamp}</small><h3>${desc}</h3>
-           ${risky ? '<p>预读抽选结果违反游戏规则，可能被清档。</p>' : ''}
+           <p>预读抽选结果违反游戏规则，可能被清档。</p>
            <div class="snapActions">${next}</div></div>
-         </div>
+         </div>`}
        </div></div>`
   }
   function mount(close) {
@@ -73,11 +73,13 @@
     const [key] = entries[k],
       { esc, sprite } = islandBridge
     const info = Book.S.info
+    const report = key === 'stones' && info?.stoneReport
     const active = () => root.isConnected && Book.S.info === info
-    async function run(options = {}) {
+    async function run(options = {}, onProgress) {
+      if (report && active()) return report
       if (!active() || !ready()) throw Error('请重新选择存档')
       const roster = [Book.S.box.mons.length, info.seq[0].tag, info.seq.at(-1).tag].join('.')
-      if (Site.publicPage) return Site.localTool(key, options, info.tick)
+      if (Site.publicPage) return Site.localTool(key, options, info.tick, onProgress)
       const res = await fetch('/snapshot-tool', {
         method: 'POST',
         cache: 'no-store',
@@ -96,13 +98,16 @@
       return data
     }
     async function start() {
-      if (!active() || !ready()) return
-      root.innerHTML = `<div class="snapStamp">存档 · ${time()}<button type="button" class="bare" ${close ? 'data-close-preview' : 'data-do="go:' + k + '"'}>收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
-      if (close) root.querySelector('[data-close-preview]').onclick = close
+      if (!active() || (!report && !ready())) return
+      root.innerHTML = report
+        ? `<div class="snapStamp">同步于 ${time()}<small>掉落预读有清档风险</small></div><div data-snap-body></div>`
+        : `<div class="snapStamp">存档 · ${time()}<button type="button" class="bare" ${close ? 'data-close-preview' : 'data-do="go:' + k + '"'}>收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
+      if (close && !report) root.querySelector('[data-close-preview]').onclick = close
       const child = root.querySelector('[data-snap-body]')
       try {
         await handlers.get(key)(child, {
           run,
+          preview: () => (Site.publicPage && key === 'rest' ? Site.previewRest?.(info.tick) : null),
           esc,
           sprite,
           active,
@@ -116,10 +121,14 @@
         child.querySelector('[data-retry]').onclick = start
       }
     }
+    if (report) return start()
     const btn = root.querySelector('[data-run-snapshot]')
     if (btn)
       btn.onclick = async () => {
-        if (Site.publicPage && ['eggs', 'rest'].includes(key) && !(await Site.chooseRules())) return
+        if (Site.publicPage && ['eggs', 'rest'].includes(key)) {
+          const fast = key === 'rest' ? Site.previewRest?.(info.tick) : null
+          if ((!fast || fast.status === 'pending') && !(await Site.chooseRules())) return
+        }
         start()
       }
   }

@@ -57,6 +57,10 @@ const Site = (() => {
     accept(data.save, data.friends, data.day)
     return true
   }
+  function previewRest(tick) {
+    if (!current || tick !== current.save.lastTick) return null
+    return typeof restPreview === 'function' ? restPreview(current.save) : null
+  }
   function localTool(tool, options, tick, progress) {
     if (!current || tick !== current.save.lastTick) throw Error('请重新导入完整存档。')
     const extra = ['eggs', 'rest'].includes(tool)
@@ -218,6 +222,7 @@ const Site = (() => {
     forget,
     accept,
     localTool,
+    previewRest,
     mineJob,
     chooseRules,
     hasRules: () => !!rules,

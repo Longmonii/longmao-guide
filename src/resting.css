@@ -46,6 +46,22 @@
 .rest-outcome {
   text-align: right;
 }
+.rest-prog {
+  margin-top: 7px;
+  margin-left: auto;
+  max-width: 240px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d5ece1;
+  overflow: hidden;
+}
+.rest-prog i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--teal);
+  transition: width 0.25s ease;
+}
 .rest-data {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -303,9 +303,14 @@ const Book = (() => {
     )
       throw Error('资料不完整，已保留上一次进度')
     const prev = localStorage.getItem('tide.live')
-    if (info && info.tick < Math.max(S.info?.tick || 0, read('live', null)?.info?.tick || 0))
+    const last = read('live', null)?.info
+    if (info && info.tick < Math.max(S.info?.tick || 0, last?.tick || 0))
       throw Error('存档时间较早，已保留当前进度')
     if (!info && S.info && !confirm('用精简 Box 替换手册进度？日程和材料将暂时不可用。')) return false
+    // Account and monotonicity checks are done by applyStonePace. Do not
+    // sample on route changes, page loads, or before validating the save.
+    if (info?.stoneReport?.rows && info.stoneSample)
+      info.stoneSample = Live.applyStonePace(info.stoneReport.rows, info.stoneSample, last?.stoneSample)
     const writeLive = () => {
       if (info) save('live', { source, info, raw, checked: Date.now() })
       else localStorage.removeItem?.('tide.live')

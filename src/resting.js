@@ -87,6 +87,32 @@
      ${sequenceBlock(hits, 0, api)}
   </section>`
     }
+    if (r.status === 'pending') {
+      const next = r.neededThrows
+      return `<section class="rest-panel" aria-label="当前神兽挑战">
+     <div class="rest-head">
+       <div class="rest-target">
+        <div class="rest-medal">${api.sprite(r.id, 84, r.shiny)}</div>
+        <div><small>${r.shiny ? '✦ 异色' : '普通'} · 定点挑战</small><h2>${api.esc(api.name(r.id))}</h2></div>
+       </div>
+       <div class="rest-outcome">
+        <small>当前阵容预计抓到 · 实时模拟中</small>
+        <h3 data-duration>模拟战斗中…</h3>
+        <small data-rest-phase>${api.esc(r.phase || '正在加载离线战斗引擎…')}</small>
+        <div class="rest-prog"><i data-rest-bar style="width:${Math.max(4, r.percent || 4)}%"></i></div>
+       </div>
+     </div>
+     <dl class="rest-data">
+      <div><dt>当前队模拟胜率</dt><dd data-odds>计算中…</dd><small>正在抽样 240 场独立战斗</small></div>
+      <div><dt>距离下次捕获</dt><dd data-needed>${next > 0 ? '第 ' + api.esc(next) + ' 球' : '校验球率中…'}</dd><small>${next > 0 ? '已离线算出 · 从这份存档起还差 ' + api.esc(next) + ' 球' : '普通捕获正在核对球种与累计加成'}</small></div>
+      <div><dt>预计挑战</dt><dd>计算中…</dd><small>模拟 8 小时离线窗口</small></div>
+      <div><dt>平均赢一次</dt><dd>计算中…</dd><small>含败局和重新开战</small></div>
+     </dl>
+     ${sequenceBlock(hits, 0, api)}
+     <div class="rest-subhead"><h3>存档出战阵容</h3><small>球位序列已就绪，战斗模拟完成后自动填入耗时与胜率</small></div>
+     <ol class="rest-lineup">${r.team.map((m) => member(m, api)).join('')}</ol>
+  </section>`
+    }
     const caught = r.status === 'caught',
       closed = r.status === 'left'
     const sample = Number.isFinite(r.winRate) && r.sampleBattles > 0
@@ -152,7 +178,21 @@
   </section>`
   }
   SnapshotTools.register('rest', async (root, api) => {
-    const result = await api.run()
+    const preview = api.preview?.()
+    if (preview && (preview.status === 'sequence' || preview.status === 'unavailable')) {
+      if (api.active()) root.innerHTML = render(preview, api)
+      return
+    }
+    if (preview && preview.status === 'pending' && api.active()) {
+      root.innerHTML = render(preview, api)
+    }
+    const result = await api.run({}, (p) => {
+      if (!api.active()) return
+      const phase = root.querySelector?.('[data-rest-phase]')
+      const bar = root.querySelector?.('[data-rest-bar]')
+      if (phase && p?.label) phase.textContent = p.label
+      if (bar && Number.isFinite(p?.percent)) bar.style.width = Math.max(4, Math.min(99, p.percent)) + '%'
+    })
     if (api.active()) root.innerHTML = render(result, api)
   })
 })()

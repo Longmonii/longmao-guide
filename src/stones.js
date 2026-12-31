@@ -1,15 +1,33 @@
 'use strict'
 ;(() => {
+  // Keep the current search while the same tab redraws after a Box sync.
+  const filters = { search: '', owned: '', method: '' }
+  const duration = (ms) => {
+    const seconds = Math.ceil(ms / 1000)
+    if (seconds < 60) return seconds + ' 秒'
+    const part = (n, unit) => n ? ' ' + n + unit : ''
+    if (seconds < 3600) return Math.floor(seconds / 60) + ' 分' + part(seconds % 60, ' 秒')
+    const minutes = Math.ceil(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+    if (hours >= 24) return Math.floor(hours / 24) + ' 天' + part(hours % 24, ' 时') + part(minutes % 60, ' 分')
+    return hours + ' 时' + part(minutes % 60, ' 分')
+  }
+  function order(row) {
+    if (row.pending) return 0
+    if (row.done) return 4
+    if (row.forecast?.etaKind === 'measured') return 1
+    return row.forecast ? 2 : 3
+  }
   SnapshotTools.register('stones', async (root, api) => {
     const data = await api.run()
     if (!api.active()) return
     const { esc, sprite, fmt } = api
-    const rows = data.rows
-      .slice()
-      .sort(
-        (a, b) => Number(!!b.pending) - Number(!!a.pending) || Number(a.done) - Number(b.done) || a.id - b.id,
-      )
-    const methods = [...new Set(rows.map((r) => r.method))]
+    const methods = [...new Set(data.rows.map((r) => r.method))]
+    const rows = data.rows.slice().sort((a, b) =>
+      order(a) - order(b) ||
+      (order(a) === 1 ? a.forecast.etaMs - b.forecast.etaMs : 0) ||
+      (a.forecast?.count || 0) - (b.forecast?.count || 0) || a.id - b.id)
+    const nextShiny = (r) => !r.pending && r.forecast?.color === '异色'
     const methodIcons = {
       章节首领: 'M7 3h10v6a5 5 0 1 1-10 0zM7 5H3v2q0 5 5 5m9-7h4v2q0 5-5 5M12 14v6m-5 1h10',
       晶洞: 'M2 9l5-6h10l5 6-10 12zM2 9h20m-14 0 4-6 4 6-4 12z',
@@ -32,18 +50,21 @@
     }
     const ownedTabs = [
       ['', `全部 ${counts.all}`, ''],
+      ['next', `下颗异色 ${rows.filter(nextShiny).length}`, ''],
       ['missing', `未集齐 ${counts.missing}`, ''],
       ['normal', `缺普通 ${counts.normal}`, 'rock-dot-normal'],
       ['shiny', `✦ 缺异色 ${counts.shiny}`, 'rock-dot-shiny'],
       ['done', `✓ 已集齐 ${counts.done}`, 'rock-dot-done'],
     ]
     const methodTabs = [['', '全部来源'], ...methods.map((m) => [m, m]), ['剧情', '剧情']]
-    let ownedVal = '',
-      methodVal = ''
+    let ownedVal = filters.owned, methodVal = filters.method
     root.innerHTML = `<div class="stone-desk">
       <div class="rock-head">
         <b>普通 ${data.normal} / ${rows.length}</b><b>异色 ${data.shiny} / ${rows.length}</b>
-        <small>${data.open ? '掉率与保底按有效次数计算，首领按对应颜色获胜计。' : '通关卡洛斯后解锁常规掉落。'}</small>
+        <small>${!data.open ? '通关卡洛斯后解锁常规掉落。'
+          : rows.some(r => r.forecast || r.tasks?.length) ?
+            '刷同一目标至少 30 秒后再同步测速。首领按连胜估算，落败后请同步。'
+          : '同步完整存档后可查看下一颗。'}</small>
       </div>
       <div class="rock-filters" data-rock-filters>
         <div class="rock-filter-top">
@@ -56,6 +77,7 @@
     </div>`
     const list = root.querySelector('[data-rock-list]')
     const search = root.querySelector('[data-rock-find]')
+    search.value = filters.search
     const filterBox = root.querySelector('[data-rock-filters]')
     const ownedBar = root.querySelector('[data-rock-owned-bar]')
     const methodBar = root.querySelector('[data-rock-method-bar]')
@@ -75,43 +97,60 @@
     }
     const badge = (value, label) =>
       `<span class="${value ? 'has' : ''}">${label} ${value ? '×' + value : '缺'}</span>`
-    const chance = (c) => {
-      const rate = fmt(100 * c.chance, 2) + '%'
-      const cap = c.pool > 1 ? `共享池 ${c.cap} 次内出一种` : c.cap === 1 ? '必掉' : c.cap + ' 次内保底'
-      return `<div><strong>${c.color} ${rate}</strong> <small>${cap}</small></div>`
+    const chance = c => {
+      const cap = c.pool > 1 ? `共享池 ${c.cap} 次内出一种` : c.cap === 1 ? '必掉' : `${c.cap} 次内保底`
+      return `<small>${esc(c.color || '下次')} ${fmt(100 * c.chance, 2)}% · ${cap}</small>`
     }
-    const status = (r) => {
-      if (r.pending) return `<strong>${r.pending}石待领取</strong>`
-      if (r.done) return '<small>双色已集齐</small>'
-      if (r.progress)
-        return ['普通', '异色']
-          .map((label, i) =>
-            (i ? r.shiny : r.normal) ? '' : `<div>${label} <strong>${r.progress[i]}</strong></div>`,
-          )
-          .join('')
-      if (!data.open) return '<small>卡洛斯通关后</small>'
-      if (!r.checks.length) return `<small>${r.id === 65 ? '推入奖槽后获得' : '按孵出颜色获得'}</small>`
-      return (r.gap ? `<small>冷却还差 ${r.gap} 战</small>` : '') + r.checks.map(chance).join('')
+    const tone = c => c === '异色' ? 'rkShinyStone' : 'rkNormalStone'
+    function timing(f) {
+      const minimum = f.minBattles ? `至少 ${fmt(f.minBattles)} 战` : ''
+      if (f.etaKind === 'measured') {
+        const per = f.unit === '个至尊晶洞' ? '个' : f.unit === '次胜利' ? '场' : '次'
+        return `<strong>约 ${duration(f.etaMs)}</strong><small>${duration(f.paceMs)}/${per}${minimum ? ' · ' + minimum : ''}</small>`
+      }
+      if (f.etaKind === 'lower')
+        return `<strong>最快约 ${duration(f.etaMs)}</strong><small>${minimum} · 仅计冷却</small>`
+      return `<b>${minimum || (f.minBattles === 0 ? '冷却已结束' : '待测速')}</b>${f.minBattles != null ? '<small>用时待测速</small>' : ''}`
     }
-    const row = (r) => `<div class="rock-row">
+    function result(r) {
+      const note = s => `<div class="rock-task">${s}</div>`
+      if (r.pending) return note(`<strong class="${tone(r.pending)}">${esc(r.pending)}石待领取</strong> · 现在可领`)
+      if (r.done) return note('双色已集齐')
+      if (!data.open) return note('卡洛斯通关后解锁')
+      if (r.tasks?.length)
+        return note(r.tasks.map(t => `<div>${t.color ? `<b class="${tone(t.color)}">${esc(t.color)}</b> ` : ''}${esc(t.text)}${t.etaKind === 'measured' ? ' · 约 ' + duration(t.etaMs) + (t.coins ? '后上台' : '') : ''}</div>`).join(''))
+      const f = r.forecast
+      if (!f) return note(r.id === 448 && r.shiny ? '普通石由剧情赠送' : '缺少预测数据，请重新同步完整存档')
+      return `<div class="rock-next">
+        <b class="${tone(f.color)}">下颗${esc(f.color)}</b>
+        <strong>还需 ${fmt(f.count)} ${esc(f.unit)}</strong>
+        ${r.gap ? `<small>冷却还差 ${fmt(r.gap)} 战</small>` : ''}</div>
+        <div class="rock-time">${timing(f)}</div>`
+    }
+    const row = r => `<div class="rock-row">
       <div class="rock-name">${sprite(r.megaId, 48, !!r.shiny)}
         <div><b>${esc(r.name)}</b><div>${badge(r.normal, '普通')}${badge(r.shiny, '异色')}</div></div>
       </div>
       <div class="rock-source"><span>${esc(r.method)}</span>${esc(r.source)}
-        ${r.story ? `<small>普通剧情 · ${esc(r.story)}</small>` : ''}
+        ${r.story && !r.normal ? `<small>普通剧情 · ${esc(r.story)}</small>` : ''}
+        ${r.checks.map(chance).join('')}
       </div>
-      <div class="rock-rate">${status(r)}</div>
+      ${result(r)}
     </div>`
     const normalize = (text) => text.normalize('NFKC').trim().toLowerCase()
     function update() {
+      Object.assign(filters, { search: search.value, owned: ownedVal, method: methodVal })
       const q = normalize(search.value)
       const matches = rows.filter((r) => {
         if (methodVal === '剧情' ? !r.story : methodVal && r.method !== methodVal) return false
         if ((ownedVal === 'missing' && r.done) || (ownedVal === 'done' && !r.done)) return false
+        if (ownedVal === 'next' && !nextShiny(r)) return false
         if ((ownedVal === 'normal' && r.normal) || (ownedVal === 'shiny' && r.shiny)) return false
         return !q || normalize([r.name, r.id, r.key, r.source, r.story].join(' ')).includes(q)
       })
-      list.innerHTML = matches.map(row).join('') || '<p>没有符合条件的超级石。</p>'
+      list.innerHTML = matches.length
+        ? '<div class="rock-columns"><b>超级石 · 收藏</b><b>来源与单次掉率</b><b>下一颗 · 有效次数</b><b>预计用时</b></div>' + matches.map(row).join('')
+        : '<p>没有符合条件的超级石。</p>'
     }
     search.addEventListener('input', update)
     filterBox.addEventListener('click', (e) => {
