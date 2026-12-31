@@ -41,11 +41,12 @@
     if (!Number.isFinite(share)) return ''
     return `<span class="dgShare" title="全场模拟累计伤害占比，包含败局与溢出伤害，不计辅助效果">伤害 <b>${share}%</b><u style="--hit:${share}%"></u></span>`
   }
-  function feeding(bill, changes, { esc, fmt, name }) {
+  function feeding(bill, changes, { esc, fmt, name, memberName }) {
     if (!bill?.training?.length) return ''
-    const ids = new Map((changes || []).map((c) => [c.i, c.to?.id ?? c.id]))
+    const members = new Map((changes || []).map((c) => [c.i, c.to?.id != null ? c.to : c]))
     const rows = bill.training.map((t) => {
-      const id = ids.get(t.i) ?? bill.recruitIds?.[t.i] ?? globalThis.Book?.S?.members?.[t.i]?.id
+      const m = members.get(t.i)
+      const id = m?.id ?? bill.recruitIds?.[t.i] ?? globalThis.Book?.S?.members?.[t.i]?.id
       const normal = ['big', 'xl', 'm', 's']
         .flatMap((k) => {
           const n = t.parts['exp-candy-' + k]
@@ -58,7 +59,8 @@
         t.missingXP ? '还需 ' + fmt(t.missingXP, 0) + ' 经验' : '',
         rare ? 'Lv.' + (t.rareFrom ?? t.end - rare) + ' 起用神奇糖果 × ' + rare : '',
       ].filter(Boolean)
-      const title = (id ? name(id) + ' · ' : '') + t.rank + ' 阶 Lv.' + t.from + ' → ' + t.end
+      const who = m?.id && memberName ? memberName(m) : id ? name(id) : ''
+      const title = (who ? who + ' · ' : '') + t.rank + ' 阶 Lv.' + t.from + ' → ' + t.end
       return `<div><b>${esc(title)}</b><span>${esc(order.join(' → '))}${t.lostXP ? ' · 溢出 ' + fmt(t.lostXP, 0) + ' 经验' : ''}</span></div>`
     })
     return (
@@ -89,7 +91,7 @@
       title,
     } = ui
     const rate = (x) => esc(Duels.rate(x))
-    const tag = (x) => (x.shiny ? '✦ ' + name(x.id) : name(x.id))
+    const tag = ui.memberName || ((x) => (x.shiny ? '✦ ' + name(x.id) : name(x.id)))
     const level = (m) => (m.rank || 0) + ' 阶 · Lv.' + (m.level || 1)
     const status = (m) =>
       m.source === 'loan'
@@ -260,7 +262,7 @@
       const blocks = cost(c.blocks)
       const train = rank || m.level !== to.level
       const steps = [
-        c.recruit || ['recruit', 'capture'].includes(m.source) ? '先捕获' : '',
+        c.recruit || ['recruit', 'capture'].includes(m.source) ? '先捕获' : ui.factory ? '自有' : '',
         train ? level(m) + ' → ' + level(to) : '',
         blocks ? blocks + ' → ' + taste(to) : '',
       ].filter(Boolean)
@@ -274,7 +276,7 @@
         return (
           trained
             .slice(0, 2)
-            .map((m) => name(m.id))
+            .map(ui.memberName || ((m) => name(m.id)))
             .join('、') + (trained.length > 2 ? ' 等 ' + trained.length + ' 只' : '')
         )
       const loan = q.team.find((m) => m.source === 'loan')

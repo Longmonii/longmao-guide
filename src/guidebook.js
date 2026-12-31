@@ -29,6 +29,24 @@ const Book = (() => {
     localStorage.setItem('tide.' + k, JSON.stringify(v))
     return v
   }
+  function caveName(key) {
+    const meta = Live.caveMeta[key]
+    return meta?.icon ? meta.icon + ' ' + Live.caveNames[key] : '待刷新'
+  }
+  function caveTags(key) {
+    const types = Live.caveMeta[key]?.types
+    if (!types) return ''
+    return (
+      '<span class="caveTypes">' +
+      types
+        .map(
+          (t) =>
+            '<i class="type" style="--t:' + (D.meta.types[t]?.color || '#5890a6') + '">' + type(t) + '</i>',
+        )
+        .join('') +
+      '</span>'
+    )
+  }
   const session = {
     box: null,
     info: null,
@@ -75,6 +93,45 @@ const Book = (() => {
     for (const id of S.shiny) S.normal.add(id)
     S.blocDay = null
     conditions()
+  }
+  let attemptedDay = ''
+  function validBloc(x, d) {
+    return x?.day === d && Live.dailyMeta.bosses.includes(x.boss) && Live.dailyMeta.flavors.includes(x.taste)
+  }
+  // Public calendar only. Avoid sending even the page URL or browser credentials.
+  async function loadBloc(retry = false) {
+    const d = day()
+    if (S.blocDay !== d) conditions()
+    if (S.blocFrom || S.blocLoading || (attemptedDay === d && !retry)) return false
+    attemptedDay = d
+    S.blocLoading = true
+    try {
+      const res = await fetch(
+        'https://qglircqqrtgdvxawisoz.supabase.co/storage/v1/object/public/day/' + d + '.json',
+        {
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          redirect: 'error',
+          signal: AbortSignal.timeout(7500),
+        },
+      )
+      if (!res.ok) return false
+      const file = await res.json()
+      if (file?.v !== 1 || file.day !== d || !validBloc(file.bloc, d) || day() !== d || S.blocFrom)
+        return false
+      const { boss, taste } = file.bloc
+      S.boss = boss
+      S.flavor = taste
+      S.blocFrom = '官方日历'
+      try {
+        save('blocCalendar', { day: d, boss, taste })
+      } catch {}
+      return true
+    } catch {
+      return false
+    } finally {
+      if (S.blocDay === d) S.blocLoading = false
+    }
   }
   function conditions() {
     const now = new Date(),
@@ -129,14 +186,12 @@ const Book = (() => {
       clearBlocJobs()
       const file = l?.atlas?.bloc
       const last = { day: l?.bossDate, boss: l?.boss, taste: l?.bossFlavor }
-      const pair = [file, last].find(
-        (x) =>
-          x?.day === d && Live.dailyMeta.bosses.includes(x.boss) && Live.dailyMeta.flavors.includes(x.taste),
-      )
+      const pair = [file, last, read('blocCalendar', null)].find((x) => validBloc(x, d))
+      if (S.blocDay !== d && attemptedDay !== d) S.blocLoading = false
       S.blocDay = d
       S.boss = pair?.boss || 0
       S.flavor = pair?.taste || ''
-      S.blocFrom = pair ? (pair === file ? '今日同步' : '今日挑战记录') : ''
+      S.blocFrom = pair ? (pair === file ? '今日同步' : pair === last ? '今日挑战记录' : '官方日历') : ''
     }
     S.max = 1 + Number(!!S.box?.eliteProgress?.access?.regions?.includes('kalos'))
     const rest = (k) => (l ? Math.max(0, S.max - (l[k + 'Played'] === d ? l[k + 'Runs'] || 1 : 0)) : null)
@@ -573,6 +628,9 @@ const Book = (() => {
     commit,
     sync,
     conditions,
+    loadBloc,
+    caveName,
+    caveTags,
     match,
     normalize,
     habitats,

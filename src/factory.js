@@ -5,13 +5,14 @@
     const g = r.growth,
       { checkpoint: c, recommended: pick, recommendedCurrent: current } = g
     const rate = (x) => esc(Duels.rate(x))
-    const tag = (m) => esc((m.shiny ? '✦ ' : '') + name(m.id))
+    const memberName = (m) => (m.shiny ? '✦ 异色' : '普通') + name(m.id)
+    const tag = (m) => esc(memberName(m))
     const order = (t) => t.map(tag).join(' → ')
     const factoryHeader = `<div class="fgTop"><div><b>推荐出战</b>
       <small>${current ? '稳达 ' + esc(current.label) + ' · ' : ''}平均 ${fmt(pick.mean, 1)} 层</small></div>
       <div><b>${esc(c.label)} · 到达率 <strong class="dgBase">${rate(pick.prob)}</strong></b>
       <small>${pick.wins} / ${pick.n} 次 · ${esc(c.reward)}</small></div></div>`
-    const view = DuelPlans.view({ ...ui, factory: true, factoryHeader })
+    const view = DuelPlans.view({ ...ui, factory: true, factoryHeader, memberName })
     const set = (q, now, caption) =>
       view.party({ ...q, value: q.prob }, now, caption, '<span class="dgFlag">' + esc(c.label) + '</span>')
     const routes = g.path?.routes || []
@@ -34,7 +35,9 @@
       }
       const row = (label, items) =>
         items.length ? '<span><b>' + label + '</b> ' + items.map(tag).join('、') + '</span>' : ''
-      const owned = enter.filter((m) => !recruits.some((x) => x.id === m.id))
+      const owned = enter.filter(
+        (m) => !recruits.some((x) => (x.i == null ? x.id === m.id : key(x) === key(m))),
+      )
       const capture = recruits.length
         ? '<span><b>补抓换入</b> ' +
           recruits.map((m) => b(tag(m) + ' ↗', 'mon:' + m.id, 'chip')).join(' ') +
@@ -48,7 +51,11 @@
         .map((x) => {
           const v = x.best
           const bill = x.teamBill
-          return `<div class="fgStep"><b>${x.rank} 阶 Lv.${x.level}${x.chosen ? ' · 推荐' : x.current ? ' · 原练度' : ''}</b>
+          const step =
+            x.current && change.before?.source === 'capture'
+              ? '补抓前'
+              : `${x.rank} 阶 Lv.${x.level}${x.chosen ? ' · 推荐' : x.current ? ' · 原练度' : ''}`
+          return `<div class="fgStep"><b>${step}</b>
           <strong>${rate(v.prob ?? v.value)}</strong><span>${!known ? '库存待同步' : esc(cost(bill.used) || '不消耗材料')}${!known || bill.affordable ? '' : ' · 缺 ' + esc(cost(bill.missing))}</span>
           <small>${order(v.team)}</small></div>`
         })

@@ -334,7 +334,7 @@
   const gem = `<svg class="pmGem" aria-hidden="true" viewBox="0 0 32 32" width="31" height="31"><path fill="#47447d" d="M3 10 11 3h12l7 8-4 14-12 5L3 22Z"/><path fill="#a189eb" d="m4 11 8-7h10l7 7-5 13-10 4L4 21Z"/><path fill="#ffe09d" d="M6 12 12 6l9-1 6 7-4 11-9 3-7-6Z"/><path fill="#e77836" d="m8 14 7-6 8 2 2 7-7 7-10-4Z"/><path d="m10 15 6-6 5 4-3 9-6-3Z" fill="#fff4aa"/><path d="m16 9 5 4-3 9Z" fill="#ffc448"/><path d="m24 0 1.4 4.6L30 6l-4.6 1.4L24 12l-1.4-4.6L18 6l4.6-1.4Z" fill="#fff"/></svg>`
   function member(m) {
     const loan = m.source === 'loan' || !!m.ownerName
-    const name = (m.shiny ? '✦ ' : '') + nameOf(m.id)
+    const name = (m.shiny ? '✦ 异色' : '普通') + nameOf(m.id)
     const ban = m.ban?.length ? '禁用 ' + moveList(m.ban) : ''
     const stats = Object.entries(m.up || {}).filter(([k, v]) => Object.hasOwn(propNames, k) && v > 0)
     const taste =
@@ -356,7 +356,7 @@
     if (!row.hits?.length && row.options?.some((x) => x.hits?.length))
       return '<span class="pmHit">至尊视分支而定</span>'
     return row.hits?.length
-      ? `<span class="pmHit">至尊 · ${row.hits.map((x) => fmt(x)).join('、')} 层</span>`
+      ? `<span class="pmHit">至尊掉落 · ${row.hits.map((x) => fmt(x)).join('、')} 层</span>`
       : '<span class="pmQuiet">无至尊</span>'
   }
   const validStart = (x) =>
@@ -444,10 +444,10 @@
     const routeEnd = fixed
       ? row.floor < row.start
         ? '<small>首层未过</small>'
-        : fmt(row.floor) + ' <small>层通过</small>'
+        : '<small>预计通过</small> ' + fmt(row.floor) + ' <small>层</small>'
       : '<small>最低通过</small> ' + fmt(row.floor) + ' <small>层 · 参考</small>'
     return `<article class="pmTrip ${pending ? 'pmFuture' : ''}" data-trip="${row.trip}">
-      <div class="pmPlace"><div class="pmTitle"><span>第 ${fmt(row.trip)} 趟</span>${row.bay ? fmt(row.bay) + ' 号坑 · ' : ''}${esc(cave)}</div>
+      <div class="pmPlace"><div class="pmTitle"><span>第 ${fmt(row.trip)} 趟</span>${row.bay ? fmt(row.bay) + ' 号坑 · ' : ''}${esc(cave)}</div>${Book.caveTags(row.theme)}
         ${hasRoute ? `<div class="pmFloor">${routeStart} → ${routeEnd}</div>` : ''}
         <small>${[depart, minutes].filter(Boolean).join(' · ')}</small>
       </div>
@@ -463,12 +463,29 @@
       .map((row) => {
         const kind = row.conditional || !row.team?.length ? 'maybe' : row.at > 0 ? 'wait' : 'now'
         const title = {
-          now: ['首批出发', r.parallel > 1 ? '按趟次依次点派遣，不用等上一队返程。' : '按下列顺序派遣。'],
+          now: [
+            '首批出发',
+            r.parallel > 1
+              ? '按趟次依次点派遣，不用等上一队返程。'
+              : '至尊优先，同样可并发时选能打得更深的组合。',
+          ],
           wait: ['等坑位空出', '收队后同步，核对返程时间和洞窟。'],
           maybe: ['刷新后再定', '以下为条件方案，洞窟变化后重新同步。'],
         }[kind]
         const groupKey = kind + '-' + Math.ceil(row.at || 0)
         const simultaneous = r.rows.filter((x) => Math.abs(x.at - row.at) < 0.001).length
+        if (kind === 'wait') {
+          const waitFor = r.rows.filter(
+            (x) => !x.conditional && x.team?.length && Math.abs(x.at - row.at) < 0.001,
+          )
+          const bays = [...new Set(waitFor.map((x) => x.bay).filter(Boolean))]
+          if (bays.length) title[0] = '等 ' + bays.map((n) => fmt(n)).join('、') + ' 号坑空出'
+          const ongoing = r.rows.filter(
+            (x) => !x.conditional && x.at < row.at && x.end > row.at && x.bay !== row.bay,
+          )
+          if (ongoing.length)
+            title[1] = '不用等第 ' + ongoing.map((x) => fmt(x.trip)).join('、') + ' 趟返程，收坑后按顺序派。'
+        }
         if (kind === 'maybe' && row.at > 0) {
           title[0] =
             r.parallel > 0

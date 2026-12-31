@@ -155,7 +155,7 @@
             : '未留结算'
       const diffText =
         diff === null ? '' : diff === 0 ? '与预估一致' : (diff > 0 ? '高 ' : '低 ') + Math.abs(diff) + ' 层'
-      return `<article class="trRow"><div class="trPlace"><span class="${done ? 'trDone' : stats ? 'trBack' : ''}">${state}</span> <b>${esc(Live.caveNames[r.theme] || r.theme)}</b>
+      return `<article class="trRow"><div class="trPlace"><span class="${done ? 'trDone' : stats ? 'trBack' : ''}">${state}</span> <b>${esc(Book.caveName(r.theme))}</b>${Book.caveTags(r.theme)}
      <small>${stats ? '更新 ' : '出发 '}${date(r.start || r.at)} · ${r.from} 层起</small></div>
      <div class="trTeam">${r.team.map((m, i) => `<button type="button" data-do="mon:${m.id}">${sprite(m.id, 45, m.shiny)}<div><b>${m.source === 'loan' ? '借 · ' : ''}${esc(name(m.id))}</b><small>${m.level ? 'Lv.' + m.level + ' · ' + m.rank + '阶' : '无当时练度'}</small>${m.level ? '<small>' + esc(Book.taste(m) || '无口味') + '</small>' : ''}${DuelPlans.damageBar(shares?.[i])}</div></button>`).join('')}</div>
      <div class="trNum"><small>${stats ? '现队预估通关' : '预估通关'}</small><strong>${score == null ? (can && !v ? '计算中' : '—') : score + ' 层'}</strong><small>${score != null ? v.lo + '–' + v.hi + ' 层' : v?.error ? '无法复算' : can ? '' : '资料不足'}</small></div>

@@ -177,7 +177,7 @@
     const k = ratings.scoreKeys[mode]?.[j]
     if (k == null) return '全部均分'
     if (mode === 'bosses') return name(k)
-    if (mode === 'biomes') return Live.caveNames?.[k] || k
+    if (mode === 'biomes') return Live.caveNames?.[k] ? Book.caveName(k) : k
     if (mode === 'tower') return k === 'tower' ? '对战塔' : '第 ' + k + ' 层'
     if (mode === 'league')
       return (Book.region[k[0]] || k[0]) + ' · ' + (k[2] ? '冠军' : Book.type(k[1]) + '系')

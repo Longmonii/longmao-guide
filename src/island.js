@@ -621,7 +621,9 @@
           ? name(S.boss) + ' · ' + (S.flavor === 'all' ? '全色' : flavor[S.flavor] + '味')
           : S.boss
             ? name(S.boss) + ' · 请选择口味'
-            : '请选择首领和口味',
+            : S.blocLoading
+              ? '读取今日日历…'
+              : '请选择首领和口味',
         remainingLabel('bloc'),
         S.boss ? sprite(S.boss, 56) : ic('medal', 28),
         'amber',
@@ -1007,10 +1009,12 @@
         ? '请选择口味'
         : S.flavor
           ? '请选择首领'
-          : '未读到今日组合，请按游戏画面选择'
+          : S.blocLoading
+            ? '读取日历中，也可以手选'
+            : '未读到今日组合，请按游戏画面选择'
     return (
       '<section class="blocPick"><h3>选择首领<small>' +
-      (S.blocFrom || '单选') +
+      (S.blocFrom || (S.blocLoading ? '读取中…' : b('重读日历', 'blocReload', 'bare'))) +
       '</small></h3><div class="blocGrid">' +
       boss +
       '</div><h3>选择口味</h3><div class="blocFlavors">' +
@@ -1042,13 +1046,22 @@
       if (!j) return html + '</div>'
     } else {
       html +=
-        '<div class="inline controls">' +
-        option(
-          '属性',
-          [['', '选择属性'], ...meta.types.map((k) => [k, type(k)])],
-          o.type || S.candy,
-          'type',
-        ) +
+        '<div class="factoryTypes" role="group" aria-label="工厂属性">' +
+        meta.types
+          .map(
+            (key) =>
+              '<button class="type" data-do="candyType:' +
+              key +
+              '" style="--t:' +
+              D.meta.types[key].color +
+              '" aria-pressed="' +
+              ((o.type || S.candy) === key) +
+              '">' +
+              type(key) +
+              '</button>',
+          )
+          .join('') +
+        '</div><div class="inline controls">' +
         option(
           '目标',
           [[0, '下一档奖励'], ...meta.candy.map((t) => [t.stage, t.label])],
@@ -1115,20 +1128,7 @@
         .join('')
     return html + '</div>'
   }
-  const caveNames = {
-    flooded: '水淹洞窟',
-    volcanic: '火山洞窟',
-    crystal: '水晶洞窟',
-    dark: '幽暗洞窟',
-    ancient: '远古洞窟',
-    galleries: '普通坑道',
-    lush: '繁茂洞窟',
-    industrial: '工业洞窟',
-    frozen: '冰冻洞窟',
-    ossuary: '骸骨洞窟',
-    hideout: '秘密基地',
-    meteor: '陨石洞窟',
-  }
+  const caveNames = Live.caveNames
   function caveView() {
     const heading = header(
       '地下通道',
@@ -1144,7 +1144,7 @@
       (l.caves || [])
         .map(
           (a, i) =>
-            `<div><small>${i + 1} 号 · ${a.busy ? (l.caveEnds[i] > Date.now() ? hm(l.caveEnds[i]) + ' 返' : '待领取') : '空闲'}</small><b>${caveNames[a.theme] || '待刷新'}</b></div>`,
+            `<div><small>${i + 1} 号 · ${a.busy ? (l.caveEnds[i] > Date.now() ? hm(l.caveEnds[i]) + ' 返' : '待领取') : '空闲'}</small><b>${B.caveName(a.theme)}</b>${B.caveTags(a.theme)}</div>`,
         )
         .join('') +
       '</div>'
@@ -1277,7 +1277,7 @@
             x.bay +
               1 +
               ' 号 · ' +
-              (caveNames[x.theme] || '洞窟') +
+              B.caveName(x.theme) +
               ' · ' +
               x.floor +
               ' 层出发 → 预计通过 ' +
@@ -1300,7 +1300,7 @@
               ' · ' +
               (x.themes || [])
                 .slice(0, 2)
-                .map((y) => (caveNames[y.theme] || '待刷新') + ' ' + pct(y.p, 0))
+                .map((y) => B.caveName(y.theme) + ' ' + pct(y.p, 0))
                 .join(' / '),
             teamLoot(x),
             false,
@@ -1849,8 +1849,13 @@
       '<p class="note" id="caveStatus">正在比较 12 个洞窟…</p>' +
       Object.entries(caveNames)
         .map(
-          ([k, n]) =>
-            '<details class="rankCave" id="rc-' + k + '"><summary>' + n + ' · 等待计算</summary></details>',
+          ([k]) =>
+            '<details class="rankCave" id="rc-' +
+            k +
+            '"><summary>' +
+            B.caveName(k) +
+            B.caveTags(k) +
+            '<span class="caveScore"> · 等待计算</span></summary></details>',
         )
         .join('')
     const worker = (caveWorker = new Worker('work/planner.js'))
@@ -1869,16 +1874,10 @@
       if (!r) return
       const node = host.querySelector('#rc-' + r.theme)
       const best = r.rows[0],
-        title = caveNames[r.theme]
-      node.querySelector('summary').textContent =
-        title +
-        (best
-          ? ' · 均 ' +
-            best.mean.toFixed(1) +
-            ' 层 · 样本最高 ' +
-            Math.max(...r.rows.map((x) => x.best)) +
-            ' 层'
-          : ' · 暂无可用阵容')
+        title = B.caveName(r.theme)
+      node.querySelector('.caveScore').textContent = best
+        ? ' · 均 ' + best.mean.toFixed(1) + ' 层 · 样本最高 ' + Math.max(...r.rows.map((x) => x.best)) + ' 层'
+        : ' · 暂无可用阵容'
       node.ontoggle = () => {
         if (!node.open || node.children.length > 1) return
         node.insertAdjacentHTML(
@@ -2001,7 +2000,15 @@
     bloc: () => compactDaily('bloc'),
     tower: towerPage,
   }
+  function readCalendar(retry = false) {
+    const pending = B.loadBloc(retry)
+    if (!S.blocLoading || S.blocFrom) return
+    pending.then(() => {
+      if (!S.blocLoading && (panel === 'bloc' || (panel === 'day' && mode === 'map'))) sheet(true)
+    })
+  }
   function sheet(keep = false) {
+    if (!S.blocLoading && (panel === 'bloc' || (panel === 'day' && mode === 'map'))) readCalendar()
     caveWorker?.terminate()
     const y = keep ? $('.page')?.scrollTop : 0
     clickRows = []
@@ -2255,6 +2262,9 @@
       } else data = { box: Engine.parseBox(raw) }
       if (B.commit(data, full ? '本机存档' : '手动导入')) {
         if (Site.publicPage) Site.accept(full ? v : null)
+        // A valid import replaces a failed tab sync. Do not leave the
+        // underground worker blocked by the previous attempt's status.
+        lastError = ''
         readMineState()
         window.personalCaves?.forget()
         refresh()
@@ -2558,6 +2568,16 @@
       case 'switchRaid':
         focusSlot = (focusSlot + 1) % B.times()[0].raids.length
         return sheet(true)
+      case 'candyType':
+        if (panel !== 'candy' || !Live.dailyMeta.types.includes(a) || (extra.candy.type || S.candy) === a)
+          return
+        extra.candy = { type: a, stage: 0 }
+        sheet(true)
+        return document.querySelector('[data-do="' + code + '"]')?.focus({ preventScroll: true })
+      case 'blocReload':
+        if (panel !== 'bloc') return
+        readCalendar(true)
+        return sheet(true)
       case 'blocBoss':
       case 'blocTaste':
         if (panel !== 'bloc') return
@@ -2770,7 +2790,6 @@
     if (k === 'week') weekFilter = +v
     else {
       extra[panel][k] = k === 'stage' ? +v : v
-      if (panel === 'candy' && k === 'type') extra.candy.stage = 0
     }
     sheet(true)
   })

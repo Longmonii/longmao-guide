@@ -16,7 +16,7 @@ const statsText = (m) => Book.taste(m)
 const img = (...args) => islandBridge.sprite(...args)
 const detail = (id) => islandBridge.open(id)
 const moveList = (keys) => keys.map((k) => Live.moveNameZh(k, Book.type)).join('、')
-const caveName = (key) => Live.caveNames[key] || '待刷新'
+const caveName = Book.caveName
 const passageDuration = (mins) => islandBridge.duration(mins)
 function caveTime(s, m) {
   const end = s.startAt + Math.round(m * 60000)
