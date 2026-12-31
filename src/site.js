@@ -127,48 +127,33 @@ const Site = (() => {
     ready: () => !!current,
   }
 })()
-// Original element badges. Optional player-provided artwork stays on this device.
+// Both editions and the bundled assistant share the same form IDs.
 const Stamps = (() => {
-  const labels = {
-    normal: '普',
-    fire: '炎',
-    water: '水',
-    grass: '草',
-    electric: '电',
-    ice: '冰',
-    fighting: '斗',
-    poison: '毒',
-    ground: '地',
-    flying: '飞',
-    psychic: '念',
-    bug: '虫',
-    rock: '岩',
-    ghost: '幽',
-    dragon: '龙',
-    dark: '恶',
-    steel: '钢',
-    fairy: '妖',
-  }
+  document.addEventListener(
+    'error',
+    (event) => {
+      const image = event.target
+      if (!image.matches?.('img.mon[data-sprite]')) return
+      if (!image.dataset.retried) {
+        image.dataset.retried = '1'
+        setTimeout(() => {
+          if (image.isConnected) image.src = 'sprites/' + image.dataset.sprite + '?retry=1'
+        }, 650)
+        return
+      }
+      const name = document.createElement('span')
+      name.className = 'spriteText'
+      name.textContent = image.alt
+      image.replaceWith(name)
+    },
+    true,
+  )
+  const custom = new Set(Site.publicPage ? [] : D.localImages)
   function draw(m, size, shiny) {
-    const id = m.id
-    const code = String(m.num).padStart(3, '0')
-    const keys = m.types,
-      primary = D.meta.types[keys[0]].color,
-      other = D.meta.types[keys.at(-1)].color
-    const accent = shiny ? '#f5ad30' : other
-    const path = (shiny ? 'shiny/' : '') + id + '.png'
-    if (!Site.publicPage && D.localImages?.includes(path))
-      return `<img class="mon" width="${size}" height="${size}" alt="${m.nameZh}" loading="lazy" src="art/${path}">`
-    const feature = id % 5,
-      ears = [
-        'M19 26Q5 -2 33 16M45 26Q59 -2 31 16',
-        'M17 26L12 6L34 17M47 26L52 6L30 17',
-        'M12 27Q-1 4 30 20M52 27Q65 4 34 20',
-        'M19 22L23 4L35 18M44 24L45 7L31 18',
-        'M9 31Q-1 14 26 18M55 31Q65 14 38 18',
-      ][feature]
-    const tag = size >= 42 ? code : labels[keys[0]]
-    return `<svg role="img" aria-label="${m.nameZh}" class="mon elementBadge" viewBox="0 0 64 64" width="${size}" height="${size}"><g stroke="#443858" stroke-width="2.1" stroke-linejoin="round"><path d="${ears}" fill="${accent}"/><path fill="${primary}" d="M6 36Q6 14 32 14T58 36Q58 55 32 55T6 36Z"/><path fill="#fffff1" stroke="none" d="M11 36Q12 22 32 28Q52 22 53 36T32 51T11 36"/></g><g fill="#493750"><circle cx="21" cy="35" r="2.7"/><circle cx="43" cy="35" r="2.7"/><path d="M28 37Q32 42 36 37" stroke="#493750" stroke-width="2" fill="none"/><rect x="14" y="44" width="36" height="16" rx="8"/></g><g fill="#ff96a4"><ellipse cx="15" cy="40" rx="4" ry="2"/><ellipse cx="49" cy="40" rx="4" ry="2"/></g><text x="32" y="56.5" font-weight="800" font-size="13" text-anchor="middle" fill="white">${tag}</text>${shiny ? '<path fill="#ffe366" stroke="#b26828" d="M51 0L54 8L62 11L54 14L51 22L48 14L40 11L48 8Z"/>' : ''}</svg>`
+    const path = (shiny ? 'shiny/' : '') + m.id + '.png'
+    const base = custom.has(path) ? 'art/' : 'sprites/'
+    const label = (shiny ? '异色 · ' : '') + m.nameZh
+    return `<img class="mon" width="${size}" height="${size}" alt="${label}" loading="lazy" decoding="async" data-sprite="${path}" src="${base}${path}">`
   }
   return { draw }
 })()

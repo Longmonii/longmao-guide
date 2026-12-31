@@ -1,0 +1,6 @@
+龙猫来了 · 精灵图片说明
+
+本手册为非官方玩家攻略。普通及异色像素图取自已有的 PokeCatch 攻略素材，按游戏形态编号对应。原图库使用 PokéAPI 编号及部分自定义形态。宝可梦角色、形象及相关商标的权利归 The Pokémon Company、Nintendo、Creatures、GAME FREAK 等相应权利人所有，其他素材权利归原作者所有。本手册未获得官方背书，也不授予图片再利用许可。
+
+原攻略素材 https://github.com/EEEEEEEEdison/pokecatch-online-guide
+PokéAPI 图库说明 https://github.com/PokeAPI/sprites/blob/master/LICENCE.txt
