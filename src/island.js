@@ -2393,7 +2393,7 @@
       phoneSheet = true
       chapterNo = save('lastRead', B.sources.has(+a) ? +a : activeChapter().chapterNo)
       bookTeam = 0
-      chapterLeader = ''
+      chapterLeader = document.getElementById('quickBook')?.dataset.opponent || ''
     } else if (action === 'nav') {
       mode = a
       term = ''
