@@ -57,6 +57,8 @@ const Book = (() => {
     last: 0,
   }
   const S = session
+  // One calendar attempt per Box sync, shared between the home and boss views.
+  let attemptedDay = '', loadingDay = ''
   const readBox = () => {
     let raw = localStorage.getItem(Engine.boxKey),
       record = read('live', null)
@@ -92,24 +94,42 @@ const Book = (() => {
       }
     for (const id of S.shiny) S.normal.add(id)
     S.blocDay = null
+    attemptedDay = ''
     conditions()
   }
-  let attemptedDay = ''
-  function validBloc(x, d) {
-    return x?.day === d && Live.dailyMeta.bosses.includes(x.boss) && Live.dailyMeta.flavors.includes(x.taste)
+  function readPair(x, d) {
+    const boss = typeof x?.boss === 'string' && /^\d{1,5}$/.test(x.boss) ? Number(x.boss) : x?.boss
+    if (x?.day !== d || !Live.dailyMeta.bosses.includes(boss) || !Live.dailyMeta.flavors.includes(x.taste))
+      return null
+    return { day: d, boss, taste: x.taste }
+  }
+  function setToday(pair, source) {
+    S.blocToday = pair ? { ...pair, source } : null
+    S.boss = pair?.boss || 0
+    S.flavor = pair?.taste || ''
+    S.blocFrom = pair ? source : ''
+  }
+  function restoreBloc() {
+    if (S.blocDay !== day()) conditions()
+    const today = S.blocToday
+    if (!today || today.day !== S.blocDay) return false
+    clearBlocJobs()
+    setToday(today, today.source)
+    return true
   }
   // Public calendar only. Avoid sending even the page URL or browser credentials.
   async function loadBloc(retry = false) {
     const d = day()
     if (S.blocDay !== d) conditions()
     if (S.blocFrom || S.blocLoading || (attemptedDay === d && !retry)) return false
-    attemptedDay = d
+    attemptedDay = loadingDay = d
     S.blocLoading = true
     try {
       const res = await fetch(
         'https://qglircqqrtgdvxawisoz.supabase.co/storage/v1/object/public/day/' + d + '.json',
         {
           credentials: 'omit',
+          cache: 'no-store',
           referrerPolicy: 'no-referrer',
           redirect: 'error',
           signal: AbortSignal.timeout(7500),
@@ -117,19 +137,18 @@ const Book = (() => {
       )
       if (!res.ok) return false
       const file = await res.json()
-      if (file?.v !== 1 || file.day !== d || !validBloc(file.bloc, d) || day() !== d || S.blocFrom)
+      const pair = readPair(file?.bloc, d)
+      if (file?.v !== 1 || file.day !== d || !pair || day() !== d || S.blocDay !== d || S.blocFrom)
         return false
-      const { boss, taste } = file.bloc
-      S.boss = boss
-      S.flavor = taste
-      S.blocFrom = '官方日历'
+      setToday(pair, '官方日历')
       try {
-        save('blocCalendar', { day: d, boss, taste })
+        save('blocCalendar', pair)
       } catch {}
       return true
     } catch {
       return false
     } finally {
+      if (loadingDay === d) loadingDay = ''
       if (S.blocDay === d) S.blocLoading = false
     }
   }
@@ -184,14 +203,12 @@ const Book = (() => {
     S.candy = (l?.atlas?.raids?.day === d && l.atlas.candyType) || (l?.candyDate === d && l.candy) || ''
     if (S.blocDay !== d) {
       clearBlocJobs()
-      const file = l?.atlas?.bloc
-      const last = { day: l?.bossDate, boss: l?.boss, taste: l?.bossFlavor }
-      const pair = [file, last, read('blocCalendar', null)].find((x) => validBloc(x, d))
-      if (S.blocDay !== d && attemptedDay !== d) S.blocLoading = false
+      S.blocLoading = loadingDay === d
       S.blocDay = d
-      S.boss = pair?.boss || 0
-      S.flavor = pair?.taste || ''
-      S.blocFrom = pair ? (pair === file ? '今日同步' : pair === last ? '今日挑战记录' : '官方日历') : ''
+      const file = readPair(l?.atlas?.bloc, d)
+      const last = readPair({ day: l?.bossDate, boss: l?.boss, taste: l?.bossFlavor }, d)
+      setToday(file || last || readPair(read('blocCalendar', null), d),
+        file ? '今日同步' : last ? '今日挑战记录' : '官方日历')
     }
     S.max = 1 + Number(!!S.box?.eliteProgress?.access?.regions?.includes('kalos'))
     const rest = (k) => (l ? Math.max(0, S.max - (l[k + 'Played'] === d ? l[k + 'Runs'] || 1 : 0)) : null)
@@ -664,6 +681,7 @@ const Book = (() => {
     },
     daily,
     pickBloc,
+    restoreBloc,
     onUpdate(f) {
       onUpdate = f
     },

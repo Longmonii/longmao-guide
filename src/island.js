@@ -618,7 +618,8 @@
         'bloc',
         '方块首领',
         S.boss && S.flavor
-          ? name(S.boss) + ' · ' + (S.flavor === 'all' ? '全色' : flavor[S.flavor] + '味')
+          ? name(S.boss) + ' · ' + get(S.boss).typesZh.join('/') + ' · ' +
+            (S.flavor === 'all' ? '全色' : flavor[S.flavor] + '味')
           : S.boss
             ? name(S.boss) + ' · 请选择口味'
             : S.blocLoading
@@ -1003,8 +1004,13 @@
       )
       .join('')
     const ready = S.boss && S.flavor
+    const stats = { atk: '物攻', def: '物防', spa: '特攻', spd: '特防', spe: '速度' }
     const desc = ready
-      ? name(S.boss) + ' · ' + (S.flavor === 'all' ? '全色' : flavor[S.flavor] + '味')
+      ? name(S.boss) +
+        '<span>' + types(S.boss) + '</span><span class="blocTasteNow"><i class="ls-cube ls-' +
+        (S.flavor === 'all' ? 'rainbow' : S.flavor) + '"></i>' +
+        (S.flavor === 'all' ? '全色' : flavor[S.flavor] + '味 · ' + stats[S.flavor]) +
+        '</span>'
       : S.boss
         ? '请选择口味'
         : S.flavor
@@ -1012,14 +1018,12 @@
           : S.blocLoading
             ? '读取日历中，也可以手选'
             : '未读到今日组合，请按游戏画面选择'
+    const source =
+      S.blocToday && S.blocFrom === '手动选择'
+        ? b('恢复今日组合', 'blocRestore', 'bare')
+        : S.blocFrom || (S.blocLoading ? '读取中…' : b('重读日历', 'blocReload', 'bare'))
     return (
-      '<section class="blocPick"><h3>选择首领<small>' +
-      (S.blocFrom || (S.blocLoading ? '读取中…' : b('重读日历', 'blocReload', 'bare'))) +
-      '</small></h3><div class="blocGrid">' +
-      boss +
-      '</div><h3>选择口味</h3><div class="blocFlavors">' +
-      tastes +
-      '</div><div class="blocAction"><strong>' +
+      '<section class="blocPick"><div class="blocAction"><strong class="blocSelected" aria-live="polite">' +
       desc +
       '</strong>' +
       (!S.box
@@ -1029,6 +1033,12 @@
           : '<button class="primary" data-do="blocStart" ' +
             (ready ? '' : 'disabled') +
             '>开始配队</button>') +
+      '</div><h3>选择首领<small>' +
+      source +
+      '</small></h3><div class="blocGrid">' +
+      boss +
+      '</div><h3>选择口味</h3><div class="blocFlavors">' +
+      tastes +
       '</div></section>'
     )
   }
@@ -2581,6 +2591,9 @@
         extra.candy = { type: a, stage: 0 }
         sheet(true)
         return document.querySelector('[data-do="' + code + '"]')?.focus({ preventScroll: true })
+      case 'blocRestore':
+        if (panel === 'bloc' && B.restoreBloc()) sheet(true)
+        return
       case 'blocReload':
         if (panel !== 'bloc') return
         readCalendar(true)
