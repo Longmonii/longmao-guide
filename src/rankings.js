@@ -217,7 +217,27 @@
           : `<small>${hint}</small>`)
     }
 
+    let loadingMode
     function refresh() {
+      const mode = state.mode
+      if (state.col >= 0 && window.handbookChunks?.needs(mode)) {
+        filters()
+        rows = []
+        main.innerHTML = '<p role="status">正在读取场景评分…</p>'
+        if (loadingMode === mode) return
+        loadingMode = mode
+        const current = () => {
+          if (loadingMode !== mode) return false
+          loadingMode = null
+          return host.isConnected && state.mode === mode && state.col >= 0
+        }
+        window.handbookChunks.scores(mode).then(() => {
+          if (current()) refresh()
+        }, () => {
+          if (current()) main.innerHTML = '<button type="button" class="rkSync" data-rank-retry>重新加载场景评分</button>'
+        })
+        return
+      }
       const q = normalize(state.query)
       const opts = {
         ...state,
@@ -543,6 +563,7 @@
       const btn = event.target.closest('button')
       if (!btn) return
       const d = btn.dataset
+      if ('rankRetry' in d) return refresh()
       if (d.rankMon) return api.mon(+d.rankMon)
       if (d.rankBudget) return api.budget(+d.rankBudget)
       if (d.rankPin) {

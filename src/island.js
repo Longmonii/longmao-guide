@@ -213,9 +213,23 @@
       'chapterLink',
     )
   }
+  let waitingForChapter = null
+  const failedPacks = new Set()
+  function completeChapter(c) {
+    const pack = c.pack
+    if (waitingForChapter === pack || failedPacks.has(pack)) return
+    waitingForChapter = pack
+    window.handbookChunks.chapter(c).catch(() => failedPacks.add(pack)).finally(() => {
+      if (waitingForChapter !== pack) return
+      waitingForChapter = null
+      if (panel === 'chapterBook' && (activeChapter() === c || !activeChapter().pack || activeChapter().pack === pack))
+        sheet(true)
+    })
+  }
   function chapterView() {
     const c = activeChapter(),
       num = +c.chapterNo
+    if (c.pack) completeChapter(c)
     const selection = c.branches.find((b) => b.leader === chapterLeader) || c.branches[0]
     chapterLeader = selection.leader
     const sameFight = (b) => b.starter === selection.starter && !!b.night === !!selection.night
@@ -232,7 +246,10 @@
             'opponent',
           )
         : ''
-    const scenario = option(
+    const status = c.pack && (failedPacks.has(c.pack)
+      ? b('重试加载其他队伍', 'retryTeams', 'chip')
+      : '<small role="status">正在读取其他队伍…</small>')
+    const scenario = c.pack ? '' : option(
       '条件',
       categories.map((b) => [b.leader, b.leader.slice(opponent.length + 3)]),
       chapterLeader,
@@ -286,14 +303,14 @@
       header('章节攻略', '', 'dex') +
       `<div class="page chapterPage"><div class="bookPick">${prev}${option('章节', listChapters(), num, 'read')}${next}${S.info?.chapter && B.sources.has(+S.info.chapter) && +S.info.chapter !== num ? change(+S.info.chapter, '回到存档章节') : ''}</div>
  <div class="chapterHero"><div><small>${c.regionZh}　 /　 第 ${num} 章</small><h1>${esc(c.nameZh)}</h1><b>${esc(c.routeSummaryZh)}</b></div><div>${ic('medal', 56)}<div><small>对手</small><h2>${esc(opponent.split(' · ')[0])}</h2><strong>等级上限　Lv.${c.chapterCap}</strong></div></div></div>`
-    if (!t) return intro + '本章没有参考阵容</div>'
+    if (!t) return intro + (status || '本章没有参考阵容') + '</div>'
     const sortOpts = [
       ...(S.box ? [['owned', '已有成员多']] : []),
       ...(hasRoute ? [['route', '含途中']] : []),
       ['rate', '首领胜率'],
       ['cost', '经验少'],
     ]
-    const controls = `<div class="secTitle"><h3>推图配队</h3><div class="chapterFilters">${switching}${scenario}</div>${buttons(sortOpts, order, 'chapterOrder')}</div>`
+    const controls = `<div class="secTitle"><h3>推图配队</h3><div class="chapterFilters">${switching}${scenario}</div>${status || buttons(sortOpts, order, 'chapterOrder')}</div>`
     const units = t.ids.map((n, i) => ({
       id: n,
       shiny: false,
@@ -397,10 +414,10 @@
       '<div class="howGet">' +
       sources +
       '</div>' +
-      brief('其他参考队伍', pill(teams.length + ' 组')) +
+      (c.pack ? '' : brief('其他参考队伍', pill(teams.length + ' 组')) +
       '<div class="variants">' +
       more +
-      '</div><small>队伍以独立模拟结果排序，样本全胜仍有失败可能。</small></div>'
+      '</div><small>队伍以独立模拟结果排序，样本全胜仍有失败可能。</small>') + '</div>'
     )
   }
   let order = 0,
@@ -2525,6 +2542,9 @@
         return showMap()
       case 'read':
         return navigate('read', n)
+      case 'retryTeams':
+        failedPacks.delete(activeChapter().pack)
+        return sheet(true)
       case 'pickTeam':
         bookTeam = n
         return sheet()
