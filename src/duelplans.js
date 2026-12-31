@@ -159,6 +159,12 @@
       const ix = register(v.team, suffix, caption, v)
       const shares = damageShares(v)
       const actions =
+        b(
+          ic('bolt', 13) + ' 自选测胜率',
+          'tryTeam:' + ix,
+          'dgTryBtn',
+          '带着这套 Box 阵容去自选试阵台调换成员、改禁招或预演练度测胜率',
+        ) +
         b(ic('save', 15), 'store:' + ix, 'round', '存入队伍夹') +
         b(ic('copy', 15), 'copy:' + ix, 'round', '复制阵容')
       const changed = new Set(v.changes?.map((x) => x.i))

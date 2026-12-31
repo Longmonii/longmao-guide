@@ -99,8 +99,8 @@
     `<button type="button" class="${c}" data-do="${esc(action)}" ${title ? 'aria-label="' + esc(title) + '" title="' + esc(title) + '"' : ''}>${label}</button>`
   const pill = (s, active = false) => `<span class="pill ${active ? 'positive' : ''}">${s}</span>`
   const types = (id) =>
-    get(id)
-      .typesZh.map(
+    (get(id)?.typesZh || [])
+      .map(
         (t) =>
           `<i class="type" style="--t:${Object.values(D.meta.types).find((x) => x.zh === t)?.color || '#5890a6'}">${t}</i>`,
       )
@@ -139,7 +139,7 @@
     grow: '培养计划',
     swap: '交换推荐',
     caveRanks: '逐洞配队',
-    updates: '攻略更新',
+    updates: '版本更新',
     review: '已派队伍',
     target: '挑战配队',
     mon: '图鉴',
@@ -148,6 +148,7 @@
     budget: '培养预算',
     box: '我的 Box',
     saved: '已存队伍',
+    arena: '自选试阵',
     kit: '工具箱',
   }
   const legacy = {
@@ -164,6 +165,10 @@
     nursery: 'nursery',
     eggs: 'nursery',
     box: 'box',
+    sim: 'arena',
+    trial: 'arena',
+    'win-rate': 'arena',
+    changelog: 'updates',
   }
   let mode = 'map',
     panel = 'day',
@@ -405,6 +410,7 @@
       header(
         '神兽对战',
         (SnapshotTools.registered('rest') ? b('当前神兽挑战', 'go:rest', 'bare duRest') : '') +
+          b(ic('bolt', 15) + ' 自选试阵', id ? 'arenaBoss:' + id + ':' + tier : 'go:arena', 'chip') +
           b('队伍夹', 'go:saved', 'bare'),
       ) +
       `<div class="page duPage">
@@ -529,7 +535,8 @@
     if (btn) btn.innerHTML = readerButton()
     $('.page').scrollTop = was
   }
-  const readerButton = () => ic(wideView ? 'list' : 'expand', 16) + (wideView ? '显示列表' : '全宽阅读')
+  const readerButton = () =>
+    ic(wideView ? 'list' : 'expand', 15) + (wideView ? '列表' : '宽屏')
   function showMap() {
     if (!document.querySelector('link[href="src/ocean.css"]')) {
       const l = document.createElement('link')
@@ -558,7 +565,19 @@
   }
   function header(title, side = '', icon = '', kicker = '') {
     const back = phoneSheet && mode === 'dex' ? b(ic('back', 18), 'back', 'round compactBack', '回列表') : ''
-    return `<header class="sheetTitle">${back}${icon ? '<i>' + ic(icon, 21) + '</i>' : ''}<div>${kicker ? '<small>' + kicker + '</small>' : ''}<h2>${title}</h2></div>${side}${mode === 'dex' && panel !== 'dexPlan' ? b(readerButton(), 'reader', 'chip viewSwitch') : ''}</header>`
+    const dexTabs =
+      mode === 'dex' && panel !== 'dexPlan'
+        ? `<div class="dxSheetTabs" role="group" aria-label="右侧视图">${b(
+            ic('dex', 14) + '精灵详情',
+            'dexDetail',
+            panel === 'mon' ? 'on' : '',
+          )}${b(
+            ic('map', 14) + '补图路线' + (chosen.length ? ' <b>' + chosen.length + '</b>' : ''),
+            'go:route',
+            panel === 'route' ? 'on' : '',
+          )}</div>`
+        : ''
+    return `<header class="sheetTitle">${back}${icon ? '<i>' + ic(icon, 21) + '</i>' : ''}<div>${kicker ? '<small>' + kicker + '</small>' : ''}<h2>${title}</h2></div>${dexTabs}${side}${mode === 'dex' && panel !== 'dexPlan' ? b(readerButton(), 'reader', 'chip viewSwitch', wideView ? '显示左侧图鉴列表' : '收起左侧列表全宽查看') : ''}</header>`
   }
   const spanTime = (t) => {
     const n = Math.max(0, Math.ceil(t))
@@ -904,18 +923,63 @@
                 : ''
     return [source, 'R' + m.rank, 'Lv.' + m.level].filter(Boolean).join(' · ')
   }
-  function lineup(team, label, sub = '', detail = false, report) {
-    if (!team?.length) return '<div class="note">没有合适的出场成员</div>'
-    return teamCard(teamSet(team, label, sub, report), detail)
+  function inferSimContext(report) {
+    if (panel === 'ledger' || (mode === 'map' && panel === 'day' && id)) {
+      return { scene: 'hunt', target: id || 382, tier: tier || 6 }
+    }
+    if (panel === 'weekly') return globalThis.Weekly?.simContext?.(S) || null
+    if (panel === 'candy') {
+      const cType = extra.candy.type || S.candy || 'water'
+      const stageGoal =
+        report?.checkpoint?.stage ||
+        extra.candy.stage ||
+        B.candyInfo?.(cType)?.autoStage ||
+        50
+      return { scene: 'candy', candyType: cType, goalStage: stageGoal }
+    }
+    if (panel === 'bloc') {
+      return { scene: 'bloc', blocBoss: S.boss || 143, blocFlavor: S.flavor || 'atk' }
+    }
+    if (panel === 'caves') {
+      return {
+        scene: 'underground',
+        caveTheme: report?.theme || 'flooded',
+        fromFloor: report?.floor || 1,
+      }
+    }
+    return null
   }
-  function teamSet(team, label, sub, report) {
+  function lineup(team, label, sub = '', detail = false, report, simMeta = null) {
+    if (!team?.length) return '<div class="note">没有合适的出场成员</div>'
+    return teamCard(teamSet(team, label, sub, report, simMeta), detail)
+  }
+  function teamSet(team, label, sub, report, simMeta = null) {
     const shares = report && DuelPlans.damageShares({ ...report, team })
     const rest = shares ? Math.round((100 - shares.reduce((v, x) => v + x, 0)) * 10) / 10 : 0
     if (rest > 0) sub = (sub ? sub + ' · ' : '') + '轮换其他队员伤害 ' + rest + '%'
     const mvNames = (v) => v.map((k) => Live.moveNameZh(k, type)).join('、')
+    const sim = simMeta || inferSimContext(report)
     return {
       title: label,
       subtitle: sub,
+      ...(sim ? { sim } : {}),
+      rawTeam: team.map((m) => ({
+        id: m.id,
+        i: Number.isInteger(m.i) ? m.i : -1,
+        level: m.level,
+        rank: m.rank,
+        shiny: !!m.shiny,
+        shinyBonus: m.shinyBonus,
+        godBonus: m.godBonus,
+        source: m.source,
+        ownerName: m.source === 'loan' ? DuelPlans.lender(m, S.info?.loans) : '',
+        loanKey: m.loanKey || m.key || '',
+        up: m.up,
+        h: m.h,
+        ban: Array.isArray(m.ban) ? m.ban.slice() : [],
+        tastePreset: m.tastePreset || '',
+        dislike: m.dislike || '',
+      })),
       units: team.map((m, i) => {
         const orig = S.box?.mons[m.i],
           mv = Live.battleMoves(m, orig?.id === m.id ? orig : null),
@@ -974,7 +1038,7 @@
   }
   function teamCard(set) {
     const index = clickRows.push(set) - 1
-    return `<div class="squad"><div class="inline"><h3>${esc(set.title)}</h3>${b(ic('save', 16), 'store:' + index, 'round', '存入队伍夹')}${b(ic('copy', 16), 'copy:' + index, 'round', '复制阵容')}</div>
+    return `<div class="squad"><div class="inline"><h3>${esc(set.title)}</h3>${b(ic('bolt', 13) + ' 自选测胜率', 'tryTeam:' + index, 'dgTryBtn', '带着这套阵容去自选试阵台替换成员或改禁招测算')}${b(ic('save', 16), 'store:' + index, 'round', '存入队伍夹')}${b(ic('copy', 16), 'copy:' + index, 'round', '复制阵容')}</div>
  ${set.subtitle ? '<small>' + esc(set.subtitle) + '</small>' : ''}
  <div class="units ${set.units.length > 6 ? 'many' : ''}">${set.units.map((m, i) => b(`<i>${i + 1}</i>${sprite(m.id, 65, m.shiny)}<b>${m.shiny ? '✦' : ''}${name(m.id)}</b><small>${m.label.startsWith('借') ? esc(m.label.split(' · ')[0]) + ' · ' : m.label.startsWith('需') ? '需获得 · ' : ''}${m.label.match(/R\d+/)?.[0] || ''} ${m.label.match(/Lv\.\d+/)?.[0] || ''}</small>${unitTasteHtml(m)}${DuelPlans.damageBar(m.share)}${unitMovesHtml(m)}`, 'mon:' + m.id, m.label.startsWith('借') ? 'guest' : '')).join('')}</div></div>`
   }
@@ -990,13 +1054,14 @@
       .join('\n')
   }
   function stash(set) {
-    plans = [set, ...plans.filter((x) => teamText(x) !== teamText(set))].slice(0, 20)
+    const { rawTeam, ...clean } = set
+    plans = [clean, ...plans.filter((x) => teamText(x) !== teamText(clean))].slice(0, 20)
     save('lineups', plans)
     flash('已存入队伍夹')
   }
   function saved() {
     return (
-      header('队伍夹', pill(plans.length + ' / 20')) +
+      header('队伍夹', b(ic('bolt', 15) + ' 自选试阵', 'go:arena', 'chip') + pill(plans.length + ' / 20')) +
       '<div class="page">' +
       (plans
         .map(
@@ -1004,7 +1069,7 @@
             `<div class="inline markTime"><small>${new Date(set.time).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${set.stamp !== S.info?.tick ? ' · 旧进度' : ''}</small>${b('移除', 'remove:' + i, 'bare')}</div>${teamCard(set)}`,
         )
         .join('') ||
-        `<div class="empty"><span class="chBook" aria-hidden="true"></span><h3>还没保存过队伍</h3><p>配好队点 ${ic('save')}，下次直接照着上。</p>${b('去选目标', 'nav:catch', 'primary')}</div>`) +
+        `<div class="empty"><span class="chBook" aria-hidden="true"></span><h3>还没保存过队伍</h3><p>配好队点 ${ic('save')}，或去自选试阵搭配测试。</p>${b('去自选试阵', 'go:arena', 'primary')}${b('去选神兽', 'nav:catch', 'chip')}</div>`) +
       '</div>'
     )
   }
@@ -1056,11 +1121,15 @@
         sample = d?.low || d?.high
       const ref =
         z && sample
-          ? brief('异色满练样本 · 区域加成 20%', pill(sample.wins + '/' + sample.n + ' 胜')) +
+          ? brief(
+              '异色满练样本 · 区域加成 20%',
+              b(ic('bolt', 13) + ' 带样本去自选测胜率', 'arenaBoss:' + id + ':' + tier, 'dgTryBtn') +
+                pill(sample.wins + '/' + sample.n + ' 胜'),
+            ) +
             '<div class="units">' +
             sample.ids.map((i) => b(sprite(i, 60, true) + '<b>' + name(i) + '</b>', 'mon:' + i)).join('') +
             '</div>'
-          : ''
+          : brief('自选试阵', b(ic('bolt', 13) + ' 去自选配队测胜率', 'arenaBoss:' + id + ':' + tier, 'dgTryBtn'))
       return first + ref + emptyBox() + '</div>'
     }
     const screen = B.boss(id, tier, scope, false, 3)
@@ -1799,6 +1868,8 @@
         subtitle: info,
         time: Date.now(),
         chapter: true,
+        sim: { scene: 'raid', raidTarget: target, raidShiny: false },
+        rawTeam: x.team,
         units: x.team.map((m) => ({
           id: m.id,
           shiny: m.shiny,
@@ -1986,6 +2057,7 @@
     return `<div class="libHead"><h1>${ic(icon, 25)}${title}</h1>${extra}</div><label class="lookup">${ic('find', 20)}<input type="search" id="term" autocomplete="off" placeholder="${mode === 'kit' ? '找工具' : '搜名字、编号、属性、地点或招式'}" value="${esc(term)}"></label>`
   }
   const toggle = (arr, k) => (arr.includes(k) ? arr.filter((n) => n !== k) : [...arr, k])
+  const padNum = (n) => '#' + String(n).padStart(3, '0')
   const addBtn = (n) =>
     b(
       chosen.includes(n) ? '✓' : '＋',
@@ -2002,10 +2074,10 @@
       }
     return result.sort((a, b) => a.p - b.p)
   }
-  function dexTiles() {
+  function dexRowsList() {
     const { missing, normal, coverage } = DexGuide.progress()
     if ((dexFilter === 'normal' && !coverage.normalKnown) || (dexFilter === 'shiny' && !coverage.known))
-      return '<div class="dxRead">' + b('同步完整图鉴', 'sync', 'primary') + '</div>'
+      return { blocked: true, list: [], missing, normal, coverage }
     const list = searchRows(
       normalize(term),
       (m) =>
@@ -2018,34 +2090,75 @@
               ? pinned.includes(m.id)
               : true),
     )
+    return { blocked: false, list, missing, normal, coverage }
+  }
+  function syncDexSelection() {
+    if (panel !== 'mon') return
+    const { blocked, list } = dexRowsList()
+    if (!blocked && list.length && !list.some(({ m }) => m.id === id)) {
+      id = list[0].m.id
+    }
+    shade = dexFilter === 'shiny'
+  }
+  function dexTiles() {
+    const { blocked, list } = dexRowsList()
+    const countEl = $('#dxShownCount')
+    if (countEl) countEl.textContent = blocked ? '待同步' : list.length + ' 种'
+    if (blocked)
+      return (
+        '<div class="dxRead"><p>同步存档后可按缺失状态筛选该类图鉴</p>' +
+        b(ic('sync', 15) + ' 同步完整图鉴', 'sync', 'primary') +
+        '</div>'
+      )
     return (
       list
-        .map(
-          ({ m, hit, p }) =>
-            `<div class="tile dexTile ${id === m.id && panel === 'mon' ? 'selected' : ''}">${b(`<span class="tileTop"><span>#${m.num}</span>${S.shiny.has(m.id) ? '✦' : S.normal.has(m.id) ? '✓' : ''}</span>${sprite(m.id, 78, dexFilter === 'shiny')}<strong>${name(m.id)}</strong><small>${p === 2 ? esc(hit) : types(m.id)}</small>`, 'mon:' + m.id, 'species')}${addBtn(m.id)}</div>`,
-        )
-        .join('') || '<p>没有匹配的精灵</p>'
+        .map(({ m, hit, p }) => {
+          const mark = S.shiny.has(m.id)
+            ? '<i class="dxMark is-shiny" title="已登记异色">✦</i>'
+            : S.normal.has(m.id)
+              ? '<i class="dxMark is-got" title="已登记普通">✓</i>'
+              : ''
+          return `<div class="tile dexTile ${id === m.id && panel === 'mon' ? 'selected' : ''}">${b(`<span class="tileTop"><span>${padNum(m.num)}</span>${mark}</span>${sprite(m.id, 48, dexFilter === 'shiny')}<strong>${esc(name(m.id))}</strong><small>${p === 2 ? '<span class="dxHit">' + esc(hit) + '</span>' : types(m.id)}</small>`, 'mon:' + m.id, 'species')}${addBtn(m.id)}</div>`
+        })
+        .join('') || '<p class="dxEmptyTile">没有匹配的精灵</p>'
     )
   }
   function dexMain() {
+    const { missing, normal, coverage, list, blocked } = dexRowsList()
+    const inArea = (pred) => D.dex.filter((m) => (!area || area === m.region) && pred(m)).length
+    const scopes = [
+      ['all', '全部', inArea(() => true)],
+      ['normal', '缺普通', coverage.normalKnown ? inArea((m) => normal.has(m.id)) : null],
+      ['shiny', '缺异色', coverage.known ? inArea((m) => missing.has(m.id)) : null],
+      ['star', '关注', inArea((m) => pinned.includes(m.id))],
+    ]
     return (
-      libraryHead('图鉴补全', 'dex', b(ic('map') + ' 路线 ' + chosen.length, 'go:route', 'primary')) +
-      '<div class="filters">' +
-      buttons(
-        [
-          ['all', '全部'],
-          ['normal', '缺普通'],
-          ['shiny', '缺异色'],
-          ['star', '关注'],
-        ],
-        dexFilter,
-        'dexFilter',
+      `<div class="dxLibBar">` +
+      `<div class="dxLibTop">` +
+      b(ic('back', 15) + '补全规划', 'nav:dex', 'dxBackPlan', '返回六区异色加成与补全规划') +
+      `<div class="dxLibTitle"><h1>精灵图鉴</h1><span id="dxShownCount" class="dxCount">${blocked ? '待同步' : list.length + ' 种'}</span></div>` +
+      b(
+        ic('map', 15) + '补图路线' + (chosen.length ? ' <b>' + chosen.length + '</b>' : ''),
+        'go:route',
+        'dxRouteToggle ' + (panel === 'route' ? 'on' : ''),
       ) +
-      '</div><div class="dxAreas">' +
+      `</div>` +
+      `<label class="lookup dxLookup">${ic('find', 16)}<input type="search" id="term" autocomplete="off" placeholder="搜名称、编号、属性、地点或招式" value="${esc(term)}"></label>` +
+      `<div class="dxScopes" role="group" aria-label="图鉴状态筛选">${scopes
+        .map(([k, label, cnt]) =>
+          b(
+            label + (cnt != null ? ` <small>${cnt}</small>` : ''),
+            'dexFilter:' + k,
+            dexFilter === k ? 'on' : '',
+          ),
+        )
+        .join('')}</div>` +
+      `<div class="dxAreas" role="group" aria-label="地区筛选">` +
       [['', '全区'], ...Object.entries(region).slice(0, 6)]
         .map(([key, t]) => b(t, 'dexArea:' + key, key === area ? 'current' : ''))
         .join('') +
-      '</div><div class="tiles" id="tiles">' +
+      `</div></div>` +
+      '<div class="tiles dxGrid" id="tiles">' +
       dexTiles() +
       '</div>'
     )
@@ -2055,22 +2168,34 @@
     const remaining = chosen.filter((i) => !routeDone.includes(i)),
       a = B.itinerary(remaining)
     let h =
-      header('补图路线', chosen.length ? b(ic('copy') + ' 复制', 'copyroute', 'bare') : '') +
-      '<div class="page">'
+      header(
+        '补图路线',
+        chosen.length ? b(ic('copy', 15) + '复制', 'copyroute', 'chip dxCopyBtn') : '',
+        'map',
+        chosen.length ? '已选 ' + chosen.length + ' 只 · 按常驻章节合并' : '按常驻野外章节归并抓捕目标',
+      ) + '<div class="page dxRoutePage">'
     if (!chosen.length) {
       const { missing, normal, coverage } = DexGuide.progress()
-      const selected = dexFilter === 'shiny' ? missing : normal
-      const known = dexFilter === 'shiny' ? coverage.known : coverage.normalKnown
+      const wantShiny = dexFilter === 'shiny'
+      const selected = wantShiny ? missing : normal
+      const known = wantShiny ? coverage.known : coverage.normalKnown
       const pool = [
-        ...(known ? selected : dexFilter === 'shiny' ? coverage.pool : coverage.normalPool),
+        ...(known ? selected : wantShiny ? coverage.pool : coverage.normalPool),
       ].filter((i) => !area || get(i)?.region === area)
-      const best = B.itinerary(pool, '', true).plans.slice(0, 4)
+      const best = B.itinerary(pool, '', true).plans.slice(0, 6)
       h +=
-        '<div class="routeIntro">' +
-        sprite(25, 82) +
-        '<div><h3>这趟想抓谁？</h3><small>按常驻野外地点合并，轮换地点单独查图鉴。</small></div></div>' +
-        brief((known ? '优先补这些章节' : '同章可收集') + (dexFilter === 'shiny' ? ' · 异色' : '')) +
-        (best.length ? '' : '<p class="dxNothing">没有可合并的常驻野外地点。</p>') +
+        '<div class="routeIntro dxRouteIntro">' +
+        sprite(25, 48, wantShiny) +
+        '<div><strong>在左侧点「＋」自选目标，或直接采纳下方高密度章节</strong><small>自动按常驻野外地点合并同章精灵；每日轮换与特殊定点请看单只详情。</small></div>' +
+        `<div class="dxRouteKind">${b('普通', 'routeKind:normal', !wantShiny ? 'on' : '')}${b('异色', 'routeKind:shiny', wantShiny ? 'on' : '')}</div>` +
+        '</div>' +
+        brief(
+          (known ? '优先补这些章节' : '同章常驻可收集') +
+            (area ? ' · ' + region[area] : '') +
+            (wantShiny ? ' · 异色' : ' · 普通'),
+          pill(best.length ? '点章节一键加入路线' : '暂无可合并项'),
+        ) +
+        (best.length ? '<div class="dxChapterPicks">' : '<p class="dxNothing">当前筛选下没有可合并的常驻野外地点。</p>') +
         best
           .map(({ ch, items }) =>
             b(
@@ -2078,46 +2203,67 @@
                 ch +
                 ' 章 · ' +
                 esc(B.sources.get(ch)?.nameZh || '') +
-                '</strong><span class="stack">' +
+                '</strong><small>' +
+                esc(
+                  items
+                    .slice(0, 4)
+                    .map(([n]) => name(n))
+                    .join('、') + (items.length > 4 ? ' 等' : ''),
+                ) +
+                '</small></div><span class="dxMiniStack">' +
                 items
                   .slice(0, 5)
-                  .map(([n]) => sprite(n, 47))
+                  .map(([n]) => sprite(n, 34, wantShiny))
                   .join('') +
-                '</span></div>' +
+                '</span>' +
                 pill('＋ ' + items.length + ' 只', true),
               'chapter:' + items.map((i) => i[0]).join(','),
-              'row',
+              'row dxChapterRow',
             ),
           )
-          .join('')
+          .join('') +
+        (best.length ? '</div>' : '')
     } else {
       h += band(
         a.plans.length + ' 站',
-        '按章节合并',
-        '剩余 ' + remaining.length + ' / ' + chosen.length + ' 只',
+        '按章节合并路线',
+        '待抓 ' + remaining.length + ' / ' + chosen.length + ' 只',
         b('清空', 'clear', 'bare'),
       )
       const item = (n, s) =>
-        '<div class="stop">' +
+        '<div class="stop dxStop">' +
         b(
           routeDone.includes(n) ? '✓' : '',
           'check:' + n,
           'tick ' + (routeDone.includes(n) ? 'on' : ''),
           '勾选 ' + name(n),
         ) +
-        entry(n, s) +
-        b(ic('close', 14), 'add:' + n, 'bare', '移出 ' + name(n)) +
+        b(
+          sprite(n, 38, dexFilter === 'shiny') +
+            '<span class="rowWords"><strong>' +
+            esc(name(n)) +
+            '</strong><small>' +
+            esc(s) +
+            '</small></span>' +
+            types(n),
+          'mon:' + n,
+          'row',
+        ) +
+        b(ic('close', 14), 'add:' + n, 'bare dxRemoveStop', '移出 ' + name(n)) +
         '</div>'
       h += a.plans
         .map(
-          ({ ch, items }, i) =>
+          ({ ch, items }) =>
             brief('第 ' + ch + ' 章 · ' + esc(B.sources.get(ch)?.nameZh || ''), pill(items.length + ' 只')) +
-            items.map(([n, w]) => item(n, places(w))).join(''),
+            '<div class="dxStopGroup">' +
+            items.map(([n, w]) => item(n, places(w))).join('') +
+            '</div>',
         )
         .join('')
       if (a.other.length)
         h +=
-          brief('其他获取方式') +
+          brief('其他获取方式', pill(a.other.length + ' 只')) +
+          '<div class="dxStopGroup">' +
           a.other
             .map((n) =>
               item(
@@ -2128,9 +2274,14 @@
                   '查获取条件',
               ),
             )
-            .join('')
+            .join('') +
+          '</div>'
       if (routeDone.length)
-        h += brief('已勾选', pill('仅记录在本机')) + routeDone.map((n) => item(n, '已完成')).join('')
+        h +=
+          brief('已完成勾选', pill('仅记录在本机')) +
+          '<div class="dxStopGroup is-done">' +
+          routeDone.map((n) => item(n, '已完成')).join('') +
+          '</div>'
     }
     return h + '</div>'
   }
@@ -2186,49 +2337,92 @@
       t = S.targets.find((t) => t.id === id),
       l = m.legendInfo
     if (!m) return header('图鉴') + '<p>暂无资料</p>'
-    const link = (o, before) =>
-      entry(o.id, (before ? '由此进化 · ' : '进化为 · ') + o.cond) +
-      (o.itemSource?.first?.zh
-        ? '<details class="details"><summary>道具在哪拿</summary><p>' +
-          esc(o.itemSource.first.zh) +
-          '</p></details>'
-        : '')
+    const evoRow = (o, before) =>
+      `<div class="dxEvoItem">${b(
+        sprite(o.id, 40, shade) +
+          '<span class="rowWords"><strong>' +
+          esc(name(o.id)) +
+          '</strong><small>' +
+          esc((before ? '前身 · ' : '进化 · ') + o.cond) +
+          '</small></span>' +
+          types(o.id) +
+          ic('next', 14),
+        'mon:' + o.id,
+        'row dxEvoRow',
+      )}${
+        o.itemSource?.first?.zh
+          ? '<details class="dxItemWhere"><summary>进化道具来源</summary><p>' +
+            esc(o.itemSource.first.zh) +
+            '</p></details>'
+          : ''
+      }</div>`
+    const inRoute = chosen.includes(id)
+    const movesList = m.learn401 || m.topMoves || []
     return (
-      header(name(id), star(id), '', '#' + m.num + ' · ' + (region[m.region] || '')) +
-      '<div class="page">' +
-      `<div class="focus">${b(sprite(id, 110, shade), 'shade', '', '切换普通和异色')}<div><b>${types(id)}</b><small>${m.nameEn}</small>${pill(S.normal.has(id) ? '已登记' : '未登记', S.normal.has(id))}${pill(S.shiny.has(id) ? '✦ 异色' : '缺异色', S.shiny.has(id))}</div>${b(shade ? '看普通' : '看异色', 'shade', 'bare')}</div>
- <div class="inline profileBtns">${t ? b('挑战配队', 'fight:' + id + ':' + (t.elite ? t.next : 6), 'primary') : ''}${b(chosen.includes(id) ? '查看路线' : '＋ 补图路线', chosen.includes(id) ? 'go:route' : 'add:' + id, 'chip')}${b('算培养', 'budget:' + id, 'chip')}</div>` +
+      header(
+        name(id),
+        (mode !== 'dex' ? b(ic('dex', 14) + '全图鉴', 'dexBrowse:' + id, 'chip') : '') + star(id),
+        '',
+        padNum(m.num) + ' · ' + (region[m.region] || '形态'),
+      ) +
+      '<div class="page dxProfile">' +
+      `<div class="dxHero">${b(
+        sprite(id, 64, shade),
+        'shade',
+        'dxAvatar ' + (shade ? 'is-shiny' : ''),
+        '点击切换普通与异色立绘',
+      )}<div class="dxHeroMeta"><div class="dxHeroTop"><b>${types(id)}</b><small>${esc(m.nameEn || '')}</small></div><div class="dxHeroPills">${pill(S.normal.has(id) ? '✓ 普通已登记' : '普通未登记', S.normal.has(id))}${pill(S.shiny.has(id) ? '✦ 异色已登记' : '异色未登记', S.shiny.has(id))}</div></div>${b(
+        (shade ? '✦ 异色' : '普通') + ' · 切换',
+        'shade',
+        'chip dxShadeBtn ' + (shade ? 'on' : ''),
+      )}</div>` +
+      `<div class="dxActions">${t ? b(ic('shine', 14) + '挑战配队', 'fight:' + id + ':' + (t.elite ? t.next : 6), 'primary') : ''}${b(
+        (inRoute ? '✓ 已在路线' : '＋ 加入路线'),
+        'add:' + id,
+        'chip ' + (inRoute ? 'on' : ''),
+      )}${chosen.length ? b(ic('map', 14) + '看路线 (' + chosen.length + ')', 'go:route', 'chip') : ''}${b(
+        ic('grow', 14) + '算培养',
+        'budget:' + id,
+        'chip',
+      )}</div>` +
       ratingHint(id) +
       (id === 385
         ? brief('每日心愿', pill(S.wish?.done ? '今日已领' : '每日 1 次', !!S.wish && !S.wish.done)) +
           wishPoolHtml(wishRankPick ?? S.wish?.rank ?? 5, 'wishMonRank')
         : '') +
       (l
-        ? brief('获取条件') + '<b>' + esc(l.place) + '</b> ' + esc(l.env) + '<p>' + esc(l.cond) + '</p>'
+        ? brief('获取条件') +
+          `<div class="dxCard dxLegendCard"><div><b>${esc(l.place)}</b>${l.env ? `<span class="pill">${esc(l.env)}</span>` : ''}</div><p>${esc(l.cond)}</p></div>`
         : '') +
       (m.habitats.length
-        ? brief('出没地点') +
-          m.habitats.map((t) => '<p class="spotNote">' + ic('pin', 16) + esc(t) + '</p>').join('')
+        ? brief('出没地点', pill(m.habitats.length + ' 处')) +
+          `<div class="dxCard dxSpots">${m.habitats.map((t) => '<div class="dxSpot">' + ic('pin', 14) + '<span>' + esc(t) + '</span></div>').join('')}</div>`
         : '') +
       (m.evoFrom || m.evoTo.length
-        ? brief('进化') +
-          (m.evoFrom ? link(m.evoFrom, true) : '') +
-          m.evoTo.map((o) => link(o, false)).join('')
+        ? brief('进化链') +
+          '<div class="dxCard dxEvos">' +
+          (m.evoFrom ? evoRow(m.evoFrom, true) : '') +
+          m.evoTo.map((o) => evoRow(o, false)).join('') +
+          '</div>'
         : '') +
       brief('种族值', pill('合计 ' + m.bst)) +
+      '<div class="dxCard dxStats">' +
       Object.entries(m.stats)
         .map(
           ([k, v]) =>
-            `<div class="stat"><span>${prop[k]}</span><progress value="${v}" max="255"></progress><b>${v}</b></div>`,
+            `<div class="dxStat"><span>${prop[k]}</span><i style="--w:${Math.min(100, Math.round((v / 200) * 100))}%"></i><b>${v}</b></div>`,
         )
         .join('') +
-      brief('升级招式', pill('威力 / 命中')) +
-      (m.learn401 || m.topMoves || [])
-        .map(
-          (x) =>
-            `<div class="rewardRow"><span>Lv.${x.lv}　${x.nameZh}</span><small>${x.typeZh || ''}</small><b>${x.power || '—'} / ${x.acc || '—'}</b></div>`,
-        )
-        .join('') +
+      '</div>' +
+      brief('升级招式', pill(movesList.length + ' 招 · 威力 / 命中')) +
+      '<div class="dxCard dxMoves">' +
+      (movesList
+        .map((x) => {
+          const tColor = Object.values(D.meta.types).find((t) => t.zh === x.typeZh)?.color || '#5890a6'
+          return `<div class="dxMove"><span class="dxMoveLv">Lv.${x.lv}</span><strong>${esc(x.nameZh)}</strong>${x.typeZh ? `<i class="type" style="--t:${tColor}">${esc(x.typeZh)}</i>` : '<span></span>'}<b>${x.power || '—'}<small> / ${x.acc || '—'}</small></b></div>`
+        })
+        .join('') || '<p class="dxNothing">暂无招式记录</p>') +
+      '</div>' +
       '</div>'
     )
   }
@@ -2269,6 +2463,7 @@
   const toolsList = [
     ['nav:ranks', '精灵评分', 'medal', '属性榜 潜力 排行榜 scorer'],
     ['nav:swap', '交换推荐', 'sync', '我想换 交换 异色 换入 进化链'],
+    ['go:arena', '自选试阵 · 胜率测试', 'bolt', '自选配队 自选配对 测试 胜率 模拟 试算 阵容 禁招 试阵'],
     ['go:day', '今日清单', 'flag', '每日 日常'],
     ['go:saved', '队伍夹', 'save', '保存 阵容'],
     ['go:box', '我的 Box', 'box', '存档 导入 同步'],
@@ -2289,6 +2484,7 @@
       'star',
       desc + ' ' + ({ taste: '口味 方块', rest: '离线 神兽 盖欧卡', casino: '游戏厅 转轴' }[k] || ''),
     ]),
+    ['go:updates', '版本更新', 'flag', '更新公告 版本公告 更新日志 攻略更新 新功能 1.2.0 1.1.0 0.6.41'],
   ]
   function toolGrid(q) {
     const rows = toolsList.filter(([, t, , hint]) => (t + hint).toLowerCase().includes(q))
@@ -2306,11 +2502,11 @@
         .join('') +
       '</div>'
     return (
-      group('每日配队', toolsList.slice(8, 13)) +
+      group('每日配队', toolsList.slice(9, 14)) +
       brief('更多玩法') +
       quickTools() +
-      group('图鉴与队伍', toolsList.slice(0, 8)) +
-      (Site.publicPage ? '' : group('本机维护', [['go:updates', '攻略更新', 'timer']]))
+      group('图鉴与队伍', toolsList.slice(0, 9)) +
+      group('版本公告', [['go:updates', '版本更新', 'flag']])
     )
   }
   function kitMain() {
@@ -2565,7 +2761,7 @@
               x.best +
               ' 层',
             false,
-            x,
+            { ...x, theme: r.theme, floor: r.floor },
           ),
         )
         .join('')
@@ -2663,8 +2859,147 @@
   function mountCaveRanks() {
     drawCaveRanks()
   }
+  const ANNOUNCEMENTS = [
+    {
+      ver: '1.2.0',
+      tag: '当前版本',
+      sub: '规则基线 0.6.41',
+      title: '全玩法实战工具与图鉴规划升级',
+      intro:
+        '围绕日常减负与阵容深挖全面升级，补齐自由试阵、地下十二洞逐洞测算、培育屋一体化和六区异色加成规划。',
+      items: [
+        [
+          '自选试阵 · 胜率测试',
+          '支持从我的 Box 自由组队，或从任意推荐队伍一键带入试阵；可随时调整站位、开关禁招、切换口味或模拟满练，实测神兽对战、每周备战、糖果工厂、方块首领、地下通道与每日团战六大场景的胜率及耗时。',
+        ],
+        [
+          '地下通道 · 逐洞配队与派遣复盘',
+          '新增 12 个主题洞窟的逐洞三人模拟，支持切换「我的 Box」与「全图鉴满练参考」，可中途暂停并在未刷新页面前自动保留已算完结果；新增「已派队伍」复盘历史到达层数。',
+        ],
+        [
+          '培育屋 · 孵蛋与冲级一体化',
+          '整合异色孵蛋概率、孵化槽位规划、寄放极速冲级预计耗时以及双辅助位加成搭配推荐。',
+        ],
+        [
+          '图鉴补全与六区异色加成',
+          '新增关都至卡洛斯六大地区异色加成阶段规划，支持按进化、交换、孵蛋、地图、团体战、神兽等获取方式筛选补图路线。',
+        ],
+        [
+          '910 形态实战评分与数据校准',
+          '同步 0.6.41 全图鉴面板与等级招式规则，按神兽、地下通道、对战塔、糖果工厂四维实战表现重算综合榜、分项榜与推荐口味，联动培养材料预算。',
+        ],
+        [
+          '日常与更多玩法升级',
+          '方块首领支持读取同步日历或手选首领与口味；糖果工厂提供免培养首推队及下一档培养方案；对战塔新增奖励预览与爬塔用料核算；神兽对战支持省时队与高胜率队对比及首通宝石智能排序；宝可方块新增属性筛选、完成标记与两种停手方案；游戏城新增两条五线代币路线。',
+        ],
+      ],
+      links: [
+        ['自选试阵', 'go:arena'],
+        ['逐洞配队', 'go:caveRanks'],
+        ['培育屋', 'go:nursery'],
+        ['图鉴补全', 'nav:dex'],
+        ['精灵评分', 'nav:ranks'],
+        ['宝可方块', 'go:taste'],
+      ],
+    },
+    {
+      ver: '1.1.0',
+      tag: '架构与图库',
+      sub: '同步助手分离',
+      title: '全形态双色精灵图与网页独立化',
+      intro: '配队引擎与攻略界面全部迁入网页本地运行，普通攻略更新只需刷新页面，无需重复安装扩展。',
+      items: [
+        [
+          '1,820 张普通与异色精灵图实装',
+          '覆盖全部 910 个图鉴形态的普通与异色像素图标，在图鉴、排行榜、配队卡片与每周备战中全面支持双态展示。',
+        ],
+        [
+          '网页端与 Box 同步助手解耦',
+          'Chrome / Edge 同步助手精简为仅在手动点击时读取游戏进度与检查助手版本；原始存档只留在当前浏览器内存中计算，不向服务器上传。',
+        ],
+        [
+          '每周备战专页上线',
+          '集中整合周二传说超级团体战、阿尔宙斯三相及世界首领各护盾阶段的针对性配队与阶段提示。',
+        ],
+      ],
+      links: [
+        ['每周备战', 'go:weekly'],
+        ['我的 Box', 'go:box'],
+      ],
+    },
+    {
+      ver: '1.0.0',
+      tag: '首发上线',
+      sub: '龙猫来了 · 冒险手册',
+      title: '今日攻略、神兽六档配队与市场交换',
+      intro: '无需导入存档即可查图鉴、评分与神兽满练样本；同步 Box 后即可使用个人配队与日常规划。',
+      items: [
+        [
+          '今日攻略与日常一键配队',
+          '打开即看当日待办清单与每日超级团体战倒计时，支持一键计算日常推荐阵容并将常用队伍收藏至队伍夹。',
+        ],
+        [
+          '神兽六档配队与交换工具箱',
+          '上线 75 个神兽目标的精英五档与异色挑战配队、市场交换推荐，以及超级石收藏、已挂订单匹配时间等存档工具。',
+        ],
+      ],
+      links: [
+        ['今日攻略', 'go:day'],
+        ['神兽对战', 'nav:catch'],
+        ['交换推荐', 'nav:swap'],
+      ],
+    },
+  ]
+  function updatesPage() {
+    const version = document.querySelector('meta[name="handbook-version"]')?.content || ANNOUNCEMENTS[0].ver
+    return (
+      '<div class="page upPage">' +
+      '<section class="upBanner">' +
+      '<div class="upBannerMain">' +
+      '<div class="upMeta">' +
+      pill('手册 v' + esc(version), true) +
+      pill('游戏规则 0.6.41') +
+      buildLabel() +
+      '</div>' +
+      '<h3>龙猫来了 · 中文版本更新公告</h3>' +
+      '<p>日常攻略、评分榜与配队算法随网页实时更新，直接刷新页面即可生效；仅在同步助手提示有新版时才需覆盖解压插件。</p>' +
+      '</div>' +
+      '<div class="upBannerActions">' +
+      b(ic('box', 16) + ' 我的 Box', 'go:box', 'chip') +
+      b(ic('sync', 16) + ' 同步进度', 'sync', 'primary') +
+      '</div>' +
+      '</section>' +
+      ANNOUNCEMENTS.map(
+        (rel, idx) =>
+          `<article class="upCard ${idx === 0 ? 'latest' : ''}">` +
+          '<header class="upHead">' +
+          `<div class="upVer"><strong>v${esc(rel.ver)}</strong><span class="upBadge ${idx === 0 ? 'now' : ''}">${esc(rel.tag)}</span><small>${esc(rel.sub)}</small></div>` +
+          `<h3>${esc(rel.title)}</h3>` +
+          `<p class="upIntro">${esc(rel.intro)}</p>` +
+          '</header>' +
+          '<ul class="upList">' +
+          rel.items
+            .map(([head, body]) => `<li><strong>${esc(head)}</strong><span>${esc(body)}</span></li>`)
+            .join('') +
+          '</ul>' +
+          (rel.links?.length
+            ? '<div class="upLinks"><small>直达功能：</small>' +
+              rel.links.map(([label, act]) => b(label + ' ' + ic('next', 13), act, 'chip')).join('') +
+              '</div>'
+            : '') +
+          '</article>',
+      ).join('') +
+      (Site.publicPage
+        ? ''
+        : '<details class="upMaint" id="upMaint"><summary>本机维护 · 上游规则对账</summary><div class="upMaintBody" id="upMaintBody"></div></details>') +
+      '</div>'
+    )
+  }
   function mountUpdates() {
-    const host = $('#afterPage')
+    if (Site.publicPage) return
+    const box = $('#upMaint'),
+      host = $('#upMaintBody')
+    if (!box || !host) return
     const req = async (path, head = '') => {
       const r = await fetch('/upstream' + path, {
         method: 'POST',
@@ -2674,7 +3009,7 @@
       return r.json()
     }
     async function run(path, head) {
-      host.innerHTML = '<p>正在核对版本…</p>'
+      host.innerHTML = '<p class="note">正在核对上游规则模块…</p>'
       try {
         if (head) {
           const r = await req(path, head)
@@ -2684,27 +3019,33 @@
           return
         }
         const r = await req(path)
+        const mods = r.modules?.length ? '涉及模块：' + esc(r.modules.join(' · ')) : '未检测到核心模块差异'
         host.innerHTML =
-          '<label><input type="checkbox" id="autoCheck" ' +
+          '<label class="upCheck"><input type="checkbox" id="autoCheck" ' +
           (read('checkUpstream', true) ? 'checked' : '') +
-          '> 自动检查参考攻略更新</label><h3>' +
-          (r.changed ? '参考攻略有更新' : '已与参考版本一致') +
-          '</h3><p>' +
-          esc(r.modules.join(' · ')) +
+          '> 自动检查上游规则变动</label><p><strong>' +
+          (r.changed ? '上游参考库有新变动，可按模块做本机只读核验' : '当前已与参考规则基线一致') +
+          '</strong></p><p class="note">' +
+          mods +
           '</p>' +
-          r.changes.map((x) => '<p>' + esc(x.id + ' ' + x.title) + '</p>').join('') +
-          (r.changed ? '<button class="primary" id="checkLocal">在本机启动 Codex 只读核验</button>' : '')
+          (r.changed ? '<button class="primary" type="button" id="checkLocal">在本机启动只读核验</button>' : '')
         host.querySelector('#autoCheck').onchange = (e) => save('checkUpstream', e.target.checked)
         if (r.changed) host.querySelector('#checkLocal').onclick = () => run('/review', r.head)
       } catch {
-        host.textContent = '暂时无法检查，请稍后重试。'
+        host.textContent = '暂时无法连接上游检查，请稍后重试。'
       }
     }
-    run('/check')
+    let loaded = false
+    box.ontoggle = () => {
+      if (box.open && !loaded) {
+        loaded = true
+        run('/check')
+      }
+    }
   }
   const panels = {
     caveRanks: caveView,
-    ...(Site.publicPage ? {} : { updates: () => toolPage('攻略更新', '') }),
+    updates: () => header('版本更新', b('工具箱', 'nav:kit', 'bare'), 'flag', '龙猫来了 · 中文更新公告') + updatesPage(),
     ...Object.fromEntries(
       SnapshotTools.list().map(([k, [, t]]) => [
         k,
@@ -2728,9 +3069,29 @@
     dexPlan: () =>
       header(
         '图鉴补全',
-        `<div class="dxNav">${b(ic('map', 16) + '按地图', 'dexMap', 'chip')}${b(ic('dex', 16) + '查图鉴', 'dexBrowse', 'chip')}</div>`,
+        `<div class="dxNav">${b(ic('dex', 16) + '查图鉴', 'dexBrowse', 'primary dxBrowseBtn')}</div>`,
+        'dex',
+        '六区异色加成 · 阶段补全规划',
       ) + '<div class="page"><div data-dex-plan></div></div>',
     saved,
+    arena: () =>
+      header(
+        '自选试阵',
+        b('队伍夹' + (plans.length ? ' ' + plans.length : ''), 'go:saved', 'chip') +
+          b('工具箱', 'nav:kit', 'bare'),
+        'bolt',
+        '从我的 Box 自由配队 · 改站位 / 禁招 / 练度实测胜率',
+      ) +
+      Arena.page(
+        S,
+        {
+          ...uiApi,
+          b,
+          flash,
+          register: (...args) => clickRows.push(teamSet(...args)) - 1,
+        },
+        plans,
+      ),
     caves: caveView,
     box: boxPanel,
     candy: () => compactDaily('candy'),
@@ -3290,12 +3651,16 @@
     else navigate('nav', 'kit', null, true)
     history.replaceState({ view: state(), depth: 0 }, '', key === 'eggs' ? '#nursery' : location.href)
   }
-  function updateRoute() {
+  function updateRoute(stayOnCurrent = false) {
     save('routeSet', chosen)
     routeDone = save(
       'routeDone',
       routeDone.filter((n) => chosen.includes(n)),
     )
+    if (stayOnCurrent && panel !== 'route') {
+      render(true, true)
+      return
+    }
     if (panel === 'mon') return navigate('go', 'route')
 
     panel = 'route'
@@ -3305,8 +3670,51 @@
     const [k, a, v] = code.split(':'),
       n = +a
     if (pop.open) pop.close()
-    if (k === 'mon' && panel === 'dexPlan') dexFilter = dexPlanState.view === 'normal' ? 'normal' : 'shiny'
+    if (k === 'mon' && panel === 'dexPlan') {
+      const { coverage } = DexGuide.progress()
+      dexFilter =
+        dexPlanState.view === 'normal'
+          ? coverage.normalKnown
+            ? 'normal'
+            : 'all'
+          : coverage.known
+            ? 'shiny'
+            : 'all'
+      area = get(n)?.region === dexPlanState.region ? dexPlanState.region : ''
+      term = ''
+      wideView = save('readerWidedex', false)
+    }
     if (k === 'duelChoice') return DuelPlans.choose($('[data-expanded] .dgCompare'), a)
+    if (k === 'ar') {
+      Arena.act(
+        code,
+        S,
+        {
+          ...uiApi,
+          b,
+          flash,
+          register: (...args) => clickRows.push(teamSet(...args)) - 1,
+        },
+        plans,
+      )
+      return
+    }
+    if (k === 'tryTeam') {
+      const picked = clickRows[n]
+      if (!picked) return
+      Arena.importLineup(picked, S)
+      return navigate('go', 'arena')
+    }
+    if (k === 'arenaBoss') {
+      Arena.importLineup(
+        {
+          title: name(+a) + ' · ' + ((+v || 6) === 6 ? '异色挑战' : '精英 ' + stage[+v]),
+          sim: { scene: 'hunt', target: +a || 382, tier: +v || 6 },
+        },
+        S,
+      )
+      return navigate('go', 'arena')
+    }
     if (k === 'fight') return openDuel(+a, +v)
     if (k === 'wk' && panel === 'weekly') {
       Weekly.change(S, a, v)
@@ -3336,13 +3744,34 @@
         Swaps.want(n)
         return navigate('nav', 'swap')
       case 'dexMap':
-      case 'dexBrowse':
-        dexFilter = k === 'dexMap' && DexGuide.progress().coverage.known ? 'shiny' : 'all'
+      case 'dexBrowse': {
+        dexFilter = 'all'
         area = term = ''
-        return navigate('go', 'route', k === 'dexBrowse' ? 'browse' : '')
+        wideView = save('readerWidedex', false)
+        const pick = get(n) ? n : mode === 'dex' && panel === 'mon' && get(id) ? id : D.dex[0]?.id || 1
+        const before = state()
+        mode = 'dex'
+        panel = 'mon'
+        id = pick
+        shade = false
+        phoneSheet = !!get(n)
+        history.replaceState({ view: before, depth: history.state?.depth || 0 }, '')
+        history.pushState({ view: state(), depth: (history.state?.depth || 0) + 1 }, '', '#mon/' + id)
+        render()
+        return
+      }
+      case 'dexDetail': {
+        const pick = get(id) ? id : dexRowsList().list[0]?.m.id || D.dex[0]?.id || 1
+        return navigate('mon', pick)
+      }
+      case 'routeKind':
+        dexFilter = a === 'shiny' ? 'shiny' : 'normal'
+        render(true, true)
+        return
       case 'dexArea':
         area = a
-        render(true)
+        syncDexSelection()
+        render(true, true)
         if ($('.library')) $('.library').scrollTop = 0
         return
       case 'places':
@@ -3353,8 +3782,10 @@
         return toggleReader()
       case 'need':
         if (panel === 'dexPlan') {
-          dexFilter = 'shiny'
-          area = term = ''
+          dexFilter = DexGuide.progress().coverage.known ? 'shiny' : 'all'
+          area = dexPlanState.region || ''
+          term = ''
+          wideView = save('readerWidedex', false)
         }
         chosen = [...new Set([...chosen, ...a.split(',').map(Number)])]
         save('routeSet', chosen)
@@ -3685,13 +4116,21 @@
         break
       case 'dexFilter':
         dexFilter = a
+        syncDexSelection()
         render(true, true)
         if ($('.library')) $('.library').scrollTop = 0
         return
-      case 'add':
+      case 'add': {
+        const added = !chosen.includes(n)
         chosen = toggle(chosen, n)
+        if (panel !== 'route') {
+          updateRoute(true)
+          flash(added ? '已加入补图路线 · 共 ' + chosen.length + ' 只' : '已移出补图路线')
+          return
+        }
         updateRoute()
         return
+      }
       case 'clear': {
         const old = chosen,
           done = routeDone
@@ -3742,6 +4181,7 @@
     }
   })
   document.addEventListener('input', ({ target: t }) => {
+    if (panel === 'arena' && Arena.handleInput(t, S)) return
     if (t.id === 'duSearch') {
       term = t.value
       id = 0

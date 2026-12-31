@@ -1851,7 +1851,7 @@ div.loanRow {
   contain-intrinsic-block-size: auto 78px;
 }
 .dexTile {
-  contain-intrinsic-block-size: auto 172px;
+  contain-intrinsic-block-size: auto 104px;
 }
 @media (min-width: 1330px) {
   .fightTiles {
@@ -3057,3 +3057,160 @@ button.guideRow:hover .mon {
 #journey .caveTypes {display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
 #journey .caveTypes i.type {display:inline-block;min-width:0;margin:0;font-size:11px;line-height:1.5;padding:1px 6px}
 #journey .rankCave .caveTypes {display:inline-flex;vertical-align:middle;margin:0 6px}
+
+#journey .upPage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#journey .upBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f7f1ff 0%, #fff7fa 100%);
+  border: 1px solid #eadcf6;
+  box-shadow: var(--ch-shadow);
+}
+#journey .upBannerMain {
+  flex: 1 1 420px;
+}
+#journey .upMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#journey .upBanner h3 {
+  font-size: 19px;
+  color: #493259;
+  margin: 0 0 4px;
+}
+#journey .upBanner p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--soft);
+}
+#journey .upBannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#journey .upCard {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: var(--ch-shadow);
+}
+#journey .upCard.latest {
+  border-color: #dcc8f4;
+}
+#journey .upHead {
+  padding-bottom: 14px;
+  border-bottom: 1px dashed #ece2f2;
+}
+#journey .upVer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#journey .upVer strong {
+  font-size: 20px;
+  font-weight: 850;
+  color: #633c96;
+  font-variant-numeric: tabular-nums;
+}
+#journey .upBadge {
+  font-size: 12px;
+  font-weight: 750;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f3edf9;
+  color: #6a5283;
+}
+#journey .upBadge.now {
+  background: #ede1ff;
+  color: #5e3199;
+}
+#journey .upHead h3 {
+  font-size: 18px;
+  color: var(--ink);
+  margin: 0 0 4px;
+}
+#journey .upIntro {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--soft);
+}
+#journey .upList {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 11px;
+}
+#journey .upList li {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #fcfafd;
+  border: 1px solid #f1e9f6;
+  line-height: 1.65;
+}
+#journey .upList li strong {
+  display: block;
+  font-size: 14.5px;
+  color: #4a335a;
+  margin-bottom: 2px;
+}
+#journey .upList li span {
+  display: block;
+  font-size: 13.5px;
+  color: #665671;
+}
+#journey .upLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #f3ecf7;
+}
+#journey .upMaint {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 16px;
+  background: #fcfbfd;
+  color: var(--soft);
+  font-size: 13.5px;
+}
+#journey .upMaint summary {
+  cursor: pointer;
+  font-weight: 700;
+  user-select: none;
+}
+#journey .upMaintBody {
+  margin-top: 10px;
+  white-space: pre-wrap;
+}
+#journey .upCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  #journey .upBanner,
+  #journey .upCard {
+    padding: 15px 16px;
+  }
+}

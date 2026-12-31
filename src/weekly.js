@@ -390,7 +390,7 @@
         ${meta}</article>`
       })
       .join('')
-    return `<div class="wkSquad ${compact ? 'wkSquadCompact' : ''}"><div class="wkLine wkSquadHead"><div class="wkActions"><h3>${esc(title)}</h3>${b(ic('copy', 15), 'copy:' + idx, 'round', '复制阵容')}${b(ic('save', 15), 'store:' + idx, 'round', '存入队伍夹')}${delta ? `<span class="wkGain">${esc(delta)}</span>` : ''}${legend ? '<span class="wkLegend">左上为站位 · 右上为单兵适性（最高 100）· 条形为全场伤害占比</span>' : ''}</div><div class="wkAmount">${amount}</div></div><div class="wkTeam">${cards}</div></div>`
+    return `<div class="wkSquad ${compact ? 'wkSquadCompact' : ''}"><div class="wkLine wkSquadHead"><div class="wkActions"><h3>${esc(title)}</h3>${b(ic('bolt', 13) + ' 自选测胜率', 'tryTeam:' + idx, 'dgTryBtn', '带着这套阵容去自选试阵台调换成员或禁招测算')}${b(ic('copy', 15), 'copy:' + idx, 'round', '复制阵容')}${b(ic('save', 15), 'store:' + idx, 'round', '存入队伍夹')}${delta ? `<span class="wkGain">${esc(delta)}</span>` : ''}${legend ? '<span class="wkLegend">左上为站位 · 右上为单兵适性（最高 100）· 条形为全场伤害占比</span>' : ''}</div><div class="wkAmount">${amount}</div></div><div class="wkTeam">${cards}</div></div>`
   }
   function training(r, ui) {
     const { fmt, sprite, esc, name, pct } = ui
@@ -681,5 +681,20 @@
           : ui.loadView(job)
     return `<div class="page wkPage">${!fresh ? ask : ''}${intro}${body}</div>`
   }
-  globalThis.Weekly = { initial, options, change, page, links, tabs, goalPanel, finishTime }
+  function simContext(S) {
+    const { s, view } = context(S)
+    if (s.kind === 'tower') return null
+    if (s.kind === 'mega') return { scene: 'weekly', weeklyKind: 'mega', target: s.target, tier: s.megaTier }
+    if (s.stage === 'worldCatch') return { scene: 'weekly', weeklyKind: 'worldCatch', target: 493, tier: 7 }
+    if (s.stage === 'trio') return { scene: 'weekly', weeklyKind: 'trio', target: 493, tier: s.tier, types: s.types.slice() }
+    const second = s.stage === 'second'
+    return {
+      scene: 'weekly',
+      weeklyKind: second ? 'second' : 'shield',
+      target: 493,
+      boost: second ? 1 : view.arceus.shield?.boost || 1,
+      shieldType: second ? s.type : '',
+    }
+  }
+  globalThis.Weekly = { initial, options, change, page, links, tabs, goalPanel, finishTime, simContext }
 })()

@@ -111,7 +111,7 @@
       const ix = canCopy ? register(team, label, c.label, { ...pick, team, value: prob }) : -1
       const tools =
         canCopy && ic
-          ? `<span class="fgMiniBtns">${b(ic('save', 14), 'store:' + ix, 'round', '存入队伍夹')}${b(ic('copy', 14), 'copy:' + ix, 'round', '复制阵容')}</span>`
+          ? `<span class="fgMiniBtns">${b(ic('bolt', 12) + ' 试阵', 'tryTeam:' + ix, 'dgTryBtn', '带着这套阵容去自选测到达率')}${b(ic('save', 14), 'store:' + ix, 'round', '存入队伍夹')}${b(ic('copy', 14), 'copy:' + ix, 'round', '复制阵容')}</span>`
           : ''
       return `<div class="fgOrderBar"><span>出场顺序</span><div class="fgOrderMons">${team
         .map(

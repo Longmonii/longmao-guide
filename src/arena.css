@@ -1,0 +1,83 @@
+/* 龙猫来了 · 自选试阵台 */
+#journey .arPage { display: flex; flex-direction: column; gap: 12px; padding-bottom: 30px; }
+#journey .arCard { background: #fffefd; border: 1px solid #ece0f2; border-radius: 18px; padding: 13px 15px; box-shadow: var(--ch-shadow); display: flex; flex-direction: column; gap: 10px; }
+.arScenes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+#journey .arScene { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 14px; background: #faf6fe; border: 1px solid #eae0f4; color: #5b4768; }
+#journey .arScene span { display: flex; align-items: center; gap: 5px; font-size: 13.5px; }
+#journey .arScene small { font-size: 11px; color: #7c6b87; }
+#journey .arScene.on { background: linear-gradient(145deg, #efe4ff, #fff5f7); border-color: #8f68c4; color: #502f80; box-shadow: inset 0 -2px #d8c2f6; }
+.arHero, .arRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.arHero { background: #faf7fe; border: 1px solid #ede3f5; border-radius: 14px; padding: 8px 12px; }
+.arHero small, .arCard h3 + small, .arMuted { color: var(--soft); font-size: 12px; display: block; }
+.arBetween { justify-content: space-between; }
+.arRight { margin-left: auto; }
+.arBtns, .arTypes, .arMoveGrid { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#journey .arType { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--t) 13%, white); color: color-mix(in srgb, var(--t) 82%, #2c1e38); border: 1px solid color-mix(in srgb, var(--t) 30%, white); }
+#journey .arType.on { background: var(--t); color: white; border-color: var(--t); }
+.arBosses, .arSaved { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 7px; max-height: 240px; overflow-y: auto; }
+#journey .arBoss { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 9px; border-radius: 12px; background: #fcfafe; border: 1px solid #eadff2; }
+#journey .arBoss.on { background: #f1e6ff; border-color: #8861be; }
+.arBoss b { display: block; font-size: 13px; }
+.arStep { display: inline-flex; align-items: center; gap: 5px; background: #f7f2fc; padding: 3px 7px; border-radius: 12px; }
+#journey .arStep button { padding: 3px 8px; border-radius: 8px; background: white; border: 1px solid #e2d3ee; font-size: 12px; font-weight: 700; }
+.arStep input { width: 56px; text-align: center; padding: 3px 5px; border-radius: 8px; border: 1px solid #ccb8e4; font-weight: 700; }
+.arLabel { font-size: 12.5px; font-weight: 700; color: #644f73; }
+.arBadge { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+.arBadge.ok { background: #e3f7ee; color: #137558; }
+.arBadge.warn { background: #fff0e5; color: #b5452a; }
+.arBench { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.arBench.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.arBench.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#journey .arSlot { position: relative; display: flex; flex-direction: column; border-radius: 15px; border: 1px solid #eadcf0; background: #fcfafe; min-width: 0; }
+#journey .arSlot.picking { border: 2px solid #8659c2; box-shadow: 0 0 0 3px #dec8fb66; }
+#journey .arSlot.tuning { border-color: #7953ad; background: #f7f1ff; }
+#journey .arSlot.isLoan { background: #fffcf2; border-color: #f1daa5; }
+#journey .arSlot.isEd { background: #f4fcf8; border-color: #b5e1ce; }
+#journey .arEmpty { align-items: center; justify-content: center; gap: 5px; min-height: 168px; border-style: dashed; color: #7a6689; padding: 10px 6px; }
+.arPos { font-style: normal; font-size: 11px; font-weight: 800; width: 18px; height: 18px; border-radius: 6px; background: #efe6fb; color: #6b449b; display: grid; place-items: center; }
+.arEmpty .arPos { position: absolute; top: 6px; left: 6px; }
+.arSlotTop { display: flex; align-items: center; gap: 4px; padding: 5px 6px 0; }
+.arSrc { font-size: 11px; font-weight: 650; color: #7a638b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arArrows { margin-left: auto; display: flex; gap: 2px; }
+#journey .arArrows button { width: 19px; height: 19px; padding: 0; border-radius: 6px; font-size: 11px; background: #f3ecf9; }
+#journey .arSlotBody { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 5px 6px; background: none; text-align: center; flex: 1; }
+.arTaste, .arBan { font-size: 11px; border-radius: 6px; padding: 1px 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arTaste { color: #7953ad; background: #f3ecfb; }
+.arBan { color: #b4475f; background: #fdecef; }
+.arSlotFoot { display: grid; grid-template-columns: 1fr auto; gap: 4px; padding: 4px 5px 5px; border-top: 1px solid #f0e6f5; }
+#journey .arSlotFoot button { font-size: 11px; padding: 3px 6px; border-radius: 7px; background: #f5effb; color: #694989; }
+#journey .arSlotFoot button.on { background: #7953ad; color: white; }
+.arTune, .arDrawer { background: #faf6ff; border: 1px solid #e2d4f3; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+#journey .arMove { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 11px; background: white; border: 1px solid #dfd2ee; font-size: 12px; }
+#journey .arMove em { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 5px; background: #e4f6ed; color: #157759; }
+#journey .arMove.banned { opacity: 0.65; }
+#journey .arMove.banned b { text-decoration: line-through; }
+#journey .arMove.banned em { background: #fde8ed; color: #b53f58; }
+#journey .arRun { padding: 8px 16px; font-weight: 750; display: inline-flex; align-items: center; gap: 5px; }
+.arReport { border-top: 1px solid #eee3f5; padding-top: 10px; display: flex; flex-direction: column; gap: 9px; }
+.arMetrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.arMetric { background: #faf6fe; border: 1px solid #ece1f5; border-radius: 14px; padding: 10px 13px; display: flex; flex-direction: column; gap: 2px; }
+.arMetric.main { background: linear-gradient(145deg, #f3eaff, #fff5f8); border-color: #d8c2f2; }
+.arMetric strong { font-size: 22px; color: #5e3891; }
+.arMetric small, .arMetric span { font-size: 12px; color: #6f5e7c; }
+.arDelta, .arOrders { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; background: #f6f1fc; }
+.arDelta.good { background: #e4f7ef; color: #0e6b50; }
+.arDelta.bad { background: #fdf0f3; color: #a63a52; }
+.arAlert { padding: 9px 12px; border-radius: 12px; background: #fff1eb; color: #a63d23; font-size: 13px; font-weight: 600; }
+.arSearch, .arMiniFind { flex: 1; min-width: 190px; margin: 0; }
+.arPicks { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 7px; }
+#journey .arPick { position: relative; display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 9px; border-radius: 13px; background: #fcfafe; border: 1px solid #ebe0f2; min-width: 0; }
+#journey .arPick.inTeam { background: #f0e6ff; border-color: #8860bf; }
+#journey .arPick.conflict { opacity: 0.7; }
+.arPickInfo { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.arPickInfo strong, .arPickInfo span { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arPickInfo small { font-size: 11px; color: var(--soft); }
+.arPickInfo span { font-size: 11px; color: #7751a8; }
+.arIn, .arWarn { position: absolute; top: 4px; right: 5px; font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 99px; }
+.arIn { background: #7953ad; color: white; }
+.arWarn { background: #fbe8e2; color: #a8482f; }
+.arMore { display: flex; justify-content: center; }
+#journey .dgTryBtn, #popup .dgTryBtn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: linear-gradient(135deg, #f3e9ff, #fff0f5); color: #6b3fa0; border: 1px solid #dcc7f5; white-space: nowrap; }
+#journey .dgTryBtn:hover, #popup .dgTryBtn:hover { background: #7953ad; border-color: #7953ad; color: white; }
+@media (max-width: 920px) { .arScenes, .arBench { grid-template-columns: repeat(3, minmax(0, 1fr)); } .arMetrics { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .arScenes, .arBench, .arBench.cols-4, .arBench.cols-3, .arPicks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
