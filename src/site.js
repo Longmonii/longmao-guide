@@ -1,7 +1,6 @@
 const Site = (() => {
   const publicPage = !(location.protocol === 'http:' && location.hostname === '127.0.0.1' &&
-    ['18762', '18763'].includes(location.port)) && document.querySelector('meta[name=edition]')?.content !== 'local'
-  const companion = location.protocol === 'chrome-extension:' && !!globalThis.chrome?.runtime?.id
+    ['18762', '18763'].includes(location.port))
   let current = null
   const active = new Map()
   function forget() {
@@ -45,19 +44,13 @@ const Site = (() => {
     rules = file
     return true
   }
-  async function syncGame() {
-    if (!companion) throw Error('请先安装同步助手')
-    const tabs = await chrome.tabs.query({ url: 'https://pokecatch-online.app/*', currentWindow: true })
-    const games = tabs.length ? tabs : await chrome.tabs.query({ url: 'https://pokecatch-online.app/*' })
-    if (!games.length) throw Error('先在同一浏览器打开游戏，进入存档后回来点同步。')
-    if (games.length !== 1) throw Error('打开了多个游戏页，请只保留要同步的那一页。')
-    const [frame] = await chrome.scripting.executeScript({
-      target: { tabId: games[0].id, frameIds: [0] },
-      files: ['read-game.js'],
-      world: 'ISOLATED',
-    })
-    const data = frame?.result
-    if (!data?.save) throw Error('请先进入游戏并等待进度保存，再同步。')
+  // Only the projected Box is persisted. Raw data stays in this tab for
+  // calculations which need it and is released on replacement or clear.
+  async function syncGame(result) {
+    if (!publicPage) throw Error('请用本机同步')
+    const data = result?.data
+    if (!data?.save?.adv || !data.save.lastTick)
+      throw Error(result?.error || '未读到完整进度，请先打开游戏。')
     const view = Live.projectFull(data.save, data.friends, data.day)
     if (data.rules && !rules) await verify(new File([data.rules], 'app.js'))
     if (!Book.commit(view, '本机存档')) return false
@@ -221,7 +214,6 @@ const Site = (() => {
   }
   return {
     publicPage,
-    companion,
     syncGame,
     forget,
     accept,
@@ -232,7 +224,7 @@ const Site = (() => {
     ready: () => !!current,
   }
 })()
-// Both editions and the bundled assistant share the same form IDs.
+// Web and local editions share the same form IDs.
 const Stamps = (() => {
   document.addEventListener(
     'error',

@@ -439,7 +439,7 @@
    )
    .join('')}</nav>
  ${b(ic('find', 19) + '<span>搜精灵、招式、工具</span><kbd>/</kbd>', 'search', 'findBar', '搜索')}
- <div class="userBar">${b(ic('box', 18) + '<span>Box' + (S.box ? ' <strong>' + S.members.length + '</strong>' : '') + '</span>', 'go:box', 'boxBtn', '我的 Box')}
+ <div class="userBar">${window.handbookReader?.outdated ? b('更新助手', 'getUpdate', 'readerUpdate chip') : ''}${b(ic('box', 18) + '<span>Box' + (S.box ? ' <strong>' + S.members.length + '</strong>' : '') + '</span>', 'go:box', 'boxBtn', '我的 Box')}
  ${b(ic('sync', 18) + '<span>同步</span>', 'sync', 'syncBtn', readyToSync ? '正在同步' : '同步 Box')}</div></header>`
   }
   function header(title, side = '', icon = '', kicker = '') {
@@ -1786,7 +1786,7 @@
     return (
       header(
         '我的 Box',
-        (Site.publicPage && !Site.companion ? b('更新助手', 'getUpdate', 'chip') : '') +
+        (Site.publicPage ? b(window.handbookReader?.outdated ? '更新助手' : '同步助手', 'getUpdate', 'chip') : '') +
           b('导入存档', 'file', 'bare'),
       ) +
       '<div class="page">' +
@@ -2131,8 +2131,10 @@
     '<a href="https://pokecatch-online.app/" target="_blank" rel="noopener noreferrer">打开游戏</a>'
   function buildLabel() {
     const meta = k => document.querySelector('meta[name="handbook-' + k + '"]')?.content
-    const build = meta('assistant'), engine = meta('engine')
-    return !build ? '' : '<small>' + (Site.companion ? '离线助手 ' : '网页 ') + esc(build.replace('+', ' · 构建 ')) + (engine ? ' · 引擎 ' + esc(engine) : '') + '</small>'
+    const build = meta('web')
+    const reader = window.handbookReader
+    const status = reader?.outdated ? ' · 助手有更新' : reader?.installed ? ' · 助手已连接' : ''
+    return build ? '<small>网页 ' + esc(build) + status + '</small>' : ''
   }
   function connectBox() {
     const phone =
@@ -2147,15 +2149,17 @@
         '<p>在手机上选择存档文件，或在电脑上用 Chrome / Edge 同步游戏。</p>' + importButton,
         'connectBox',
       )
+    const reader = window.handbookReader
+    const replacing = reader?.outdated || !reader?.installed
     modal(
       '同步我的 Box',
       `<div class="setupCard">
       <strong>同步助手 · Chrome / Edge</strong><div>${buildLabel()}</div>
-      <p>已安装旧版时，把解压后的文件放进原助手目录，在扩展管理页点「重新加载」，再刷新手册。存档留在本机。</p>
-      <button class="primary" id="getCompanion">下载同步助手</button>
-      </div><ol><li>解压下载的 ZIP，保留文件夹。</li>
-      <li>在地址栏打开 <code>${address}</code> <button class="chip" id="copyAddress">复制</button>，开启「开发者模式」，选择「加载已解压的扩展程序」，选中刚解压的文件夹。</li>
-      <li>在同一浏览器${gameLink}，刷新本页，再点「同步 Box」。</li></ol>
+      <p>存档只在本机处理。攻略更新后刷新网页即可。</p>
+      <button class="primary" id="getCompanion">${reader?.outdated ? '下载新版助手' : replacing ? '下载同步助手' : '重新下载助手'}</button>
+      </div><ol><li>解压 ZIP。已安装旧版的用户请覆盖原助手目录。</li>
+      <li>打开 <code>${address}</code> <button class="chip" id="copyAddress">复制</button>，开启「开发者模式」。更新点「重新加载」，首次安装选「加载已解压的扩展程序」。</li>
+      <li>在同一浏览器${gameLink}，刷新手册后点「同步」。</li></ol>
       <div class="setupAlt">已有存档文件？${importButton}</div>`,
       'connectBox',
     )
@@ -2194,9 +2198,9 @@
     try {
       const fingerprint = () => JSON.stringify([S.box, S.info ? { ...S.info, tick: 0 } : null]),
         old = fingerprint()
-      if (Site.publicPage && !Site.companion) return connectBox()
-      if (Site.companion ? await Site.syncGame() : await B.sync(local)) {
-        if (Site.companion) {
+      if (Site.publicPage && !local?.delivery) return connectBox()
+      if (Site.publicPage ? await Site.syncGame(await local.delivery) : await B.sync(local)) {
+        if (Site.publicPage) {
           readMineState()
           window.personalCaves?.forget()
         }
@@ -2216,7 +2220,7 @@
         '<p>' +
           esc(e.message) +
           '</p>' +
-          (Site.companion
+          (Site.publicPage
             ? '<div class="setupAlt">' +
               gameLink +
               b('重新同步', 'sync', 'primary') +
@@ -2987,7 +2991,14 @@
     filter = 'all'
   }
   route()
-  if (Site.publicPage && !Site.companion) window.addEventListener('handbook-update', connectBox)
+  if (Site.publicPage) {
+    // Earlier assistants still fire this event when a user accepts an update.
+    window.addEventListener('handbook-update', connectBox)
+    window.handbookReader?.attach(delivery => {
+      if (pop.open) pop.close()
+      syncNow({ delivery })
+    })
+  }
   if (!Site.publicPage) {
     async function monitor() {
       if (
@@ -3006,10 +3017,6 @@
     }
     monitor()
     document.addEventListener('visibilitychange', monitor)
-  }
-  if (Site.companion && location.search === '?sync=1') {
-    history.replaceState(history.state, '', location.pathname + location.hash)
-    syncNow()
   }
   if (panel === 'day' && mode === 'map') resumeRoute()
   radarScan()
