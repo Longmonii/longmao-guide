@@ -1,48 +1,58 @@
 #journey .duDetail.factoryGrowth {
   max-width: 1100px;
-  margin: 10px auto;
-  border: 1px solid #eee3f4;
-  border-radius: 20px;
-  background: #faf7fe;
-  padding: 10px;
+  margin: 12px auto;
+  padding: 0;
+  background: transparent;
+  color: #42354e;
+}
+.factoryGrowth .fgFirst,
+.factoryGrowth .fgPlan {
+  border: 1px solid #e7dcee;
+  border-radius: 16px;
+  background: white;
+  padding: 14px 16px 3px;
+  box-shadow: 0 3px 10px #42354e05;
+  margin-bottom: 12px;
+}
+.factoryGrowth .fgFirst {
+  background: linear-gradient(150deg, #f4efff 0%, white 68%);
+}
+.factoryGrowth .fgPlan {
+  background: linear-gradient(145deg, #effaf6 0%, white 60%);
+  border-color: #d2e9df;
 }
 #journey .factoryGrowth .fgTop {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0;
-  padding: 14px 6px;
-  align-items: start;
-  margin: 0 0 12px;
-  text-align: center;
-}
-#journey .factoryGrowth .fgTop > div {
-  min-width: 0;
-  display: grid;
-  gap: 3px;
-  justify-content: center;
-  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px 34px;
+  flex: 1;
   flex-wrap: wrap;
 }
-#journey .factoryGrowth .fgTop > div + div {
-  border-left: 1px solid #ffffff42;
-}
-#journey .fgTop strong {
-  font-size: 22px;
-  line-height: 1.3;
-}
-#journey .fgTop small {
-  font-size: 13px;
-}
-#journey .fgTop p {
-  font-size: 12px;
-  margin: 0;
-  color: white;
-}
-.factoryGrowth .fgChoices {
+#journey .factoryGrowth .fgTop > div {
   display: grid;
-  gap: 6px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-  margin-bottom: 12px;
+  gap: 3px;
+}
+#journey .factoryGrowth .fgTop b {
+  font-size: 15px;
+  line-height: 1.45;
+}
+#journey .factoryGrowth .fgTop > div:first-child b {
+  font-size: 18px;
+  color: #62428c;
+}
+#journey .factoryGrowth .fgTop small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+#journey .factoryGrowth .fgTop strong {
+  font-size: 22px;
+  margin-left: 3px;
+}
+.factoryGrowth .fgChoices > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 7px;
+  padding-bottom: 12px;
 }
 #journey .fgChoices button {
   display: grid;
@@ -68,8 +78,7 @@
   margin-top: 2px;
 }
 .fgTitle,
-.fgSwap,
-.fgCatch {
+.fgSwap {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -98,7 +107,6 @@
   margin-left: auto;
 }
 .fgSwap,
-.fgCatch,
 .fgMessage {
   font-size: 13px;
   line-height: 1.6;
@@ -110,9 +118,6 @@
 .fgMessage {
   font-weight: 650;
   margin: 10px 0;
-}
-.factoryGrowth .fgTeam {
-  margin: 9px 0;
 }
 .fgFoot {
   font-size: 12px;
@@ -156,63 +161,78 @@
   .factoryGrowth .fgStep {
     grid-template-columns: 1fr auto;
   }
-  #journey .fgTop strong {
-    font-size: 17px;
-  }
-  #journey .fgTop p,
-  #journey .fgTop small {
-    font-size: 11px;
-  }
-  #journey .factoryGrowth .fgChoices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .fgTitle strong {
     margin-left: 0;
   }
-  .fgTitle .fgGain {
-    margin-left: auto;
+
+  #journey .factoryGrowth .fgTop {
+    display: grid;
+    gap: 5px;
   }
-}
-@container duel (max-width:340px) {
-  #journey .fgTop strong {
-    font-size: 15px;
+  #journey .factoryGrowth .fgFirst .dgHead {
+    align-items: start;
   }
-  .fgTitle em {
+  .factoryGrowth .fgPlan,
+  .factoryGrowth .fgFirst {
+    padding: 10px 8px 0;
+  }
+  .factoryGrowth .fgTitle em {
     display: none;
   }
-  #journey .factoryGrowth .fgTop > div {
-    padding-inline: 2px;
+  #journey .factoryGrowth .fgTop strong {
+    font-size: 19px;
   }
 }
-.factoryGrowth .fgFirst {
-  background: #fff;
-  padding: 2px 12px 4px;
-  border-radius: 14px;
-  border: 1px solid #e9def2;
-  margin-bottom: 10px;
-}
-.fgFirst .fgTitle b {
-  color: #176b56;
-}
-.fgFirst .fgFoot {
+.factoryGrowth .fgChange,
+.factoryGrowth .fgTaste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  color: #4c445a;
   font-size: 13px;
+  margin: 6px 0 10px;
 }
-.factoryGrowth .fgOption summary small {
-  display: inline-block;
+.factoryGrowth .fgChange .fgSwap,
+.factoryGrowth .fgTitle {
+  margin: 0;
+}
+.factoryGrowth .fgTaste {
+  color: #156952;
+}
+.factoryGrowth .fgTaste small {
   font-size: 12px;
-  margin-left: 8px;
-  font-weight: 500;
   color: var(--soft);
 }
-.factoryGrowth .fgTrialDetails summary {
-  color: #735132;
+.factoryGrowth .fgOrder .dgHead {
+  padding-top: 5px;
 }
-@container duel (max-width:650px) {
-  .factoryGrowth .fgFirst {
-    padding-inline: 7px;
-  }
-  .factoryGrowth .fgOption summary small {
+.factoryGrowth .fgChoices {
+  padding-bottom: 1px;
+}
+.factoryGrowth .dgUnits {
+  margin-bottom: 12px;
+}
+.factoryGrowth .fgPlan details {
+  border-color: #e0ede7;
+}
+.factoryGrowth .fgPlan summary {
+  color: #2e6957;
+}
+.factoryGrowth .fgMessage {
+  font-weight: 500;
+}
+@container duel (max-width:360px) {
+  #journey .factoryGrowth .fgFirst .dgHead {
     display: block;
-    margin: 5px 0 0;
+    position: relative;
+  }
+  .factoryGrowth .fgFirst .dgActions {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .factoryGrowth .fgTop > div:first-child {
+    padding-right: 65px;
   }
 }

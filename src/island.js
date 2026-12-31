@@ -617,9 +617,13 @@
       [
         'bloc',
         '方块首领',
-        name(S.boss) + ' · ' + flavor[S.flavor] + '味',
+        S.boss && S.flavor
+          ? name(S.boss) + ' · ' + (S.flavor === 'all' ? '全色' : flavor[S.flavor] + '味')
+          : S.boss
+            ? name(S.boss) + ' · 请选择口味'
+            : '请选择首领和口味',
         remainingLabel('bloc'),
-        sprite(S.boss, 56),
+        S.boss ? sprite(S.boss, 56) : ic('medal', 28),
         'amber',
         S.left.bloc === 0,
       ],
@@ -666,7 +670,7 @@
         const res = j?.result
         if (j?.error) v = '重试'
         if (j?.worker || j?.state === 'waiting') v = j.worker ? (j.progress || 1) + '%' : '排队中'
-        if (res && k !== 'caves')
+        if (res && k !== 'caves' && k !== 'bloc')
           description =
             k === 'tower'
               ? TowerPlan.summary(res)
@@ -964,6 +968,66 @@
       (k) => '<b style="color:' + colors[k] + '">◆ ' + k + '</b>',
     )
   }
+  function blocControls(job) {
+    const meta = Live.dailyMeta
+    const boss = meta.bosses
+      .map(
+        (id) =>
+          '<button type="button" data-do="blocBoss:' +
+          id +
+          '" aria-pressed="' +
+          (S.boss === id) +
+          '">' +
+          sprite(id, 52) +
+          '<strong>' +
+          name(id) +
+          '</strong><span>' +
+          types(id) +
+          '</span></button>',
+      )
+      .join('')
+    const tastes = meta.flavors
+      .map(
+        (key) =>
+          '<button type="button" data-do="blocTaste:' +
+          key +
+          '" aria-pressed="' +
+          (S.flavor === key) +
+          '"><i class="ls-cube ls-' +
+          (key === 'all' ? 'rainbow' : key) +
+          '"></i>' +
+          (key === 'all' ? '全色' : flavor[key] + '味') +
+          '</button>',
+      )
+      .join('')
+    const ready = S.boss && S.flavor
+    const desc = ready
+      ? name(S.boss) + ' · ' + (S.flavor === 'all' ? '全色' : flavor[S.flavor] + '味')
+      : S.boss
+        ? '请选择口味'
+        : S.flavor
+          ? '请选择首领'
+          : '未读到今日组合，请按游戏画面选择'
+    return (
+      '<section class="blocPick"><h3>选择首领<small>' +
+      (S.blocFrom || '单选') +
+      '</small></h3><div class="blocGrid">' +
+      boss +
+      '</div><h3>选择口味</h3><div class="blocFlavors">' +
+      tastes +
+      '</div><div class="blocAction"><strong>' +
+      desc +
+      '</strong>' +
+      (!S.box
+        ? b('同步 Box', 'sync', 'primary')
+        : job
+          ? ''
+          : '<button class="primary" data-do="blocStart" ' +
+            (ready ? '' : 'disabled') +
+            '>开始配队</button>') +
+      '</div></section>'
+    )
+  }
   function compactDaily(k) {
     const candy = k === 'candy',
       o = extra[k],
@@ -973,48 +1037,33 @@
     const title = roles[k],
       hint = remainingLabel(k)
     let html = header(title, b('队伍夹', 'go:saved', 'bare'), '', hint) + '<div class="page">'
-    {
-      const fl = o.flavor || S.flavor
+    if (!candy) {
+      html += blocControls(j)
+      if (!j) return html + '</div>'
+    } else {
       html +=
         '<div class="inline controls">' +
-        (candy
-          ? option(
-              '属性',
-              [['', '选择属性'], ...meta.types.map((k) => [k, type(k)])],
-              o.type || S.candy,
-              'type',
-            )
-          : option(
-              '首领',
-              meta.bosses.map((i) => [i, name(i)]),
-              o.boss || S.boss,
-              'boss',
-            ) +
-            option(
-              '口味',
-              meta.flavors.map((k) => [k, flavor[k]]),
-              fl,
-              'flavor',
-            ))
-      const arr = candy ? meta.candy : fl === 'all' ? meta.weekend : meta.bloc
-      html +=
+        option(
+          '属性',
+          [['', '选择属性'], ...meta.types.map((k) => [k, type(k)])],
+          o.type || S.candy,
+          'type',
+        ) +
         option(
           '目标',
-          [[0, candy ? '下一档奖励' : '自动'], ...arr.map((t) => [t.stage, t.label])],
+          [[0, '下一档奖励'], ...meta.candy.map((t) => [t.stage, t.label])],
           o.stage || 0,
           'stage',
-        ) + '</div>'
+        ) +
+        '</div>'
     }
-    const boss = o.boss || S.boss
-    if (!candy && get(boss))
-      html += '<div class="inline">' + sprite(boss, 48) + name(boss) + types(boss) + '</div>'
     if (S.box && candy && !o.type && !S.candy)
       return html + '<p class="note">选今天的工厂属性，就能开始计算。</p></div>'
     if (!r)
       return (
         html +
         loadView(j) +
-        (j?.preview?.team
+        (!candy && j?.preview?.team
           ? '<div class="preview">' +
             lineup(
               j.preview.team,
@@ -2421,7 +2470,7 @@
       case 'fg': {
         if (panel !== 'candy') return
         const job = B.daily('candy', extra.candy)
-        if (!job?.result?.growth?.options[n]) return
+        if (!job?.result?.growth?.path?.routes?.[n]) return
         job.pick = n
         return sheet(true)
       }
@@ -2509,6 +2558,16 @@
       case 'switchRaid':
         focusSlot = (focusSlot + 1) % B.times()[0].raids.length
         return sheet(true)
+      case 'blocBoss':
+      case 'blocTaste':
+        if (panel !== 'bloc') return
+        B.pickBloc(k === 'blocBoss' ? 'boss' : 'flavor', k === 'blocBoss' ? n : a)
+        sheet(true)
+        return document.querySelector('[data-do="' + code + '"]')?.focus({ preventScroll: true })
+      case 'blocStart':
+        if (panel !== 'bloc') return
+        B.daily('bloc', { start: true })
+        return sheet(true)
       case 'batch': {
         const personal = hasLocalRoute()
         if (personal) resumeRoute()
@@ -2530,9 +2589,11 @@
                           ? window.personalCaves.summary(S.info)?.state === 'done'
                             ? '查看今日路线'
                             : '查看推演'
-                          : done.find((j) => j.opt.mode === k)
-                            ? '查看阵容'
-                            : '查看进度',
+                          : k === 'bloc' && !(S.boss && S.flavor)
+                            ? '选择首领和口味'
+                            : done.find((j) => j.opt.mode === k)
+                              ? '查看阵容'
+                              : '查看进度',
                       ) +
                       ic('next'),
                     'go:' + k,
@@ -2544,14 +2605,21 @@
             return
           }
         }
-        tasks.filter((k) => k !== 'caves' || !personal).forEach((k) => B.daily(k, extra[k], 1))
+        tasks
+          .filter((k) => k !== 'caves' || !personal)
+          .forEach((k) => B.daily(k, k === 'bloc' ? { start: true } : extra[k], 1))
         queueBatch = true
         sheet(true)
-        flash('已开始配队，可继续查攻略')
+        flash(
+          tasks.includes('bloc') && !(S.boss && S.flavor)
+            ? '已跳过方块首领，请先选择首领和口味'
+            : '已开始配队，可继续查攻略',
+        )
         return
       }
       case 'retry':
         B.stop(seenJob)
+        if (panel === 'bloc') B.daily('bloc', { start: true })
         break
       case 'cancel':
         B.stop(seenJob)
@@ -2701,8 +2769,7 @@
     }
     if (k === 'week') weekFilter = +v
     else {
-      extra[panel][k] = ['boss', 'stage'].includes(k) ? +v : v
-      if (k === 'flavor') extra.bloc.stage = 0
+      extra[panel][k] = k === 'stage' ? +v : v
       if (panel === 'candy' && k === 'type') extra.candy.stage = 0
     }
     sheet(true)
@@ -2849,7 +2916,7 @@
         j.previous = null
         seenJob = null
       } else if (end) sheet(true)
-      else if (j.preview?.team && !$('.preview') && ['candy', 'bloc'].includes(panel)) sheet(true)
+      else if (j.preview?.team && !$('.preview') && panel === 'bloc') sheet(true)
       else if ($('[data-running]')) {
         $('[data-running] progress').value = j.progress || 1
         $('[data-running] strong').textContent =

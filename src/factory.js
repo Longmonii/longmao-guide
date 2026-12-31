@@ -1,43 +1,28 @@
 'use strict'
 ;(() => {
-  const eligible = (q) =>
-    q?.met &&
-    q.verified &&
-    q.team?.length &&
-    q.lo >= 0.8 &&
-    q.n > 0 &&
-    q.batches?.length === 2 &&
-    q.batches.every((n) => n * 2 >= 0.8 * q.n)
   function show(r, selection, ui) {
-    const { name, esc, fmt, cost, sprite, b } = ui
-    const { checkpoint: c, base, recommended: pick, already, reason, closest } = r.growth
-    const current = r.growth.recommendedCurrent
-    const sameRoster = (a, b) =>
-      a.team.length === b.team.length && a.team.every((m, i) => m.i === b.team[i].i && m.id === b.team[i].id)
-    const replaced = !sameRoster(pick, base)
-    const view = DuelPlans.view({ ...ui, factory: true })
+    const { name, esc, fmt, cost, b } = ui
+    const g = r.growth,
+      { checkpoint: c, recommended: pick, recommendedCurrent: current } = g
     const rate = (x) => esc(Duels.rate(x))
     const tag = (m) => esc((m.shiny ? '✦ ' : '') + name(m.id))
     const order = (t) => t.map(tag).join(' → ')
-    const set = (q, now = false, caption = '') =>
+    const factoryHeader = `<div class="fgTop"><div><b>推荐出战</b>
+      <small>${current ? '稳达 ' + esc(current.label) + ' · ' : ''}平均 ${fmt(pick.mean, 1)} 层</small></div>
+      <div><b>${esc(c.label)} · 到达率 <strong class="dgBase">${rate(pick.prob)}</strong></b>
+      <small>${pick.wins} / ${pick.n} 次 · ${esc(c.reward)}</small></div></div>`
+    const view = DuelPlans.view({ ...ui, factory: true, factoryHeader })
+    const set = (q, now, caption) =>
       view.party({ ...q, value: q.prob }, now, caption, '<span class="dgFlag">' + esc(c.label) + '</span>')
-    const material = (q) =>
-      q.kind === 'free'
-        ? '免培养'
-        : q.captures?.length
-          ? '需补抓'
-          : q.bill?.affordable
-            ? '库存够用'
-            : '需补材料'
-    const options = pick.met ? [] : r.growth.options.filter(eligible)
-    const index = options[selection] ? selection : 0
-    const q = options[index]
-    const top = `<div class="outcome fgTop"><div><small>当前稳达</small>
-      <strong>${esc(current?.label || '尚未达档')}</strong><p>${esc(current?.reward || '先拿首档奖励')}</p></div>
-      <div><small>${ui.manual ? '自选目标' : already ? '最高奖励' : pick.met ? '换队可达' : '冲档目标'}</small>
-      <strong>${esc(c.label)}</strong><p>${esc(c.reward)}</p></div>
-      <div><small>免培养到达率</small><strong>${rate(pick.prob)}</strong><p>${pick.wins} / ${pick.n} 次</p></div></div>`
-    function swaps(a, z) {
+    const routes = g.path?.routes || []
+    const index = routes[selection] ? selection : 0
+    const known = g.inventoryKnown !== false
+    function taste(row) {
+      const goal = row.tasteGoal
+      if (!goal) return ''
+      return `<div class="fgTaste">若 ${tag(goal.member)} ${esc(ui.taste(goal.member))}，约 <b>${rate(goal.prob)}</b><small>初始口味随机，方块另计</small></div>`
+    }
+    function swaps(a, z, recruits = []) {
       const key = (m) => m.i + '@' + m.id
       const diff = (x, y) => x.filter((m) => !y.some((t) => key(m) === key(t)))
       const enter = diff(z, a),
@@ -49,7 +34,13 @@
       }
       const row = (label, items) =>
         items.length ? '<span><b>' + label + '</b> ' + items.map(tag).join('、') + '</span>' : ''
-      return '<div class="fgSwap">' + row('换入', enter) + row('换下', out) + '</div>'
+      const owned = enter.filter((m) => !recruits.some((x) => x.id === m.id))
+      const capture = recruits.length
+        ? '<span><b>补抓换入</b> ' +
+          recruits.map((m) => b(tag(m) + ' ↗', 'mon:' + m.id, 'chip')).join(' ') +
+          '</span>'
+        : ''
+      return '<div class="fgSwap">' + row('换下', out) + row('换入', owned) + capture + '</div>'
     }
     function ladder(change) {
       if (!change.ranks?.length) return ''
@@ -58,73 +49,54 @@
           const v = x.best
           const bill = x.teamBill
           return `<div class="fgStep"><b>${x.rank} 阶 Lv.${x.level}${x.chosen ? ' · 推荐' : x.current ? ' · 原练度' : ''}</b>
-          <strong>${rate(v.prob ?? v.value)}</strong><span>${esc(cost(bill.used) || '不消耗材料')}${bill.affordable ? '' : ' · 缺 ' + esc(cost(bill.missing))}</span>
+          <strong>${rate(v.prob ?? v.value)}</strong><span>${!known ? '库存待同步' : esc(cost(bill.used) || '不消耗材料')}${!known || bill.affordable ? '' : ' · 缺 ' + esc(cost(bill.missing))}</span>
           <small>${order(v.team)}</small></div>`
         })
         .join('')}</details>`
     }
-    const yieldLine = (x) =>
-      `<div class="fgFoot">平均 ${fmt(x.mean, 1)} 层 · 每趟预计 ${esc(x.rewards)}</div>`
-    function plan(x, preview = false) {
-      const delta = (x.prob - pick.prob) * 100
-      const extra = x.captures?.length
-        ? '<div class="fgCatch">补抓 ' +
-          x.captures.map((m) => b(tag(m) + ' · 看来源', 'mon:' + m.id, 'chip')).join(' ') +
-          '</div>'
-        : ''
-      const title = x.kind === 'free' ? '稳达备选' : '培养计划'
-      const swap = swaps(pick.team, x.team) || '<div class="fgSwap">沿用推荐阵容和顺序</div>'
-      const heading = preview
-        ? ''
-        : `<div class="fgTitle"><b>${title}</b>
-        <span>${material(x)}</span>
-        <strong>${rate(pick.prob)} → ${rate(x.prob)}</strong>${delta > 0 ? '<em>+' + fmt(delta, 1) + ' 个百分点</em>' : ''}</div>`
-      return `<section class="${preview ? 'fgTrial' : 'fgPlan'}">${heading}
-      ${extra}${swap}<div class="dgEditGrid">${x.changes.map((c) => view.change(c, x)).join('')}</div>
-      ${x.kind === 'free' ? '' : view.prices(x)}
-      <div class="fgTeam">${set(x, false, preview ? '未稳达 · 仅供比较' : material(x))}</div>
-      ${yieldLine(x)}${x.changes.map(ladder).join('')}</section>`
+    const rewards = `<details class="fgOption"><summary>推荐队沿途奖励</summary>
+      <div class="fgFoot">每趟预计 ${esc(pick.rewards)}</div>
+      ${g.recommendedCheckpoints.map((t) => `<div class="rewardRow"><b>${esc(t.label)}</b><span>${esc(t.reward)}</span><strong>${rate(t.prob)}</strong></div>`).join('')}
+      <small class="fgFoot">稳达要求两批各到达至少 80%，且合计的 95% 置信下限不低于 80%。</small></details>`
+    const recommendation = `<section class="fgFirst">${set(pick, true, c.label + ' · 推荐出战')}${rewards}</section>`
+    function choices() {
+      if (routes.length < 2) return ''
+      return `<details class="fgChoices"><summary>${index ? '切换方案' : '其他选择'} · ${routes
+        .filter((_, i) => i !== index)
+        .map((q) => esc(view.short(q)) + ' ' + rate(q.prob))
+        .join(' ／ ')}</summary>
+      <div>${routes
+        .map(
+          (q, i) => `<button type="button" data-do="fg:${i}" aria-pressed="${index === i}">
+      <b>${i === 0 ? '推荐 · ' : ''}${esc(view.short(q))}</b>
+      <small>${q.captures?.length ? '补抓 ' + q.captures.length + ' 只' : '自有精灵'} · ${rate(q.prob)}${q.tasteGoal ? ' · 配合口味 ' + rate(q.tasteGoal.prob) : ''}</small></button>`,
+        )
+        .join('')}</div></details>`
     }
-    const heading = pick.met ? '免培养稳达' : pick.wins ? '免培养推荐' : '暂未到达 · 参考队'
-    const increase = pick.wins - base.wins
-    const gain = increase > 0 ? `<em>相比初选队，多到 ${increase} 次</em>` : ''
-    const recommendation = `<section class="fgFirst"><div class="fgTitle"><b>${heading}</b>${gain}</div>
-      ${replaced ? swaps(base.team, pick.team) : ''}<div class="fgTeam">${set(pick, true, '免培养冲档')}${yieldLine(pick)}</div></section>`
-    const contrast = replaced
-      ? `<details class="fgOption fgPrior"><summary><span>${base.met && !pick.met ? '稳达备选' : '初选队'} · ${rate(base.prob)}（${base.wins} / ${base.n}）</span>
-        <small>平均 ${fmt(base.mean, 1)} 层 · 每趟预计 ${esc(base.rewards)}</small></summary>
-        <div class="fgTeam">${set({ ...base, kind: 'free' }, false, '初选对照')}</div></details>`
-      : ''
-    const tabs =
-      options.length > 1
-        ? '<div class="fgChoices">' +
-          options
-            .map(
-              (x, i) =>
-                `<button type="button" data-do="fg:${i}" aria-pressed="${index === i}"><b>${i === 0 ? '首选 · ' : ''}${esc(view.short(x))}</b><small>${material(x)} · ${rate(x.prob)}</small></button>`,
-            )
-            .join('') +
-          '</div>'
-        : ''
-    function preview(x) {
-      if (!x?.verified || x.prob <= pick.prob || !x.changes?.length) return ''
-      const extra = x.wins - pick.wins
-      const uncertain = x.vsRecommended && x.vsRecommended.delta <= x.vsRecommended.error
-      const note = uncertain ? `仅多 ${extra} 次，差距在模拟波动内` : `多 ${extra} 次，仍未稳达`
-      const label = x.captures?.length
-        ? '需补抓' + (x.bill.affordable ? '' : '和补材料')
-        : x.bill.affordable
-          ? '需培养'
-          : '需补材料'
-      return `<details class="fgOption fgTrialDetails"><summary>培养预演 · ${label} · ${rate(x.prob)}（${x.wins} / ${x.n}）<small>${note}</small></summary>${plan(x, true)}</details>`
+    function plan(q) {
+      const title = `<b>${pick.met ? '已达标' : '冲' + esc(c.label)}</b>`
+      if (!q) {
+        const peak = g.path?.peak
+        const note = pick.met
+          ? '按推荐队出战即可，无需培养。'
+          : !pick.wins && !peak?.wins && g.tested?.highest < c.stage
+            ? `本轮复测${g.tested.count ? '了 ' + g.tested.count + ' 种培养方案，' : ''}最高到第 ${g.tested.highest} 层，未到第 ${c.stage} 层。暂时保留材料。`
+            : peak?.prob > pick.prob
+              ? `本轮培养后最高 ${rate(peak.prob)}，两批模拟未能确认提升，建议先留材料。`
+              : `本轮复测中，${esc(c.label)} 最高 ${rate(pick.prob)}，暂不建议花材料。`
+        return `<section class="fgPlan"><div class="fgTitle">${title}</div><p class="fgMessage">${note}</p>${taste(pick)}</section>`
+      }
+      const price = known ? view.prices(q) : '<div class="fgFoot">同步完整进度后核对材料和库存。</div>'
+      return `<section class="fgPlan"><div class="fgTitle">${title}<span>${!known ? '库存待同步' : q.bill.affordable ? '材料够用' : '需补材料'}</span>
+        <strong>${rate(pick.prob)} → ${rate(q.prob)}</strong><em>+${fmt((q.prob - pick.prob) * 100, 1)} 个百分点</em></div>
+        <div class="fgChange">${swaps(pick.team, q.team, q.captures)}</div>
+        <div class="dgEditGrid">${q.changes.map((x) => view.change(x, q)).join('')}</div>
+        ${price}${taste(q)}
+        ${q.changes.map(ladder).join('')}
+        <details class="fgOrder"><summary>培养后出场顺序</summary>${set(q, false, c.label + ' · 培养后')}</details>
+        ${choices()}</section>`
     }
-    const content = q
-      ? tabs + plan(q)
-      : pick.met
-        ? ''
-        : '<div class="fgMessage">' + esc(reason || '暂未找到稳定达标的队伍') + '</div>' + preview(closest)
-    const rewards = `<details class="fgOption"><summary>推荐队沿途奖励与到达率</summary>${r.growth.recommendedCheckpoints.map((t) => `<div class="rewardRow"><b>${esc(t.label)}</b><span>${esc(t.reward)}</span><strong>${rate(t.prob)}</strong></div>`).join('')}</details>`
-    return `<div class="duDetail factoryGrowth">${top}${recommendation}${contrast}${content}${rewards}<small class="fgFoot">稳达按两批模拟各 ≥ 80%，且合计 95% 置信下限 ≥ 80% 计算。</small></div>`
+    return `<div class="duDetail factoryGrowth">${recommendation}${plan(routes[index])}</div>`
   }
   window.FactoryPlans = Object.freeze({ show })
 })()

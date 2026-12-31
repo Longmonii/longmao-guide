@@ -162,9 +162,10 @@
       const changed = new Set(v.changes?.map((x) => x.i))
       const metrics = `${pace}<span>${rateLabel}</span>
          <strong class="${rateClass}" title="${fmt(v.wins ?? Math.round(v.value * v.n), 0)} ${ui.factory ? '次到达' : '胜'} / ${fmt(v.n, 0)} 场">${rate(v.value)}</strong>`
+      const main = ui.factory && current && ui.factoryHeader
       return `<section class="${role}">
-        <div class="dgHead">${decision?.against ? '' : metrics}${side}
-         <small>${battle}${ball}${v.value === 1 ? (ui.factory ? '样本全部到达 · ' : '样本全胜 · ') : ''}${fmt(v.n, 0)} 场</small><div class="dgActions">${actions}</div>
+        <div class="dgHead">${main ? ui.factoryHeader : `${decision?.against ? '' : metrics}${side}
+         <small>${battle}${ball}${v.value === 1 ? (ui.factory ? '样本全部到达 · ' : '样本全胜 · ') : ''}${fmt(v.n, 0)} 场</small>`}<div class="dgActions">${actions}</div>
         </div>
         <div class="${champion ? '' : 'units '}dgUnits">${v.team.map((m, i) => member(m, i, changed.has(m.i) && m.source !== 'loan', shares?.[i])).join('')}</div>
         ${peerNote(v)}

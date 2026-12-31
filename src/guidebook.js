@@ -73,6 +73,7 @@ const Book = (() => {
         if (m.shiny) S.shiny.add(m.id)
       }
     for (const id of S.shiny) S.normal.add(id)
+    S.blocDay = null
     conditions()
   }
   function conditions() {
@@ -120,14 +121,23 @@ const Book = (() => {
     S.fresh = S.targets.filter((t) => t.open && !t.reg)
     S.elites = S.targets.filter((t) => t.elite)
     const l = S.info,
-      d = c.day,
-      cal = Live.dailyCalendar(d)
+      d = c.day
     S.draw = l?.atlas?.raids?.day === d ? l.atlas.raids : {}
     S.raid = { ...S.draw.bosses }
     S.candy = (l?.atlas?.raids?.day === d && l.atlas.candyType) || (l?.candyDate === d && l.candy) || ''
-    S.boss = (l?.bossDate === d && Live.dailyMeta.bosses.includes(l.boss) && l.boss) || cal.boss
-    S.flavor =
-      (l?.bossDate === d && Live.dailyMeta.flavors.includes(l.bossFlavor) && l.bossFlavor) || cal.flavor
+    if (S.blocDay !== d) {
+      clearBlocJobs()
+      const file = l?.atlas?.bloc
+      const last = { day: l?.bossDate, boss: l?.boss, taste: l?.bossFlavor }
+      const pair = [file, last].find(
+        (x) =>
+          x?.day === d && Live.dailyMeta.bosses.includes(x.boss) && Live.dailyMeta.flavors.includes(x.taste),
+      )
+      S.blocDay = d
+      S.boss = pair?.boss || 0
+      S.flavor = pair?.taste || ''
+      S.blocFrom = pair ? (pair === file ? '今日同步' : '今日挑战记录') : ''
+    }
     S.max = 1 + Number(!!S.box?.eliteProgress?.access?.regions?.includes('kalos'))
     const rest = (k) => (l ? Math.max(0, S.max - (l[k + 'Played'] === d ? l[k + 'Runs'] || 1 : 0)) : null)
     S.capacity = Math.min(10, 8 + (S.box?.underground?.extra || 0))
@@ -398,6 +408,7 @@ const Book = (() => {
         onUpdate(j)
       }
       w.onmessage = ({ data }) => {
+        if (j.worker !== w) return
         if (data.error || data.result) return end(data.result, data.error)
         j.label = data.label
         j.progress = data.value
@@ -428,6 +439,7 @@ const Book = (() => {
   function stop(key) {
     const j = jobs.get(key)
     j?.worker?.terminate()
+    if (j) j.worker = null
     jobs.delete(key)
     pump()
   }
@@ -483,7 +495,30 @@ const Book = (() => {
     }
     return request(key, opt, priority)
   }
+  function clearBlocJobs() {
+    for (const job of jobs.values()) if (job.opt.mode === 'bloc') stop(job.key)
+  }
+  function pickBloc(field, value) {
+    if (S.blocDay !== day()) conditions()
+    if (
+      field === 'boss'
+        ? !Live.dailyMeta.bosses.includes(value)
+        : field !== 'flavor' || !Live.dailyMeta.flavors.includes(value)
+    )
+      return
+    if (S[field] === value) return
+    clearBlocJobs()
+    S[field] = value
+    S.blocFrom = '手动选择'
+  }
   function daily(k, o = {}, priority = 2) {
+    if (k === 'bloc') {
+      if (S.blocDay !== day()) conditions()
+      if (!Live.dailyMeta.bosses.includes(S.boss) || !Live.dailyMeta.flavors.includes(S.flavor)) return null
+      const key = ['bloc', S.blocDay, S.boss, S.flavor].join('-')
+      if (o.start !== true) return jobs.get(key) || null
+      return request(key, { mode: 'bloc', boss: S.boss, flavor: S.flavor, checkpoint: 0 }, priority)
+    }
     const opts = {
       caves: {
         mode: 'caves',
@@ -505,7 +540,6 @@ const Book = (() => {
         flavor: S.flavor,
         checkpoint: o.stage || 0,
       },
-      bloc: { mode: 'bloc', boss: o.boss || S.boss, flavor: o.flavor || S.flavor, checkpoint: o.stage || 0 },
       tower: {
         mode: 'tower',
         nextReward: true,
@@ -516,7 +550,7 @@ const Book = (() => {
     }[k]
     if (!opts || (k === 'candy' && !opts.type) || (!S.info && k === 'caves')) return null
     const key = k + '-' + JSON.stringify(opts)
-    if (k === 'candy') opts.personalGrowth = { ratings: ratingsForGrowth() }
+    if (k === 'candy') opts.personalGrowth = { ratings: ratingsForGrowth(), planWithoutInventory: true }
     if (k === 'caves') Object.assign(opts, MinePlans.options(S.info, o.loan || 'ready'))
     return request(key, opts, priority)
   }
@@ -560,11 +594,16 @@ const Book = (() => {
       const { goalBase, ...key } = settings
       if (goalBase) {
         const { n, wins, team } = goalBase
-        settings.goalBase = { n, wins, team: team.map(({ key, id, rank, level }) => ({ key, id, rank, level })) }
+        settings.goalBase = {
+          n,
+          wins,
+          team: team.map(({ key, id, rank, level }) => ({ key, id, rank, level })),
+        }
       }
       return request('weekly-' + JSON.stringify(key), settings, settings.planGoals ? 1 : 3)
     },
     daily,
+    pickBloc,
     onUpdate(f) {
       onUpdate = f
     },
