@@ -3214,3 +3214,16 @@ button.guideRow:hover .mon {
     padding: 15px 16px;
   }
 }
+
+dialog.syncNotice {
+  width: min(440px, 92vw);
+  padding: clamp(18px, 5vw, 26px);
+}
+.syncNotice h2 { margin: 0 0 14px; font-size: 20px; }
+.syncNotice p { margin: 10px 0; font-size: 15px; line-height: 1.65; }
+.syncNotice .noticeActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}

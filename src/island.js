@@ -1613,7 +1613,7 @@
     }
     if (caveTab === 'supreme') {
       const risk =
-        '<div class="ugRiskNote" role="note">⚠️ <b>风险提示：</b>至尊晶洞推演会预读存档中未揭示的掉落序列，可能违反游戏规则并存在清档或封号风险，请自行评估后使用。</div>'
+        '<div class="ugRiskNote" role="note">至尊晶洞推演会预读后续掉落。</div>'
       if (!l) return heading + `<div class="page" id="app">${nav}${risk}${emptyBox()}</div>`
       const full =
         ['Chrome 本机', '本机存档'].includes(read('live', null)?.source) &&
@@ -2026,7 +2026,7 @@
       '<div class="page">' +
       brief('今日异色', '<span class="raPills">' + drawPills + '</span>') +
       dailyOpponents() +
-      `<div class="raFoot"><small class="raHint">按进化链与超级形态中的最高分显示</small>${verdict ? `<small class="raVerdict ${verdictCls}">${esc(verdict)}</small>` : ''}</div>` +
+      `<div class="raFoot"><small class="raHint">按进化链与超级形态中的最高分显示${nextKey || (!S.draw.reg && S.draw.first) ? ' · 落点为预读结果' : ''}</small>${verdict ? `<small class="raVerdict ${verdictCls}">${esc(verdict)}</small>` : ''}</div>` +
       brief('章节团战', pill('本地时间 · 还需满足天气')) +
       '<div class="raBosses" role="group" aria-label="筛选章节团战首领">' +
       `<button type="button" data-do="weekBoss:0" aria-pressed="${!weekFilter}"><span class="raAllIcon">${ic('cal', 22)}</span><strong>全部</strong><small>${list.length} 场</small></button>` +
@@ -3438,6 +3438,7 @@
       const full = !!(v.adv && v.lastTick)
       let data
       if (full) {
+        if (!(await window.syncNotice.allowImport())) return
         if (Site.publicPage) data = Live.projectFull(v)
         else {
           const response = await fetch('/snapshot-import', {

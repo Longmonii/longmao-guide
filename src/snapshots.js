@@ -10,6 +10,15 @@
     offers: ['offers', '已挂订单', '预计匹配时间', 64, 'aqua'],
   }
   const handlers = new Map()
+  const previews = {
+    blocks: '预读后续口味变化',
+    casino: '预读后续代币奖励',
+    eggs: '预读后续孵蛋结果',
+    rest: '预读后续捕获球位',
+    stones: '预读后续掉落',
+    offers: '预读挂单匹配结果',
+  }
+  const previewNote = key => previews[key] ? '<small>' + previews[key] + '</small>' : ''
   const registered = (k) => Object.hasOwn(entries, k) && handlers.has(entries[k][0])
   function register(key, fn) {
     handlers.set(key, fn)
@@ -61,7 +70,7 @@
          ${report ? '' : `<div class="snapStart ${tone}">
            <div class="snapArt">${islandBridge.sprite(id, 116)}</div>
            <div><small>${stamp}</small><h3>${desc}</h3>
-           <p>预读抽选结果违反游戏规则，可能被清档。</p>
+           ${previews[key] ? '<p>' + previews[key] + '</p>' : ''}
            <div class="snapActions">${next}</div></div>
          </div>`}
        </div></div>`
@@ -100,8 +109,8 @@
     async function start() {
       if (!active() || (!report && !ready())) return
       root.innerHTML = report
-        ? `<div class="snapStamp">同步于 ${time()}<small>掉落预读有清档风险</small></div><div data-snap-body></div>`
-        : `<div class="snapStamp">存档 · ${time()}<button type="button" class="bare" ${close ? 'data-close-preview' : 'data-do="go:' + k + '"'}>收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
+        ? `<div class="snapStamp">同步于 ${time()}${previewNote(key)}</div><div data-snap-body></div>`
+        : `<div class="snapStamp">存档 · ${time()}${previewNote(key)}<button type="button" class="bare" ${close ? 'data-close-preview' : 'data-do="go:' + k + '"'}>收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
       if (close && !report) root.querySelector('[data-close-preview]').onclick = close
       const child = root.querySelector('[data-snap-body]')
       try {
