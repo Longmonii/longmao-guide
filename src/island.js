@@ -792,17 +792,40 @@
       ],
       ...(S.wish
         ? [
-            [
-              'wish',
-              '基拉祈心愿',
-              S.wish.done
-                ? `R${S.wish.rank} 奖池 · 巴黎 00:00 刷新`
-                : `${S.wish.knownRank ? 'R' + S.wish.rank : 'R0–R5'} 奖池 · 许愿前塞满寄放与蛋槽`,
-              !l ? '看奖池' : S.wish.done ? '✓ 已完成' : '可许愿',
-              sprite(385, 52, S.wish.shiny) || ic('star', 28),
-              'green',
-              S.wish.done,
-            ],
+            (() => {
+              const resetBj = Live.wishResetBj?.(S.info?.tick) || '北京时间 07:00'
+              const d0 = S.info?.wishReport?.draws?.[0]?.byRank?.[S.wish.rank]
+              const m0 = d0 ? Live.wishGiftMeta?.(d0, name) : null
+              const giftText = m0
+                ? (m0.rare ? '✦ ' : '') +
+                  m0.label +
+                  (m0.key === 'egg' || m0.key === 'geode' || m0.key === 'hatch' ? '' : ' ' + m0.amountText)
+                : ''
+              const prepHint =
+                !S.wish.done && d0
+                  ? d0.key === 'levels'
+                    ? ' · 先塞满寄放位'
+                    : d0.key === 'hatch'
+                      ? ' · 先填满蛋槽'
+                      : ''
+                  : ''
+              const desc = S.wish.done
+                ? giftText
+                  ? `下次：${giftText} · ${resetBj} 刷新`
+                  : `R${S.wish.rank} 奖池 · ${resetBj} 刷新`
+                : giftText
+                  ? `本次：${giftText}${prepHint}`
+                  : `${S.wish.knownRank ? 'R' + S.wish.rank : 'R0–R5'} 奖池 · ${resetBj} 刷新`
+              return [
+                'wish',
+                '基拉祈心愿',
+                desc,
+                !l ? '看奖池' : S.wish.done ? '✓ 已完成' : '可许愿',
+                sprite(385, 52, S.wish.shiny) || ic('star', 28),
+                'green',
+                S.wish.done,
+              ]
+            })(),
           ]
         : []),
     ].sort((a, b) => Number(a[6]) - Number(b[6]))
@@ -2293,17 +2316,104 @@
     }
     return h + '</div>'
   }
-  let wishRankPick = null
+  let wishRankPick = null,
+    wishModalRank = null
+  function shortWishCell(item) {
+    const meta = Live.wishGiftMeta?.(item, name)
+    if (!meta) return { rare: false, icon: '', label: '', val: '' }
+    if (item.key === 'egg')
+      return { rare: true, icon: item.id ? sprite(item.id, 20, true) : '', label: '✦ ' + meta.label, val: '×1' }
+    if (item.key === 'geode') return { rare: true, icon: '', label: '✦ ' + meta.label, val: '×1' }
+    if (item.key === 'levels')
+      return { rare: false, icon: '', label: '寄放宠升级', val: item.n >= 100 ? '全满' : '+' + item.n + '级' }
+    if (item.key === 'hatch') return { rare: false, icon: '', label: '在孵蛋秒孵', val: '全部' }
+    if (item.key === 'exp-candy-big') return { rare: false, icon: '', label: '经验糖 BIG', val: '×' + item.n }
+    if (item.key === 'golden-razz-berry') return { rare: false, icon: '', label: '金蔓莓果', val: '×' + item.n }
+    if (item.key === 'money')
+      return {
+        rare: false,
+        icon: '',
+        label: '金币',
+        val: (item.n % 10000 === 0 ? item.n / 10000 + '万' : item.n.toLocaleString('zh-CN')) + '₽',
+      }
+    return { rare: false, icon: '', label: meta.label, val: '×' + item.n }
+  }
+  function wishPrepNote(draws, r) {
+    const d0 = draws[0].byRank[r]
+    const p = S.info?.nursery
+    if (d0.key === 'levels') {
+      if (p) {
+        const unmaxed = (p.trainees || []).filter((t) => (t.level || 0) < 100).length
+        const cap = p.slots || 4
+        return unmaxed < cap
+          ? ['is-warn', `准备：先在培育屋放满 ${cap} 只未满级精灵（当前 ${unmaxed}/${cap}）`]
+          : ['is-ok', `就绪：已寄放 ${unmaxed}/${cap} 只未满级精灵，可直接许愿`]
+      }
+      return ['is-warn', '准备：许愿前先在培育屋放满未满级寄放精灵']
+    }
+    if (d0.key === 'hatch') {
+      if (p) {
+        const occ = p.occupied ?? 0,
+          cap = p.eggs || 4
+        return occ < cap
+          ? ['is-warn', `准备：先把蛋槽凑满 ${cap} 颗在孵蛋（当前 ${occ}/${cap}）`]
+          : ['is-ok', `就绪：蛋槽已满 ${occ}/${cap} 颗，可直接秒孵`]
+      }
+      return ['is-warn', '准备：许愿前先把培育屋蛋槽填满']
+    }
+    if (d0.key === 'egg') return ['is-rare', '直接出异色蛋，无需调整培育屋槽位']
+    const upEgg = [4, 5].find((hi) => hi > r && draws[0].byRank[hi]?.key === 'egg')
+    if (upEgg != null)
+      return [
+        'is-rare',
+        `提示：先升到 R${upEgg} 再许愿，本次可变为 ✦ ${Live.wishGiftMeta(draws[0].byRank[upEgg], name).label}`,
+      ]
+    const upGeode =
+      d0.key !== 'geode' ? [1, 2, 3, 4, 5].find((hi) => hi > r && draws[0].byRank[hi]?.key === 'geode') : undefined
+    if (upGeode != null)
+      return [
+        'is-rare',
+        `提示：先升到 R${upGeode} 再许愿，本次可变为 ✦ ${Live.wishGiftMeta(draws[0].byRank[upGeode], name).label}`,
+      ]
+    return ['is-ok', '无需调整培育屋槽位，可直接领取']
+  }
   function wishPoolHtml(rank, actPrefix) {
     const r = Number.isInteger(rank) && rank >= 0 && rank <= 5 ? rank : S.wish?.rank ?? 5
-    const underground = !S.box || (S.box.underground?.slots || 0) > 0 || (S.info?.chapter || 100) >= 14
-    const mega = !S.box || !!S.box.eliteProgress?.access?.regions?.includes('kalos')
-    const pool = Live.wishPool(r, { underground, mega })
+    const report = S.info?.wishReport
+    const underground = report
+      ? report.underground
+      : !S.box || (S.box.underground?.slots || 0) > 0 || (S.info?.chapter || 100) >= 14
+    const pool = Live.wishPool(r, { underground, mega: true })
+    const resetBj = Live.wishResetBj?.(S.info?.tick) || '北京时间 07:00'
     const rankTabs = buttons(
       [0, 1, 2, 3, 4, 5].map((n) => [n, 'R' + n + (S.wish?.knownRank && S.wish.rank === n ? '★' : '')]),
       r,
       actPrefix,
     )
+    let forecastHtml = ''
+    if (report?.draws?.length) {
+      const d0 = report.draws[0].byRank[r]
+      const m0 = Live.wishGiftMeta(d0, name)
+      const isOwnRank = !S.wish?.knownRank || r === S.wish.rank
+      const badge = (isOwnRank ? '' : 'R' + r + ' · ') + (S.wish?.done ? '下次将出' : '本次将出')
+      const leadPic = d0.key === 'egg' && d0.id ? sprite(d0.id, 32, true) : ''
+      const [prepTone, prepText] = wishPrepNote(report.draws, r)
+      const ahead = report.draws
+        .slice(1, 7)
+        .map((row, idx) => {
+          const cell = shortWishCell(row.byRank[r])
+          return `<div class="wishAheadCell ${cell.rare ? 'is-rare' : ''}"><small>第${idx + 2}次</small><b>${cell.icon}${esc(cell.label)}</b><span>${esc(cell.val)}</span></div>`
+        })
+        .join('')
+      forecastHtml =
+        `<div class="wishPlan">` +
+        `<div class="wishLead ${m0.rare ? 'is-rare' : ''}"><span class="wishBadge">${esc(badge)}</span><b>${leadPic}${m0.rare ? '✦ ' : ''}${esc(m0.label)}</b><strong>${esc(m0.amountText)}</strong></div>` +
+        `<div class="wishPrep ${prepTone}">${esc(prepText)}</div>` +
+        (ahead ? `<div class="wishAhead">${ahead}</div>` : '') +
+        `</div>`
+    } else {
+      forecastHtml = `<div class="wishEmpty"><span>同步完整存档后可直接查看每次许愿结果</span>${b('同步', Site.publicPage ? 'sync' : 'localSync', 'chip')}</div>`
+    }
     const activeRows = pool.active
       .map(
         (g) =>
@@ -2318,14 +2428,17 @@
       .join('')
     return (
       `<div class="wishBox">` +
-      `<div class="wishTags"><span>0 占槽 · 放盒生效</span><span>巴黎 00:00 刷新</span><span class="is-warn">许愿前先塞满寄放与蛋槽</span></div>` +
+      `<div class="wishTags"><span>0 占槽 · 放盒生效</span><span>${esc(resetBj)} 刷新</span>${report ? '' : '<span class="is-warn">许愿前先塞满寄放与蛋槽</span>'}</div>` +
       rankTabs +
+      forecastHtml +
       `<div class="wishList">${activeRows}${lockedRows}</div>` +
       `</div>`
     )
   }
   function showWishModal(rank) {
-    const r = Number.isInteger(rank) && rank >= 0 && rank <= 5 ? rank : S.wish?.rank ?? 5
+    const explicit = Number.isInteger(rank) && rank >= 0 && rank <= 5
+    wishModalRank = explicit ? rank : null
+    const r = explicit ? rank : S.wish?.rank ?? 5
     const status = S.wish
       ? S.info
         ? S.wish.done
@@ -2335,8 +2448,7 @@
       : 'R0–R5 奖池'
     modal(
       '基拉祈心愿 · ' + status,
-      wishPoolHtml(r, 'wishModalRank') +
-        `<div class="wishFoot">${b('去培育屋', 'go:nursery', 'chip')}${b('基拉祈图鉴', 'mon:385', 'bare')}</div>`,
+      wishPoolHtml(r, 'wishModalRank') + `<div class="wishFoot">${b('去培育屋', 'go:nursery', 'chip')}</div>`,
       'wishDialog',
     )
   }
@@ -3361,10 +3473,11 @@
   }
   async function updateBox(local = false) {
     if (readyToSync) return
+    const reopenWish = pop.open && pop.classList.contains('wishDialog')
     readyToSync = true
     $('.syncBtn')?.classList.add('syncing')
     try {
-      const fingerprint = () => JSON.stringify([S.box, S.info ? { ...S.info, tick: 0, stoneReport: null, stoneSample: null } : null]),
+      const fingerprint = () => JSON.stringify([S.box, S.info ? { ...S.info, tick: 0, stoneReport: null, stoneSample: null, wishReport: null } : null]),
         old = fingerprint()
       if (Site.publicPage && !local?.delivery) return connectBox()
       if (Site.publicPage ? await Site.syncGame(await local.delivery) : await B.sync(local)) {
@@ -3379,8 +3492,8 @@
           for (const j of jobs.values()) if (j.opt.comparison) B.stop(j.key)
           render(true, true)
         }
-        const note = stoneSummary()
-        flash('同步完成 · ' + S.members.length + ' 只' + (note ? ' · 超级石 ' + note : ''))
+        if (reopenWish) showWishModal(wishModalRank)
+        flash('同步完成 · ' + S.members.length + ' 只')
         return true
       }
     } catch (e) {
@@ -3679,7 +3792,15 @@
   function act(code) {
     const [k, a, v] = code.split(':'),
       n = +a
-    if (pop.open) pop.close()
+    const keepWishModal =
+      pop.open && pop.classList.contains('wishDialog') && (k === 'sync' || k === 'localSync')
+    if (keepWishModal) {
+      const btn = pop.querySelector('.wishEmpty button')
+      if (btn) {
+        btn.disabled = true
+        btn.textContent = '同步中…'
+      }
+    } else if (pop.open && k !== 'wishModalRank') pop.close()
     if (k === 'mon' && panel === 'dexPlan') {
       const { coverage } = DexGuide.progress()
       dexFilter =
@@ -4405,7 +4526,7 @@
     // Earlier assistants still fire this event when a user accepts an update.
     window.addEventListener('handbook-update', connectBox)
     window.handbookReader?.attach(delivery => {
-      if (pop.open) pop.close()
+      if (pop.open && !pop.classList.contains('wishDialog')) pop.close()
       syncNow({ delivery })
     })
   }
