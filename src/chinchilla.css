@@ -1,0 +1,733 @@
+/* 龙猫来了 · 冒险手册. The mascot is original vector art. */
+:root {
+  --ch-face: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20106%22%20fill%3D%22%23c2b6e5%22%20stroke%3D%22%23503954%22%20stroke-width%3D%224.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M18%2052C0%2043%200%2014%2019%208C36%202%2048%2014%2049%2028L75%2026C81%200%20112%202%20115%2024C117%2036%20112%2046%20103%2051Z%22%2F%3E%3Cpath%20d%3D%22M27%2047C12%2044%208%2021%2023%2018C33%2016%2040%2025%2038%2037M80%2037C80%2024%2094%2010%20103%2022Q114%2039%2094%2047%22%20fill%3D%22%23ffacc1%22%20stroke-width%3D%223.5%22%2F%3E%3Cpath%20d%3D%22M26%2038C36%2028%2045%2025%2052%2025L48%2018Q58%2016%2065%2023L69%2017Q76%2021%2076%2027Q94%2032%20100%2049C115%2058%20114%2076%20103%2086C86%20103%2033%20104%2015%2086C5%2076%205%2061%2020%2049L26%2038Z%22%2F%3E%3Cpath%20d%3D%22M26%2041Q37%2030%2049%2030%22%20fill%3D%22none%22%20stroke%3D%22%23efe7ff%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M13%2065Q26%2078%2041%2065Q59%2053%2077%2065Q95%2078%20107%2064C114%20103%205%20108%2013%2065Z%22%20fill%3D%22%23fff8e9%22%20stroke%3D%22none%22%2F%3E%3Cg%20fill%3D%22%23ff9aab%22%20stroke%3D%22none%22%3E%3Cellipse%20cx%3D%2229%22%20cy%3D%2269%22%20rx%3D%229%22%20ry%3D%225%22%2F%3E%3Cellipse%20cx%3D%2289%22%20cy%3D%2269%22%20rx%3D%229%22%20ry%3D%225%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23422f49%22%20stroke%3D%22none%22%3E%3Cellipse%20cx%3D%2238%22%20cy%3D%2256%22%20rx%3D%226%22%20ry%3D%227.2%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2256%22%20rx%3D%226%22%20ry%3D%227.2%22%2F%3E%3Cpath%20d%3D%22M52%2061Q59%2057%2066%2061Q65%2066%2059%2067Q53%2066%2052%2061Z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22white%22%20stroke%3D%22none%22%3E%3Ccircle%20cx%3D%2236.5%22%20cy%3D%2253.2%22%20r%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2278.5%22%20cy%3D%2253.2%22%20r%3D%222.3%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M49%2069Q54%2076%2059%2067Q64%2076%2069%2069M19%2066L4%2063M20%2073L5%2078M99%2066L115%2063M98%2073L113%2078%22%20fill%3D%22none%22%20stroke-width%3D%223.3%22%2F%3E%3Cpath%20d%3D%22M87%2029Q80%2019%2090%2018Q92%208%20100%2016Q111%2013%20108%2024Q116%2031%20106%2034Q103%2045%2095%2037Q83%2041%2087%2029Z%22%20fill%3D%22%23ffda70%22%20stroke-width%3D%223.4%22%2F%3E%3Ccircle%20cx%3D%2297%22%20cy%3D%2227%22%20r%3D%224.6%22%20fill%3D%22%23ff9466%22%20stroke-width%3D%222.4%22%2F%3E%3C%2Fsvg%3E');
+  --ch-book: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20214%20140%22%20stroke%3D%22%23503954%22%20stroke-width%3D%224.5%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20fill%3D%22%23c2b6e5%22%3E%3Cellipse%20cx%3D%22114%22%20cy%3D%22130%22%20rx%3D%2287%22%20ry%3D%226%22%20fill%3D%22%23da9459%22%20opacity%3D%22.3%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M139%20120C153%2098%20165%20104%20160%2078C152%2043%20193%2044%20200%2074C212%20119%20176%20137%20139%20120Z%22%2F%3E%3Cpath%20d%3D%22M153%20116Q190%20118%20187%2085%22%20stroke%3D%22%23a596d4%22%20stroke-width%3D%226%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M54%20113Q47%2052%20102%2060Q153%2053%20152%20113L145%20124H57Z%22%2F%3E%3Cg%20transform%3D%22translate(39%2C2)%20rotate(-6%2058%2060)%22%3E%3Cpath%20d%3D%22M18%2052C0%2043%200%2014%2019%208C36%202%2048%2014%2049%2028L75%2026C81%200%20112%202%20115%2024C117%2036%20112%2046%20103%2051Z%22%2F%3E%3Cpath%20d%3D%22M27%2047C12%2044%208%2021%2023%2018C33%2016%2040%2025%2038%2037M80%2037C80%2024%2094%2010%20103%2022Q114%2039%2094%2047%22%20fill%3D%22%23ffacc1%22%20stroke-width%3D%223.5%22%2F%3E%3Cpath%20d%3D%22M26%2038C36%2028%2045%2025%2052%2025L48%2018Q58%2016%2065%2023L69%2017Q76%2021%2076%2027Q94%2032%20100%2049C115%2058%20114%2076%20103%2086C86%20103%2033%20104%2015%2086C5%2076%205%2061%2020%2049L26%2038Z%22%2F%3E%3Cpath%20d%3D%22M26%2041Q37%2030%2049%2030%22%20fill%3D%22none%22%20stroke%3D%22%23efe7ff%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M13%2065Q26%2078%2041%2065Q59%2053%2077%2065Q95%2078%20107%2064C114%20103%205%20108%2013%2065Z%22%20fill%3D%22%23fff8e9%22%20stroke%3D%22none%22%2F%3E%3Cg%20fill%3D%22%23ff9aab%22%20stroke%3D%22none%22%3E%3Cellipse%20cx%3D%2229%22%20cy%3D%2269%22%20rx%3D%229%22%20ry%3D%225%22%2F%3E%3Cellipse%20cx%3D%2289%22%20cy%3D%2269%22%20rx%3D%229%22%20ry%3D%225%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23422f49%22%20stroke%3D%22none%22%3E%3Cellipse%20cx%3D%2238%22%20cy%3D%2256%22%20rx%3D%226%22%20ry%3D%227.2%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2256%22%20rx%3D%226%22%20ry%3D%227.2%22%2F%3E%3Cpath%20d%3D%22M52%2061Q59%2057%2066%2061Q65%2066%2059%2067Q53%2066%2052%2061Z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22white%22%20stroke%3D%22none%22%3E%3Ccircle%20cx%3D%2236.5%22%20cy%3D%2253.2%22%20r%3D%222.3%22%2F%3E%3Ccircle%20cx%3D%2278.5%22%20cy%3D%2253.2%22%20r%3D%222.3%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M49%2069Q54%2076%2059%2067Q64%2076%2069%2069M19%2066L4%2063M20%2073L5%2078M99%2066L115%2063M98%2073L113%2078%22%20fill%3D%22none%22%20stroke-width%3D%223.3%22%2F%3E%3Cpath%20d%3D%22M87%2029Q80%2019%2090%2018Q92%208%20100%2016Q111%2013%20108%2024Q116%2031%20106%2034Q103%2045%2095%2037Q83%2041%2087%2029Z%22%20fill%3D%22%23ffda70%22%20stroke-width%3D%223.4%22%2F%3E%3Ccircle%20cx%3D%2297%22%20cy%3D%2227%22%20r%3D%224.6%22%20fill%3D%22%23ff9466%22%20stroke-width%3D%222.4%22%2F%3E%3C%2Fg%3E%3Cellipse%20cx%3D%2255%22%20cy%3D%22119%22%20rx%3D%2213%22%20ry%3D%2210%22%20fill%3D%22%23f9f0ee%22%2F%3E%3Cellipse%20cx%3D%22147%22%20cy%3D%22119%22%20rx%3D%2213%22%20ry%3D%2210%22%20fill%3D%22%23f9f0ee%22%2F%3E%3Cpath%20d%3D%22M48%2082Q75%2080%20101%2094Q126%2081%20152%2082L142%20125Q121%20121%20101%20131Q76%20121%2057%20124Z%22%20fill%3D%22%23fd928f%22%2F%3E%3Cpath%20d%3D%22M49%2083Q77%2085%20101%2099Q127%2085%20152%2083M101%2099V129%22%20fill%3D%22none%22%20stroke-width%3D%223.2%22%2F%3E%3Cpath%20d%3D%22M52%2077Q80%2076%20101%2094Q120%2078%20148%2077L151%2083Q122%2088%20101%2099Q75%2087%2051%2083Z%22%20fill%3D%22%23fffceb%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M76%2095L80%20102L88%20103L83%20109L84%20116L76%20112L70%20115L71%20107L66%20102L73%20101Z%22%20fill%3D%22%23ffec89%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M59%2098C54%2087%2040%2089%2043%20101Q50%20113%2059%20103Z%20M143%2098C145%2088%20162%2088%20157%20100Q152%20110%20143%20104Z%22%20fill%3D%22%23fbf3ff%22%20stroke-width%3D%223.5%22%2F%3E%3Cpath%20d%3D%22M23%2035Q28%2050%2037%2050Q25%2052%2023%2065Q21%2053%2011%2050Q22%2048%2023%2035Z%20M180%205Q181%2020%20195%2022Q183%2024%20180%2038Q178%2024%20166%2022Q178%2019%20180%205Z%22%20stroke%3D%22%2375495b%22%20fill%3D%22%23ffca45%22%20stroke-width%3D%223.5%22%2F%3E%3Cpath%20d%3D%22M27%20100Q6%2083%2017%2080Q22%2078%2026%2085Q33%2074%2038%2084Q40%2090%2027%20100Z%22%20fill%3D%22%23ff9190%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E');
+  --ch-violet: #7552a6;
+  --ch-plum: #49364f;
+  --ch-rose: #b8496c;
+  --ch-dots: radial-gradient(#ca90a727 1.1px, transparent 1.3px) 0 0 / 18px 18px;
+  --ch-shadow: 0 3px 0 #a97b9c16, 0 6px 14px #99687908;
+}
+:root:has(#journey),
+#journey,
+#popup {
+  --paper: #fffefd;
+  --ink: #453651;
+  --soft: #746479;
+  --line: #eee3e9;
+  --teal: #7351a4;
+  --mint: #f1eaff;
+  --orange: #f27783;
+  color: var(--ink);
+  font-family: ui-rounded, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+}
+#journey .chLogo,
+#sidebar .chLogo,
+.miniPage .chLogo {
+  display: inline-block;
+  flex: none;
+  width: 58px;
+  height: 54px;
+  background: var(--ch-face) 50% / contain no-repeat;
+  filter: drop-shadow(0 2px 0 #b486b029);
+  transform: rotate(-7deg);
+}
+#journey .wordmark {
+  color: var(--ch-plum);
+  font-size: 22px;
+  letter-spacing: 0.025em;
+  line-height: 1.12;
+  gap: 6px;
+  white-space: nowrap;
+}
+.chAccent {
+  color: #c34e70;
+}
+#journey .wordmark small,
+#sidebar .brand small {
+  font-size: 11px;
+  font-weight: 800;
+  color: #826592;
+  letter-spacing: 0.25em;
+  text-align: center;
+  margin: 3px 0 0;
+}
+#journey .wordmark small:before,
+#journey .wordmark small:after {
+  content: '✦';
+  color: #eda34b;
+  font-size: 11px;
+  margin: 0 2px;
+}
+#journey .top {
+  background: #fffefc;
+  box-shadow:
+    0 2px 0 #86599c16,
+    0 4px 20px #a35f8b08;
+}
+#journey .top nav button {
+  border-radius: 18px;
+  position: relative;
+  color: #64516c;
+}
+#journey .top nav button.active {
+  background: #f1e6ff;
+  color: #673d9d;
+  box-shadow: inset 0 -2px #decaf6;
+}
+#journey .top nav button svg {
+  stroke-width: 2.1;
+}
+#journey .top nav button:nth-child(2) > svg {
+  color: #bd6176;
+}
+#journey .top nav button:nth-child(3) > svg {
+  color: #bd7315;
+  fill: #ffe091;
+}
+#journey .top nav button:nth-child(4) > svg {
+  color: #456faf;
+}
+#journey .top nav button:nth-child(5) > svg {
+  color: #358667;
+}
+#journey .top nav button:nth-child(6) > svg {
+  color: #975d9e;
+}
+#journey :is(.chip, .round, .boxBtn, .findBar),
+#popup .round,
+#journey .sheetTitle > i {
+  background: #f5f0fa;
+  color: #704d88;
+}
+#journey .boxBtn strong {
+  color: #8150ad;
+}
+#journey .findBar {
+  color: #74607d;
+  font-weight: 550;
+  border: 1px solid #eee5f4;
+  border-radius: 21px;
+}
+#journey .lookup,
+#popup .lookup {
+  border-color: #e7d8ec;
+  border-radius: 18px;
+  box-shadow: inset 0 -2px #b787b111;
+}
+#journey .lookup:focus-within,
+#popup .lookup:focus-within {
+  box-shadow: 0 0 0 3px #ceb5fa66;
+  border-color: #9673c2;
+}
+#journey :is(.primary, .syncBtn),
+#popup .primary {
+  border-radius: 19px;
+  background: #7953ad;
+  color: white;
+  box-shadow:
+    inset 0 -3px #63388a60,
+    0 2px 3px #55327815;
+}
+#journey .accent,
+#journey .featureBtns a {
+  border-radius: 17px;
+  background: #ffda7a;
+  color: #583c27;
+  box-shadow: inset 0 -3px #efaa4a;
+}
+#journey .accent svg {
+  fill: #fff5c7;
+}
+#journey .top .boxBtn {
+  border-radius: 20px;
+}
+#journey .sheet,
+#journey .library,
+#journey .desk,
+.miniPage {
+  background: #fffaf8;
+}
+#journey .library,
+#journey.homeView .sheet,
+#journey .desk {
+  background: var(--ch-dots), linear-gradient(145deg, #fff4ee 0, #fff7f1 36%, #f5efff 100%);
+}
+#journey .dayPage {
+  background: none;
+}
+#journey .dayHeading h1,
+#journey .libHead h1,
+#journey .sheetTitle h2,
+#journey .guideHeading h2,
+#journey .snapHeading h2 {
+  color: #493650;
+  letter-spacing: 0.02em;
+  font-weight: 850;
+}
+#journey .dayHeading h1 {
+  position: relative;
+  isolation: isolate;
+  padding: 0 3px;
+}
+#journey .dayHeading h1:before {
+  position: absolute;
+  z-index: -1;
+  content: '';
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 33%;
+  transform: rotate(-2deg);
+  border-radius: 9px 5px 12px 8px;
+  background: #ffda8b;
+}
+#journey .dayHeading > div:first-child {
+  gap: 14px;
+}
+#journey .dayHeading small {
+  background: #ffffffa6;
+  border: 1px solid #f0d5db;
+  padding: 3px 11px;
+  border-radius: 16px;
+  color: #96556b;
+}
+#journey .dayHeading .chip,
+#journey .connect {
+  background: #fffefe;
+  color: #775289;
+  border: 1px solid #efdae8;
+  box-shadow: var(--ch-shadow);
+}
+#journey .dayHeading .chip svg {
+  color: #bb5680;
+}
+#journey .connect {
+  border-radius: 19px;
+}
+#journey .connect > svg {
+  color: #8b62bf;
+}
+#journey .guideTable,
+#journey #activityList,
+#journey .quickItem,
+#journey .toolGrid > *,
+#journey .tile,
+#journey .sheetList,
+.snapPage .snapStart,
+.snapPage .ls-panel {
+  box-shadow: var(--ch-shadow);
+  border-color: #eedde4;
+}
+#journey #activityList,
+#journey .guideTable {
+  border-radius: 22px;
+  background: #fffefd;
+}
+#journey #activityList .taskIcon {
+  border-radius: 46% 54% 47% 53% / 50% 47% 53% 50%;
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 3px #9c749720;
+}
+#journey #activityList .taskIcon svg {
+  width: 80%;
+  height: 80%;
+}
+#journey #activityList .rowValue {
+  color: #7f4da2;
+}
+#journey :is(.task, .row) > svg:last-child,
+#journey .quickItem > svg {
+  color: #a988b7;
+}
+#journey .done :is(.rowValue, .rowWords strong) {
+  color: #786f7d;
+}
+#journey .eventStack .feature,
+#journey .chapterHero,
+#journey .outcome,
+#personalMine .pmHead {
+  background:
+    radial-gradient(circle at 97% 135%, #bb88d4, transparent 46%),
+    linear-gradient(110deg, #59407f, #7d59a9 70%, #8064bb);
+  border-radius: 21px;
+  box-shadow:
+    inset 0 -3px 0 #4b24592b,
+    0 3px 0 #9a769a1f;
+}
+#journey .featureText small,
+#journey .chapterHero small,
+#journey .outcome small,
+#personalMine .pmHead small {
+  color: #fff4cf;
+}
+#journey .featureText i {
+  background: #ffda88;
+}
+#journey .feature:before {
+  border-color: #ffeff488;
+  background: #ffdbfb22;
+  box-shadow: 0 0 0 12px #f9caee15;
+}
+#journey .feature:after {
+  color: #ffe18d;
+  text-shadow:
+    -137px 81px #fff1e6,
+    -125px 1px #ffdc9c;
+}
+#journey .feature .fringe {
+  background: repeating-conic-gradient(#fff5e520 0 10deg, transparent 10deg 24deg);
+}
+#journey .featureBoss img {
+  filter: drop-shadow(0 4px 0 #40205444);
+}
+#journey .eventStack .chapterLink {
+  position: relative;
+  isolation: isolate;
+  gap: 5px;
+  border-radius: 20px;
+  color: #633c46;
+  border-color: #efc8aa;
+  box-shadow:
+    inset 0 -3px #fcdfbc,
+    0 3px 0 #ca728817;
+  background:
+    radial-gradient(#fffc 1.4px, transparent 1.7px) 0 0 / 14px 14px,
+    linear-gradient(105deg, #fff1cf, #ffe2cf);
+  overflow: hidden;
+}
+#journey .chapterLink small {
+  color: #975640;
+}
+#journey .chapterLink > span {
+  position: relative;
+  max-width: calc(100% - 117px);
+}
+#journey .chapterLink:before,
+.chBook,
+#journey .chapterHero:before {
+  content: '';
+  display: block;
+  pointer-events: none;
+  background: var(--ch-book) center/contain no-repeat;
+}
+#journey .chapterLink:before {
+  position: absolute;
+  right: 9%;
+  bottom: 3%;
+  height: 94%;
+  width: 30%;
+  z-index: -1;
+}
+#journey .chapterHero {
+  isolation: isolate;
+  position: relative;
+}
+#journey .chapterHero:before {
+  z-index: -1;
+  position: absolute;
+  inset: 3px 38%;
+  background-position: center bottom;
+}
+.chBook {
+  margin: 0 auto;
+  width: 142px;
+  height: 96px;
+}
+#journey .empty,
+#journey .waiting,
+#journey .focus,
+#journey .routeIntro,
+#journey .markTime,
+#journey .miniInfo {
+  border-radius: 18px;
+  background: #f3edfc;
+  border: 1px solid #e8dcf7;
+}
+#journey .chapterHero > div:last-child > svg {
+  color: #ffdf82;
+  fill: #ffce6414;
+}
+#journey .snapHeading h2 svg {
+  color: #b7466a;
+  fill: #ffdbe7;
+}
+#journey .guideHeading h2 span,
+#journey .positive,
+#journey .snapNav .selected {
+  background: #f2e5ff;
+  color: #76479d;
+}
+#journey .quickItem {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--glow) 65%, #ded4e1);
+  background: linear-gradient(125deg, var(--tint), #fffefe);
+}
+#journey .quickPic:before {
+  border-radius: 48% 52% 52% 48% / 60% 46% 54% 40%;
+  border: 1px dashed #ffffffd4;
+}
+#journey .quickPic:after {
+  content: '✦';
+  position: absolute;
+  font-size: 13px;
+  right: 1%;
+  top: 0;
+  color: #b55b81;
+  text-shadow: 0 1px #fff;
+}
+#journey .guideRow.columns {
+  background: #f8edf9;
+  color: #694e78;
+}
+#journey .guideRow .guidePlace,
+#journey .guideRow .guideCond {
+  color: #63536a;
+}
+#journey .guideRate,
+#journey .good,
+.miniPage .bare {
+  color: #1c7b6c;
+}
+#journey :is(.guideCta, .bare, .quiet),
+#popup .bare {
+  color: #7645a3;
+}
+#journey .sheetTitle {
+  background: #fffefd;
+  border-color: #efdfe7;
+}
+#journey .sheetTitle > i,
+#journey.kitOnly .tool i {
+  background: #f3e8fc;
+  border-radius: 45%;
+  color: #8052a8;
+}
+#journey :is(.toolGrid > *, .tile, .tabs button, .selector, .details, .units button),
+#popup .toolGrid > * {
+  border-radius: 16px;
+}
+#journey :is(.details, .units button) {
+  background: #f5f0f9;
+}
+#journey .units i {
+  background: #8062a9;
+}
+#journey .units .guest {
+  background: #ffebcf;
+}
+#journey .units .guest i {
+  background: #b76524;
+}
+#journey .tabs button.on,
+#journey .plus.on,
+#journey .tick.on,
+#journey .chip.on {
+  background: #7851a8;
+  color: #fff;
+  border-color: #7851a8;
+}
+#journey .plus:not(.on) {
+  background: #f4eafa;
+  color: #7d49a6;
+}
+#journey .tile.selected,
+#journey .sheetList .selected,
+#journey .teamOption.picked,
+#journey .compare button.on {
+  background: #f3e8fc;
+  color: #60425f;
+  box-shadow: inset 0 0 0 2px #a475c7;
+}
+#journey .compare button.on {
+  border-color: transparent;
+}
+#journey progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #8363ba, #d782b0);
+}
+#journey progress::-webkit-progress-bar {
+  background: #ece1ef;
+}
+#journey .tileTop {
+  color: #73627a;
+}
+#journey .tile .mon {
+  filter: drop-shadow(0 3px 0 #663f8216);
+}
+#journey .chapterPage .limits {
+  color: #8a5123;
+}
+#personalMine .pmHead {
+  border-radius: 0;
+}
+#personalMine {
+  --pmTeal: #714a98;
+  --pmMint: #f5eefa;
+}
+#popup {
+  border: 2px solid #eedbea;
+  box-shadow:
+    0 9px 0 #6343651a,
+    0 20px 65px #36224935;
+}
+#popup::backdrop {
+  background: #38244677;
+}
+#flash {
+  background: #523769;
+  color: #fff;
+  border: 1px solid #efdaf3;
+}
+#journey .squad .inline .round {
+  border: 1px solid #eadff1;
+}
+:root:has(#sidebar):not(.night) {
+  --accent: #7951a3;
+  --tint: #f0e5fc;
+  --paper: #fffefd;
+  --text: #4e3859;
+  --muted: #766480;
+  --soft: #f8f1f8;
+  --bg: #fff7f3;
+  --line: #ecdfeb;
+  --shadow: var(--ch-shadow);
+}
+:root:has(#sidebar).night {
+  --accent: #d9b4ff;
+  --tint: #47365a;
+  --paper: #31263e;
+  --soft: #3d3049;
+  --bg: #251e30;
+  --line: #524560;
+}
+#sidebar .brand .chLogo {
+  width: 46px;
+  height: 44px;
+}
+#sidebar .brand small {
+  color: var(--accent);
+}
+#frame > a:first-child {
+  background: #745099 !important;
+}
+@media (hover: hover) {
+  #journey
+    button:is(
+      .row,
+      .guideRow,
+      .teamOption,
+      .round,
+      .bossShortcut,
+      .chip:not(.on),
+      .tabs button:not(.on),
+      .units button
+    ):hover,
+  #journey .top nav button:not(.active):hover {
+    background: #f8eefd;
+  }
+  #journey .tile:hover,
+  #journey .quickItem:hover,
+  #journey .toolGrid > *:hover {
+    border-color: #c7a1dc;
+    box-shadow: 0 4px 0 #b88ccc33;
+  }
+  #journey .chapterLink:hover {
+    border-color: #ebac84;
+  }
+}
+@media (min-width: 851px) and (max-width: 1380px) {
+  #journey .top {
+    gap: 12px;
+    padding-inline: 15px;
+  }
+  #journey .wordmark {
+    font-size: 20px;
+  }
+  #journey .top .wordmark .chLogo {
+    width: 49px;
+    height: 46px;
+  }
+  #journey .top nav {
+    gap: 4px;
+  }
+  #journey .top nav button {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1100px) {
+  #journey .top {
+    gap: 7px;
+    padding: 0 9px;
+  }
+  #journey .top nav button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  #journey .wordmark {
+    font-size: 17px;
+    gap: 2px;
+  }
+  #journey .top .wordmark .chLogo {
+    width: 38px;
+  }
+  #journey .chapterLink {
+    padding-inline: 14px;
+  }
+  #journey .chapterLink > span {
+    max-width: calc(100% - 99px);
+  }
+  #journey .chapterHero:before {
+    inset-inline: 43% 34%;
+  }
+}
+@media (max-width: 850px) {
+  #journey .top nav {
+    background: #fffefc;
+    box-shadow: 0 -2px 0 #c690ba20;
+  }
+  #journey .top .wordmark .chLogo {
+    width: 44px;
+    height: 43px;
+  }
+  #journey .wordmark {
+    font-size: 18px;
+    gap: 3px;
+  }
+  #journey .wordmark small {
+    font-size: 9px;
+  }
+  #journey .chapterHero:before {
+    inset: 30% 2% 1% auto;
+    width: 37%;
+  }
+  #journey .chapterLink:before {
+    right: 9%;
+    height: 100%;
+    width: 27%;
+  }
+  #journey .dayHeading small {
+    font-size: 12px;
+  }
+  #journey .dayHeading .chip {
+    border-radius: 17px;
+  }
+  #journey .chapterLink > span {
+    max-width: calc(100% - 93px);
+  }
+  #journey .top nav button.active {
+    border-radius: 15px;
+  }
+}
+@media (max-width: 380px) {
+  #journey .top {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+  #journey .wordmark {
+    font-size: 16px;
+  }
+  #journey .top .wordmark .chLogo {
+    width: 37px;
+  }
+  #journey .boxBtn,
+  #journey .syncBtn {
+    padding-inline: 8px;
+  }
+  #journey .wordmark small {
+    letter-spacing: 0.12em;
+  }
+  #journey .dayHeading h1 {
+    font-size: 18px;
+  }
+  #journey .chapterHero:before {
+    width: 31%;
+    top: 38%;
+  }
+}
+#journey .featureBtns .bare,
+#journey .outcome .bare,
+#journey .outcome .primary {
+  color: #fff;
+}
+#journey .featureBtns .bare {
+  font-weight: 750;
+}
+#journey .guideRow .type {
+  font-weight: 750;
+}
+#journey .guideTable .guideRow.columns {
+  color: #664c74;
+}
+#journey .chapterHero,
+#journey .outcome {
+  background:
+    radial-gradient(circle at 102% 150%, #9d69bc, transparent 42%), linear-gradient(110deg, #5a3f7e, #7654a5);
+}
+#journey .quickItem > div:nth-child(2) {
+  min-width: 0;
+}
+#journey .quickItem small {
+  white-space: normal;
+  line-height: 1.45;
+  margin-top: 2px;
+}
+#journey .snapHeading > button small {
+  color: #72617e;
+}
+#journey .chapterLink:before {
+  max-width: 160px;
+}
+#journey .snapHeading h2,
+#journey .guideHeading h2 {
+  letter-spacing: 0.015em;
+}
+#sidebar .side.active,
+#sidebar .side.active:hover,
+#bar #syncNow,
+#bar #syncNow:hover,
+#frame #app .primary,
+#frame #app .primary:hover {
+  background: #7851a8;
+  color: white;
+  box-shadow: 0 2px 0 #623d8a;
+}
+#sidebar .side.active svg {
+  color: #ffe69e;
+}
+@media (min-width: 1051px) and (max-width: 1380px) {
+  #journey .quickItem {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  #journey .quickPic {
+    width: 45px;
+  }
+  #journey .quickItem > svg {
+    display: none;
+  }
+}
+@media (min-width: 1051px) {
+  #journey.kitOnly .quickItem {
+    padding-inline: 8px;
+    gap: 7px;
+  }
+  #journey.kitOnly .quickItem > svg {
+    display: none;
+  }
+  #journey.kitOnly .quickPic {
+    width: 45px;
+  }
+}
+
+#popup.connectBox { width: min(480px,94vw); font-size: 16px; line-height: 1.68 }
+.connectBox .setupCard { background: #f3eefe; padding: 16px; border-radius: 18px }
+.connectBox p { margin: 4px 0 14px }
+.connectBox .setupCard button { width:100% }
+.connectBox ol { padding-inline-start: 1.5em }
+.connectBox li { margin: 8px 0 }
+.connectBox li::marker { color:#7857ac; font-weight:800 }
+.connectBox a, .connectBox code { font-weight:700; color:#714aa2; margin-inline:3px }
+.connectBox .setupAlt { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.connectBox .chip { font-size:14px; padding:5px 10px }
+@media(max-width:850px){.syncWord{display:none}}

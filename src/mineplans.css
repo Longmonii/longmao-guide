@@ -1,0 +1,370 @@
+#mineStudy {
+  container: routes / inline-size;
+  font-variant-numeric: tabular-nums;
+}
+#mineStudy .mrHeading,
+#mineStudy .mrBar,
+.mrMissing,
+.mrPreview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+#mineStudy .mrHeading {
+  margin: 0 1px 12px;
+}
+#mineStudy .mrHeading h3 {
+  font-size: 18px;
+  margin: 0;
+}
+#mineStudy .mrHeading small,
+.mrHint {
+  font-size: 12px;
+  color: var(--soft);
+}
+#mrOptIn #personalMine {
+  margin: 0 0 13px;
+}
+#mrOptIn .pmHead {
+  padding: 11px 16px;
+}
+#mrOptIn .pmHead h2 {
+  margin: 0;
+  font-size: 15px;
+}
+#mrOptIn .pmHead small {
+  display: block;
+  font-size: 12px;
+}
+#mrOptIn .pmButtons .pmAction {
+  color: #563a24;
+  background: #ffe39a;
+  font-size: 13px;
+}
+#mineChoices {
+  margin-bottom: 14px;
+  scroll-margin-top: 10px;
+}
+#mineStudy .mrBar {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+#mineStudy .mrBar .stretch {
+  width: auto;
+  flex: none;
+  margin: 0;
+}
+#mineStudy .mrBar .stretch button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.mrMissing,
+.mrPreview,
+.mrSub {
+  color: #64496c;
+  background: #fff5e0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+.mrPreview span b {
+  color: #974e10;
+}
+.mrSub {
+  background: #f6f1fc;
+}
+.mrTable {
+  border: 1px solid #eadfec;
+  border-radius: 15px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--ch-shadow);
+}
+#mineStudy .mrRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.2fr 0.73fr 0.69fr 0.94fr 0.92fr 1fr 1.05fr 0.9fr;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+  font-size: 13px;
+  width: 100%;
+  min-height: 45px;
+  padding: 5px 12px;
+  color: var(--ink);
+  background: transparent;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid #f1eaf2;
+  opacity: 1;
+}
+#mineStudy .mrRow > :first-child {
+  text-align: left;
+}
+#mineStudy .mrRow.mrTh {
+  min-height: 32px;
+  background: #f7f2fa;
+  color: var(--soft);
+  border: 0;
+  font-size: 12px;
+}
+#mineStudy .mrRow :nth-child(2) {
+  color: #a45a0b;
+}
+#mineStudy .mrRow :nth-child(3) {
+  color: #7145aa;
+}
+#mineStudy .mrRow :nth-child(4) {
+  color: #a63863;
+}
+#mineStudy .mrRow em {
+  justify-self: end;
+  line-height: 1.2;
+  font-weight: 600;
+  font-size: 12px;
+  font-style: normal;
+  min-width: 64px;
+  color: #694193;
+  background: #f3eafa;
+  padding: 7px;
+  border-radius: 9px;
+}
+#mineStudy .mrRow:enabled:hover {
+  background: #fcf7ff;
+}
+#mineStudy .mrRow.mrOn {
+  background: linear-gradient(90deg, #fff1f4, #f5edff);
+  box-shadow: inset 4px 0 #9a62c8;
+}
+#mineStudy .mrRow:enabled:hover em,
+#mineStudy .mrOn em {
+  background: #7750a6;
+  color: white;
+}
+#mineStudy .mrRow:disabled:not(.mrOn) em {
+  background: #f9f7fa;
+  color: var(--soft);
+}
+#mineStudy .mrRow .best {
+  font-weight: 850;
+  text-decoration: underline;
+  text-decoration-color: #e8b367;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+#mineStudy .mrHint {
+  display: block;
+  margin: 9px 0;
+}
+#mineStudy .waiting {
+  padding: 10px 0;
+  margin: 0;
+  min-height: 0;
+}
+#mineStudy .passages {
+  scroll-margin-top: 15px;
+}
+#mineStudy .mrExtra {
+  padding: 0 16px 12px;
+}
+#mineStudy .mrExtra h4 {
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+#mineStudy .mrGems {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8f5fc;
+  margin: 6px 0;
+}
+#mineStudy .mrGems small {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: var(--soft);
+}
+#mineStudy .mrGems b {
+  font-size: 14px;
+  color: #583e6e;
+  overflow-wrap: anywhere;
+}
+#mineStudy .mrGems > div:first-child b {
+  color: #a4540e;
+}
+#mineStudy .mrExtra summary {
+  cursor: pointer;
+  color: var(--teal);
+}
+@container routes (max-width:680px) {
+  #mineStudy .mrRow.mrTh {
+    display: none;
+  }
+  #mineStudy .mrTable {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+  #mineStudy .mrRow {
+    background: #fff;
+    border: 1px solid #eadfec;
+    border-radius: 13px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 10px;
+    font-size: 12px;
+    gap: 7px 2px;
+  }
+  #mineStudy .mrRow b {
+    grid-column: 1/3;
+    font-size: 13px;
+  }
+  #mineStudy .mrRow em {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: auto;
+    white-space: nowrap;
+    padding: 5px;
+  }
+  #mineStudy .mrVal:before {
+    content: attr(data-label);
+    display: block;
+    color: var(--soft);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  #mineStudy .mrGems {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container routes (max-width:470px) {
+  #mineStudy .mrTable {
+    grid-template-columns: 1fr;
+  }
+  #mineStudy .mrRow {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 7px;
+  }
+  #mineStudy .mrRow b {
+    grid-column: 1/5;
+  }
+  #mineStudy .mrRow em {
+    grid-column: 5/7;
+  }
+  #mineStudy .mrVal:before {
+    font-size: 10px;
+    letter-spacing: -0.35px;
+  }
+  #mineStudy .mrVal {
+    font-size: 11px;
+  }
+  #mineStudy .mrBar .stretch {
+    width: 100%;
+  }
+  #mineStudy .mrBar .stretch button {
+    padding: 6px;
+  }
+  #mrOptIn .pmHead .pmGem {
+    display: none;
+  }
+  #mrOptIn .pmHead {
+    gap: 5px;
+  }
+  #mrOptIn .pmButtons {
+    margin-left: 0;
+  }
+  #mineStudy .mrGems {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container routes (max-width:337px) {
+  #mineStudy .mrRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #mineStudy .mrRow b {
+    grid-column: 1/3;
+  }
+  #mineStudy .mrRow em {
+    grid-column: 3;
+  }
+}
+#journey #mineStudy #personalMine .pmHead h2 {
+  color: white;
+}
+#journey #mineStudy #personalMine .pmHead .pmButtons .pmAction:not(.pmRefresh) {
+  color: white;
+  background: #33214e4d;
+}
+#journey #mineStudy #personalMine .pmHead .pmButtons .pmAction.pmRefresh {
+  color: #59351c;
+}
+
+#mineStudy .mrTeams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+#mineStudy .squad .units {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#mineStudy .mrTeams .squad {
+  padding: 12px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
+  box-shadow: var(--ch-shadow);
+}
+#mineStudy .mrTeams .squad h3 {
+  font-size: 15px;
+  margin: 0;
+  flex: 1;
+}
+#mineStudy .mrTeams .squad > small {
+  display: block;
+  font-size: 12px;
+  margin: 6px 0;
+  line-height: 1.6;
+}
+#mineStudy .mrTeams .squad .inline {
+  gap: 4px;
+}
+#mineStudy .mrTeams .squad summary {
+  padding: 1px 2px;
+  font-size: 12px;
+}
+#mineStudy .mrTeams .squad .units {
+  margin: 9px 0;
+}
+#mineStudy .mrTeams .squad .units button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#mineStudy .waiting {
+  padding: 10px 14px;
+  margin-top: 8px;
+}
+@container routes (max-width:440px) {
+  #mineStudy .mrTeams .squad h3 {
+    font-size: 14px;
+  }
+  #mineStudy .mrTeams .squad .inline {
+    flex-wrap: wrap;
+  }
+  #mineStudy .mrTeams .squad .inline button {
+    width: 26px;
+    height: 26px;
+  }
+  #mineStudy .mrTeams .squad {
+    padding: 10px;
+  }
+}

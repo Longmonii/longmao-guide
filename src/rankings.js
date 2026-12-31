@@ -1,0 +1,632 @@
+'use strict'
+;(() => {
+  const modes = {
+    overall: '综合潜力',
+    bosses: '神兽',
+    biomes: '地下',
+    tower: '对战塔',
+    league: '联盟',
+    candy: '工厂',
+    power: '现有能力',
+  }
+  const scopes = { all: '全图鉴', owned: '我的 Box', training: '待培养', maxed: '已满练', missing: '未持有' }
+  const forms = { all: '全部形态', ordinary: '隐藏传说', legendary: '仅传说', mega: '仅超级' }
+  const paths = {
+    normal: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    fire: 'M13 2q1 6-3 9L7 7Q-2 20 12 22Q26 19 13 2zM11 21q-2-3 2-7 4 4 1 7',
+    water: 'M12 2Q4 11 4 14a8 8 0 0 0 16 0Q20 11 12 2zM8 14q0 3 3 4',
+    grass: 'M4 20 16 8M5 19Q0 6 21 3q-1 20-16 16z',
+    electric: 'M14 2 4 14h7l-1 8 10-12h-7z',
+    ice: 'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M20 14l-4 1 1 4M4 14l4 1-1 4M20 10l-4-1 1-4',
+    fighting:
+      'M4 12V7a2 2 0 0 1 4 0v3-5a2 2 0 0 1 4 0v5-6a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v10l-4 5H8L3 15v-3h9l-2 4',
+    poison: 'M7 16a7 7 0 1 1 10 0v4H7zM8 11h2m4 0h2M10 18v2m4-2v2',
+    ground: 'm2 19 7-14 4 8 3-6 6 12H2M7 19l3-6',
+    flying: 'M3 19Q4 5 21 4l-3 5H11h6l-3 5H9h4l-3 5z',
+    psychic: 'M20 17C26 3 5-3 3 11s18 14 14 2q-3-6-7-2-2 4 2 4',
+    bug: 'M6 9h12v6a6 6 0 0 1-12 0zM8 9V5h8v4M6 2l3 3m9-3-3 3m-3 4v12M3 8l3 4m15-4-3 4M3 17l3-2m15 2-3-2',
+    rock: 'M3 17 5 7l10-4 6 7-2 9-11 2zM5 7l7 5 9-2M12 12l-4 9',
+    ghost: 'M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3zM9 10v2m6-2v2',
+    dragon: 'M3 12 11 3v4l9-4-3 8 4 6-7 4-8-3 7-1 2-4-6-2-4 4zM11 8h1',
+    dark: 'M19 5a9 9 0 1 0 2 11A9 9 0 0 1 19 5z',
+    steel: 'M7 3h10l5 9-5 9H7l-5-9zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    fairy: 'm12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3zM4 3v4M2 5h4',
+  }
+  const glyph = (k) =>
+    `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[k]}"/></svg>`
+
+  const ratings = window.HandbookRatings
+  const flavors = { atk: '辣', def: '酸', spa: '涩', spd: '苦', spe: '甜' }
+  const weights = '神兽 35%　地下 30%　塔 20%　工厂 15%'
+  const split = ratings?.scoreSources?.split
+  const gain = (j) => (Number.isFinite(split?.[j]) ? '+' + split[j] + '%' : '约 +10%')
+  // Only the unfiltered potential ranking is stable. Always read the current
+  // synchronized members for the player's own roster and current power.
+  let index
+  let pending
+  const tested = new WeakMap()
+  function score(id) {
+    if (!ratings) return null
+    if (!index) {
+      const rows = ratings.scoreRoster()
+      index = new Map(
+        rows.map((r, i) => [
+          r.id,
+          Object.freeze({
+            id: r.id,
+            score: r.value,
+            rank: i + 1,
+            total: rows.length,
+            scores: Object.freeze({ ...r.scores }),
+            taste: r.tastes.overall ? Object.freeze([...r.tastes.overall]) : null,
+            boost: r.boosts?.overall ?? null,
+            mega: r.mega,
+          }),
+        ]),
+      )
+    }
+    return index.get(+id) || null
+  }
+  function raidScore(id) {
+    const requestedId = +id
+    const own = score(requestedId)
+    let best = null
+    const seen = new Set()
+    const visit = (form) => {
+      if (!Number.isInteger(form) || seen.has(form)) return
+      seen.add(form)
+      const children = (Book.get(form)?.evoTo || []).filter((m) => !score(m.id)?.mega)
+      if (children.length) {
+        for (const child of children) visit(child.id)
+        return
+      }
+      const candidate = score(form)
+      if (candidate && (!best || candidate.rank < best.rank)) best = candidate
+    }
+    if (!own?.mega) visit(requestedId)
+    best ||= own
+    return best && { ...best, requestedId, evolved: best.id !== requestedId }
+  }
+
+  const normalize = (x) =>
+    String(x || '')
+      .normalize('NFKC')
+      .trim()
+      .toLowerCase()
+  const matches = (m, q) => {
+    if (!q) return true
+    if (/^#\d+$/.test(q)) return +q.slice(1) === m.id
+    return [m.nameZh, m.nameEn, m.id, ...m.typesZh].some((x) => normalize(x).includes(q))
+  }
+  const scene = (mode, j, name) => {
+    const k = ratings.scoreKeys[mode]?.[j]
+    if (k == null) return '全部均分'
+    if (mode === 'bosses') return name(k)
+    if (mode === 'biomes') return Live.caveNames?.[k] || k
+    if (mode === 'tower') return k === 'tower' ? '对战塔' : '第 ' + k + ' 层'
+    if (mode === 'league')
+      return (Book.region[k[0]] || k[0]) + ' · ' + (k[2] ? '冠军' : Book.type(k[1]) + '系')
+    return Book.type(k) + '系工厂'
+  }
+
+  function mount(root, api, options = {}) {
+    if (!ratings) {
+      root.innerHTML = '<p class="rkEmpty">评分数据未加载，请刷新手册。</p>'
+      return
+    }
+    const { esc, name, sprite, ic } = api
+    const elements = Object.values(D.meta.types).filter((t) => paths[t.key])
+    const members = Book.S.members.map((m, i) => ({ ...m, i })).filter((m) => m.source !== 'loan' && !m.lent)
+    const grow = !!options.grow
+    const hasBox = !!Book.S.box
+    const activeTypes = (key) => elements.some((t) => t.key === key)
+    const mode =
+      Object.hasOwn(modes, options.mode) && (hasBox || options.mode !== 'power') ? options.mode : 'overall'
+    const state = {
+      mode,
+      col: mode !== 'tower' && ratings.scoreKeys[mode]?.[options.col] != null ? +options.col : -1,
+      scope:
+        hasBox && Object.hasOwn(scopes, options.scope) ? options.scope : mode === 'power' ? 'owned' : 'all',
+      form: 'all',
+      types: activeTypes(options.type) ? [options.type] : [],
+      unit: options.member ?? null,
+      watch: false,
+      open: +options.id || null,
+      query: '',
+      limit: 50,
+      view: options.id || options.type || options.view === 'list' ? 'list' : 'grid',
+    }
+    const button = (attr, key, text, pressed, cls = '') =>
+      `<button type="button" class="${cls}" data-rank-${attr}="${esc(key)}"${pressed == null ? '' : ' aria-pressed="' + pressed + '"'}>${text}</button>`
+    const select = (key, label, values, active) =>
+      `<select aria-label="${label}" data-rank-${key}>${(Array.isArray(values)
+        ? values
+        : Object.entries(values)
+      )
+        .map(([k, v]) => `<option value="${esc(k)}"${active === k ? ' selected' : ''}>${esc(v)}</option>`)
+        .join('')}</select>`
+    const fixed = (n) => (Number.isFinite(n) ? n.toFixed(1) : '—')
+    const grade = (n, k = state.mode, col = -1) => ratings.grade?.(n, k, col) ?? n
+    const scaled = (row) => grade(row.value, state.mode, state.col)
+    const value = (row) => (state.mode === 'power' ? String(row.value) : fixed(scaled(row)))
+    const levelClass = (row) =>
+      state.mode === 'power' ? '' : scaled(row) >= 90 ? 'rkTop' : scaled(row) >= 60 ? 'rkPass' : 'rkBelow'
+    const boostDifference = (r, k) =>
+      r.boosts?.[k] == null ? null : grade(r.scores[k], k) - grade(r.scores[k] - r.boosts[k], k)
+    const own = (r) =>
+      (state.open === r.id && r.members.find((m) => m.i === state.unit)) ||
+      (grow && state.mode !== 'power' && r.members.find((m) => !m.maxed)) ||
+      r.members[0]
+    const picture = (r, n) => sprite(r.id, n, !!own(r)?.shiny)
+    const shade = (t) => `style="--rank-t:${t.color}"`
+    const watched = (id) => !!api.watched?.(id)
+    const hideQuery = () => {
+      state.query = ''
+      host.querySelector('[data-rank-query]').value = ''
+    }
+    root.innerHTML = `<div class="rankScene ${grow ? 'rkGrow' : ''}" data-rank-host>
+      ${grow ? '<div class="rkCounts" data-rank-counters></div>' : ''}
+      <div class="rkFilters">
+        <div class="rkSwitch" data-rank-switch></div>
+        <label class="rkFind">${ic('find', 16)}<input type="search" data-rank-query placeholder="名称或编号" aria-label="搜索精灵"></label>
+        <div class="rkControls" data-rank-controls></div>
+      </div>
+      <div class="rkBar" data-rank-bar></div>
+      <div data-rank-main></div>
+      <details class="rkSource"><summary>评分怎么算</summary>
+        <div>按 5 阶、100 级、非异色、默认招式逐只模拟。神兽看削血贡献，其余看削血、击败和用时。百分制按当前玩法的全部可用形态定标，中位数 60，前 10% 的分界约 90，最高 100。筛选不改变分数。分数不代表胜率。</div>
+        <div>综合分用同一套口味比较四项表现。${weights}。禁上塔的形态该项按零计，联盟单独排名。</div>
+        <div>比较中性、20 种单项和 30 种双项口味，复测后保留有提升的方案。细分对手沿用该玩法口味。加分与中性口味对比。</div>
+        <div>现有能力按种族值、阶数和异色图鉴加成计算，等级和口味不计入。</div>
+      </details>
+    </div>`
+    const host = root.querySelector('[data-rank-host]')
+    const main = host.querySelector('[data-rank-main]')
+    let rows = []
+
+    function filters() {
+      const power = state.mode === 'power'
+      host.querySelector('[data-rank-controls]').innerHTML =
+        (grow && hasBox
+          ? ''
+          : power
+            ? '<b>我的 Box</b>'
+            : hasBox
+              ? select('scope', '持有范围', scopes, state.scope)
+              : '<button class="rkSync" type="button" data-do="sync">同步 Box</button>') +
+        select('form', '形态筛选', forms, state.form)
+      const list = state.mode === 'tower' ? null : ratings.scoreKeys[state.mode]
+      const hint =
+        grow && hasBox && state.view === 'grid' && !state.query && state.scope === 'all'
+          ? '各系优先显示待培养的精灵'
+          : power
+            ? '种族值 · 阶数 · 异色图鉴'
+            : (state.mode === 'tower' ? '仅列可上塔的形态 · ' : '') + '满分 100 · 90 优秀 · 60 及格'
+      host.querySelector('[data-rank-bar]').innerHTML =
+        `<div class="rkTabs">${Object.entries(modes)
+          .filter(([key]) => key !== 'power' || hasBox)
+          .map(([key, label]) => button('mode', key, label, key === state.mode))
+          .join('')}</div>` +
+        (list?.length
+          ? select(
+              'col',
+              '具体场景',
+              [['-1', '全部均分'], ...list.map((_, j) => [String(j), scene(state.mode, j, name)])],
+              String(state.col),
+            )
+          : `<small>${hint}</small>`)
+    }
+
+    function refresh() {
+      const q = normalize(state.query)
+      const opts = {
+        ...state,
+        typeMatch: 'all',
+        powerOf: Live.powerOf,
+        filter: (r) => matches(Book.get(r.id), q),
+      }
+      const data = ratings.scoreBoard
+        ? ratings.scoreBoard(members, opts)
+        : { rows: ratings.scoreRoster(members, opts) }
+      rows = data.rows
+      if (grow) {
+        const { counts, individuals } = data
+        const counters = host.querySelector('[data-rank-counters]')
+        if (!hasBox) counters.innerHTML = '<span class="rkPrompt">同步 Box 后查看持有情况和培养材料</span>'
+        else {
+          const tabs = {
+            all: '全部形态',
+            owned: '已持有',
+            training: '待培养',
+            maxed: '已满练',
+            missing: '未持有',
+          }
+          const watchCount = rows.filter((r) => watched(r.id)).length
+          counters.innerHTML =
+            Object.entries(tabs)
+              .filter(([k]) => state.mode !== 'power' || !['all', 'missing'].includes(k))
+              .map(([k, v]) =>
+                button('filter', k, `<span>${v}</span><strong>${counts[k]}</strong>`, state.scope === k),
+              )
+              .join('') +
+            button('watch', '', `<span>★ 关注</span><strong>${watchCount}</strong>`, state.watch) +
+            (individuals.owned > counts.owned
+              ? `<small>${counts.owned} 种 · ${individuals.owned} 只　待培养 ${individuals.training} 只 · 已满练 ${individuals.maxed} 只</small>`
+              : '')
+          if (state.watch) rows = rows.filter((r) => watched(r.id))
+        }
+      }
+      filters()
+      draw()
+    }
+
+    function board() {
+      return `<div class="rkTiles">${elements
+        .map((t) => {
+          const list = rows.filter((r) => r.types?.includes(t.key) || Book.get(r.id).typesZh.includes(t.zh))
+          const numHeld = list.filter((r) => r.members.length).length
+          if (grow && hasBox && state.scope === 'all') {
+            const order = (r) => (r.counts.training ? 0 : r.counts.owned ? 1 : 2)
+            list.sort((a, b) => order(a) - order(b))
+          }
+          return `<button type="button" class="rkTile" ${shade(t)} data-rank-type="${t.key}" aria-label="${t.zh}系完整榜 · ${list.length} 个形态">
+          <span class="rkCap">${glyph(t.key)}<b>${t.zh}</b><small>${grow && hasBox && state.scope === 'all' ? '有 ' + numHeld + ' / ' : ''}${list.length}</small>${ic('next', 13)}</span>
+          ${
+            list
+              .slice(0, 3)
+              .map((r, i) => {
+                const label = name(r.id)
+                const short = label.replace('（' + t.zh + '）', '')
+                const held = hasBox && own(r)
+                return `<span class="rkPodium${held ? ' rkHeld' : ''}" title="${esc(held ? label + ' · ' + training(held) : label)}"><i>${i + 1}</i>${picture(r, 32)}<span>${esc(short)}</span><b>${grow && hasBox ? (held ? (held.maxed ? '满练' : (held.rank || 0) + '阶') : '未持有') : value(r)}</b></span>`
+              })
+              .join('') || '<span class="rkVacant">暂无入榜</span>'
+          }
+        </button>`
+        })
+        .join('')}</div>`
+    }
+    const tasteMode = () => (state.mode === 'power' ? 'overall' : state.mode)
+    const flavor = (pair) => {
+      if (!pair) return pair === null ? '中性口味' : '—'
+      const [up, down, second] = pair
+      const plus = !second
+        ? Book.prop[up] + ' +20%'
+        : split
+          ? Book.prop[up] + ' ' + gain(0) + '　' + Book.prop[second] + ' ' + gain(1)
+          : Book.prop[up] + '、' + Book.prop[second] + ' 各约 +10%'
+      return `<span class="rkUp">${plus}</span> <span class="rkDown">${Book.prop[down]} −20%</span>`
+    }
+    function flavorDetail(pair) {
+      if (!pair) return '<span class="rkNeutral">' + (pair === null ? '中性口味' : '—') + '</span>'
+      const [up, down, second] = pair
+      const row = (stat, amount, cls) =>
+        `<span class="rkTasteRow ${cls}"><i>${flavors[stat]}</i>${Book.prop[stat]}<b>${amount}</b></span>`
+      return (
+        row(up, second ? gain(0) : '+20%', 'rkUp') +
+        (second ? row(second, gain(1), 'rkUp') : '') +
+        row(down, '−20%', 'rkDown')
+      )
+    }
+    const boost = (amount) => {
+      if (!Number.isFinite(amount)) return '—'
+      if (amount > 0 && amount < 0.05) return '提升 <0.1 分'
+      return amount === 0 ? '与中性同分' : '比中性 ' + (amount > 0 ? '+' : '') + fixed(amount) + ' 分'
+    }
+    const training = (m) =>
+      m
+        ? `${m.maxed ? '已满练 · ' : ''}${m.shiny ? '异色 · ' : ''}${m.rank || 0} 阶 · Lv.${m.level}`
+        : hasBox
+          ? '未持有'
+          : ''
+    function compareTaste() {
+      pending?.terminate()
+      pending = null
+      const target = main.querySelector('.rkPersonal')
+      if (!target) return
+      const i = Number(target.dataset.compareIndex),
+        mode = target.dataset.compareMode
+      const member = Book.S.members[i]
+      if (!member || member.source === 'loan' || member.lent || member.id !== state.open) return
+      const signature = () =>
+        JSON.stringify([
+          mode,
+          member.id,
+          member.rank,
+          member.level,
+          member.shiny,
+          member.shinyBonus,
+          member.h,
+          member.up,
+          member.ban,
+        ])
+      const key = signature()
+      const title = `<span class="rkCurrentHead"><b>我的${esc(name(member.id))} · ${mode === 'overall' ? '综合' : modes[mode]}</b><small>按当前等级、阶数和禁招复测</small></span>`
+      function render(r) {
+        const pair = r?.pair
+        if (
+          !Number.isFinite(r?.current) ||
+          !Number.isFinite(r?.best) ||
+          (pair != null &&
+            (!Array.isArray(pair) ||
+              ![2, 3].includes(pair.length) ||
+              pair.some((k) => !Object.hasOwn(flavors, k))))
+        ) {
+          target.innerHTML = title + '<span>暂时无法复测</span>'
+          return
+        }
+        const keep = !pair || r.best <= r.current
+        const value = keep ? r.current : r.best
+        const gain = grade(value, mode) - grade(r.current, mode)
+        const delta = keep ? '保留当前口味' : gain < 0.05 ? '原始表现更好' : '+' + fixed(gain) + ' 分'
+        const score = `<span class="rkCurrentScore" title="原始潜力 ${fixed(r.current)} → ${fixed(value)} · +${fixed(value - r.current)}"><span>${fixed(grade(r.current, mode))}</span> → <strong>${fixed(grade(value, mode))}</strong><b>${delta}</b></span>`
+        let advice = ''
+        if (!keep) {
+          const [up, down, second] = pair
+          const prepare = member.h === down ? '' : '先定' + Book.prop[down] + ' −20% · '
+          const food = second
+            ? '先喂' + flavors[up] + '味，再喂' + flavors[second] + '味'
+            : '喂' + flavors[up] + '味'
+          advice = `<span class="rkCurrentFood"><b>${prepare}${food}</b>${flavor(pair)}</span>`
+        }
+        target.innerHTML = title + score + advice
+        let cache = tested.get(member)
+        if (!cache) tested.set(member, (cache = new Map()))
+        cache.set(key, r)
+      }
+      const result = tested.get(member)?.get(key)
+      if (result) return render(result)
+      target.innerHTML = title + '<span>正在对比口味…</span>'
+      let worker
+      function finish(data) {
+        if (worker !== pending) return
+        worker.terminate()
+        pending = null
+        if (
+          target.isConnected &&
+          Book.S.members[i] === member &&
+          signature() === key &&
+          main.querySelector('.rkPersonal') === target
+        )
+          render(data)
+      }
+      try {
+        worker = pending = new Worker('src/memberratings.js')
+        worker.onmessage = ({ data }) => finish(data)
+        worker.onerror = worker.onmessageerror = () => finish(null)
+        worker.postMessage({ member, mode })
+      } catch {
+        if (worker) finish(null)
+        else render(null)
+      }
+    }
+    function budget(r, member) {
+      const info = Book.S.info
+      const hint =
+        '<div class="rkBudget rkPrompt">同步 Box 后查看各阶材料 ' + button('mon', r.id, '查看来源') + '</div>'
+      if (!info?.seq || info.split) return hint
+      const pick =
+        r.members.length > 1
+          ? '<div class="rkChoose">' +
+            r.members
+              .map((m, i) => button('unit', m.i, i + 1 + ' · ' + training(m), member.i === m.i))
+              .join('') +
+            '</div>'
+          : ''
+      const candidate = member || {
+        i: -r.id - 2,
+        id: r.id,
+        rank: 0,
+        level: 5,
+        shiny: false,
+        source: 'recruit',
+      }
+      const q = Live.goalPrices(candidate, info)
+      const yes = q.filter((v) => v.affordable).at(-1)
+      const label = member?.maxed
+        ? '已满练，无需再投入'
+        : yes
+          ? '现有材料可到 ' + yes.rank + ' 阶 · Lv.100'
+          : '还需补充材料'
+      const bill = (values) => esc(Book.cost(values) || '无需材料')
+      return (
+        pick +
+        `<section class="rkBudget">
+        <header><b>${member ? '培养到 Lv.100' : '获得后培养 · 按 0 阶 Lv.5 起算'}</b><em>${label}</em></header>
+        ${q
+          .map(
+            (
+              v,
+            ) => `<div class="rkPrice"><strong>${v.rank} 阶</strong><span>${bill(v.used)}<small>总经验 ${api.fmt(v.totalXP, 0)}</small></span>
+          ${v.affordable ? '<b>材料充足</b>' : '<em>缺 ' + bill(v.missing) + '</em>'}
+          ${DuelPlans.feeding(v, [{ i: candidate.i, id: r.id }], api)}</div>`,
+          )
+          .join('')}</section>`
+      )
+    }
+    function detail(r) {
+      const member = own(r),
+        global = score(r.id)
+      const all = Object.entries(modes).filter(([k]) => k !== 'power')
+      return `<div class="rkDetail">
+        <div class="rkDetailHead"><strong>${esc(name(r.id))}</strong>
+          ${global ? `<small>综合 #${global.rank} / ${global.total}</small>` : '<small>暂无满练评分</small>'}
+          <div>${button('mon', r.id, member ? '图鉴' : '查看来源')}${grow ? button('pin', r.id, watched(r.id) ? '★ 已关注' : '☆ 关注', watched(r.id)) : button('budget', r.id, '培养预算')}</div></div>
+        ${grow ? budget(r, member) : ''}
+        ${
+          member
+            ? `<div class="rkMember">${training(member)} · 能力 ${Live.powerOf(member)} · ${esc(Book.taste(member) || '中性口味')}</div>
+        <div class="rkPersonal" data-compare-index="${member.i}" data-compare-mode="${tasteMode()}" aria-live="polite"></div>`
+            : ''
+        }
+        ${grow ? '<details class="rkMoreScore"><summary>各玩法评分与口味</summary>' : ''}
+        ${
+          global
+            ? `<div class="rkBreakdown">${all
+                .map(
+                  ([k, label]) =>
+                    `<div class="rkScoreCard${k === tasteMode() ? ' rkChosen' : ''}" data-rating="${k}">
+                     <div class="rkScoreHead"><span>${label}${k === state.mode && state.col >= 0 ? '均分' : ''}</span><b>${fixed(grade(r.scores[k], k))}</b></div>
+                     <div class="rkConfig">${k === 'tower' && r.scores[k] === null ? '<span class="rkNeutral">不可上塔</span>' : flavorDetail(r.tastes[k])}</div>
+                     <small>${r.scores[k] === null ? '' : esc(boost(boostDifference(r, k)))}</small>
+                    </div>`,
+                )
+                .join('')}</div>`
+            : ''
+        }
+        ${grow ? '</details>' : ''}
+      </div>`
+    }
+    function line(r, i) {
+      const m = own(r),
+        open = state.open === r.id
+      return `<button type="button" class="rkLine" data-rank-id="${r.id}" aria-expanded="${open}">
+        <span class="rkPlace">${i + 1}</span>
+        <span class="rkIdentity">${picture(r, 44)}<span><b>${esc(name(r.id))}${grow && watched(r.id) ? ' ★' : ''}</b><small>${training(m)}${r.counts?.owned > 1 ? ' · 共 ' + r.counts.owned + ' 只' : ''}</small></span></span>
+        <span class="rkTyping">${api.types(r.id)}</span>
+        <strong class="rkPoints ${levelClass(r)}" title="${state.mode === 'power' ? '当前能力值' : '原始潜力 ' + fixed(r.value)}">${value(r)}</strong>
+        <span class="rkFlavor">${flavor(r.tastes?.[tasteMode()])}</span>
+        ${ic('down', 15)}
+      </button>${open ? detail(r) : ''}`
+    }
+    function table() {
+      const selected = state.types.map((k) => D.meta.types[k].zh).join(' + ')
+      const q = normalize(state.query)
+      const list = rows
+      const heading = state.col >= 0 ? scene(state.mode, state.col, name) : modes[state.mode]
+      const limit =
+        selected || q ? list.length : Math.max(state.limit, list.findIndex((r) => r.id === state.open) + 1)
+      return `<div class="rkTypes">${button('type', '', '全部', !selected)}${elements
+        .map(
+          (t) =>
+            `<button type="button" ${shade(t)} data-rank-type="${t.key}" aria-pressed="${state.types.includes(t.key)}">${t.zh}</button>`,
+        )
+        .join('')}</div>
+        <div class="rkCaption"><b>${selected || '全部'} · ${esc(heading)}</b><small>${state.types.length === 1 ? '再选一系看双属性 · ' : ''}${list.length} 个形态</small></div>
+        ${
+          list.length
+            ? `<div class="rkTable">
+          <div class="rkLine rkLegend"><span>#</span><span>精灵 / 当前练度</span><span class="rkTyping">属性</span>
+            <span class="rkPoints">${state.mode === 'power' ? '能力值' : '潜力分'} ↓</span><span class="rkFlavor">${tasteMode() === 'overall' ? '综合' : modes[state.mode]}推荐口味</span></div>
+          ${list.slice(0, limit).map(line).join('')}
+          ${list.length > limit ? button('more', '', '再看 50 个 · 剩余 ' + (list.length - limit), null, 'rkMore') : ''}
+        </div>`
+            : '<div class="rkEmpty">没有符合条件的精灵。' + button('reset', '', '清除筛选') + '</div>'
+        }`
+    }
+    function draw() {
+      const grid = state.view === 'grid' && !normalize(state.query)
+      host.querySelector('[data-rank-switch]').innerHTML =
+        button('view', 'grid', '18 系概览', grid) + button('view', 'list', '完整榜', !grid)
+      main.innerHTML = grid ? board() : table()
+      compareTaste()
+    }
+    const resetLimit = () => {
+      state.open = null
+      state.unit = null
+      state.limit = 50
+    }
+    function reveal() {
+      const open = main.querySelector('[aria-expanded="true"]')
+      if (!open?.getBoundingClientRect) return
+      const area = open.closest('.afterPage')?.getBoundingClientRect() || {
+        top: 0,
+        bottom: window.innerHeight,
+      }
+      const top = open.getBoundingClientRect().top
+      const bottom = open.nextElementSibling.getBoundingClientRect().bottom
+      if (top < area.top || bottom > area.bottom) {
+        open.scrollIntoView({ block: 'start' })
+      }
+    }
+    host.addEventListener('click', (event) => {
+      const btn = event.target.closest('button')
+      if (!btn) return
+      const d = btn.dataset
+      if (d.rankMon) return api.mon(+d.rankMon)
+      if (d.rankBudget) return api.budget(+d.rankBudget)
+      if (d.rankPin) {
+        api.toggleWatch?.(+d.rankPin)
+        if (state.watch) resetLimit()
+        refresh()
+        return
+      }
+      if ('rankUnit' in d) {
+        state.unit = +d.rankUnit
+        draw()
+        main.querySelector('[data-rank-unit="' + state.unit + '"]')?.focus?.({ preventScroll: true })
+        return
+      }
+      if (d.rankId) {
+        state.unit = null
+        const id = +d.rankId
+        state.open = state.open === id ? null : id
+        draw()
+        main.querySelector('[data-rank-id="' + id + '"]')?.focus?.({ preventScroll: true })
+        if (state.open) reveal()
+        return
+      }
+      if ('rankMore' in d) {
+        state.limit += 50
+        draw()
+        return
+      }
+      resetLimit()
+      if (d.rankFilter) {
+        state.scope = d.rankFilter
+        refresh()
+      } else if ('rankWatch' in d) {
+        state.watch = !state.watch
+        refresh()
+      } else if (d.rankMode) {
+        if (d.rankMode === 'power' && state.mode !== 'power') {
+          state.priorScope = state.scope
+          if (['all', 'missing'].includes(state.scope)) state.scope = 'owned'
+        }
+        if (state.mode === 'power' && d.rankMode !== 'power' && state.scope === 'owned')
+          state.scope = state.priorScope || 'all'
+        state.mode = d.rankMode
+        state.col = -1
+        refresh()
+      } else if ('rankType' in d) {
+        const k = d.rankType
+        state.types = !k
+          ? []
+          : state.types.includes(k)
+            ? state.types.filter((t) => t !== k)
+            : [...state.types.slice(0, 1), k]
+        state.view = 'list'
+        refresh()
+      } else if (d.rankView) {
+        state.view = d.rankView
+        if (state.view === 'grid') {
+          state.types = []
+          hideQuery()
+        }
+        refresh()
+      } else if ('rankReset' in d) {
+        hideQuery()
+        Object.assign(state, { scope: 'all', types: [], watch: false, form: 'all', mode: 'overall', col: -1 })
+        refresh()
+      }
+    })
+    host.addEventListener('input', (event) => {
+      if (!('rankQuery' in event.target.dataset)) return
+      state.query = event.target.value
+      resetLimit()
+      refresh()
+    })
+    host.addEventListener('change', (event) => {
+      const { dataset, value } = event.target
+      if ('rankScope' in dataset) state.scope = value
+      else if ('rankCol' in dataset) state.col = +value
+      else if ('rankForm' in dataset) state.form = value
+      else return
+      resetLimit()
+      refresh()
+    })
+    refresh()
+    if (state.open) reveal()
+  }
+  window.Rankings = Object.freeze({ score, raidScore, mount })
+})()

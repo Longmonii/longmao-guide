@@ -1,0 +1,112 @@
+.stone-desk {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.stone-desk .rock-head,
+.stone-desk .rock-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stone-desk .rock-head {
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 13px 16px;
+  background: var(--mint);
+  border-radius: 16px;
+}
+.stone-desk .rock-head small {
+  color: #38665e;
+}
+.stone-desk .rock-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, auto);
+  gap: 8px;
+  margin-block: 12px;
+}
+.stone-desk .rock-filter > * {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.stone-desk .rock-list {
+  background: var(--paper);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.stone-desk .rock-list p {
+  padding: 6px 16px;
+}
+.stone-desk .rock-row {
+  display: grid;
+  grid-template-columns: minmax(215px, 1fr) minmax(0, 1.85fr) minmax(180px, auto);
+  align-items: center;
+  gap: 10px;
+  padding: 11px 15px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.stone-desk .rock-row + .rock-row {
+  border-top: 1px solid var(--line);
+}
+.stone-desk .rock-row span {
+  display: inline-block;
+  padding: 1px 6px;
+  margin: 2px 5px 0 0;
+  background: #eef2f2;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #516872;
+}
+.stone-desk .rock-row .has {
+  background: var(--mint);
+  color: #04675e;
+}
+.stone-desk .rock-row span:nth-child(2).has {
+  color: #804c0b;
+  background: #fff0cc;
+}
+.stone-desk .rock-rate {
+  text-align: right;
+}
+.stone-desk .rock-source small {
+  display: block;
+  margin-top: 2px;
+}
+.stone-desk .rock-rate strong {
+  color: var(--teal);
+}
+@container (max-width: 715px) {
+  .stone-desk .rock-row {
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+  }
+  .stone-desk .rock-source {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 470px) {
+  .stone-desk .rock-filter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stone-desk .rock-filter input {
+    grid-column: 1 / -1;
+  }
+  .stone-desk .rock-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stone-desk .rock-rate {
+    text-align: left;
+  }
+}

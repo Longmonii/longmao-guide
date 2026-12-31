@@ -1,0 +1,120 @@
+.of-panel,
+.of-empty {
+  margin-inline: auto;
+  max-width: 1120px;
+}
+.of-empty {
+  background: var(--mint);
+  border-radius: 14px;
+  padding: 16px;
+  color: var(--teal);
+  font-weight: 700;
+}
+.of-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.of-panel h3 strong {
+  padding-left: 6px;
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+.of-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.of-panel .of-order {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) minmax(150px, 1fr) minmax(128px, 0.9fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.of-pair {
+  display: grid;
+  grid-template-columns: 1fr 20px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.of-pair svg {
+  color: var(--teal);
+}
+.of-mon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+}
+.of-mon b {
+  display: block;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.of-result,
+.of-expiry {
+  display: grid;
+  gap: 2px;
+  font-weight: 750;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.of-result {
+  justify-items: center;
+  border-radius: 12px;
+  background: #f1f4f1;
+  color: var(--soft);
+  padding: 9px;
+}
+.of-result.of-hit {
+  background: var(--mint);
+  color: var(--teal);
+}
+.of-result.of-hit span,
+.of-expiry small {
+  font-size: 12px;
+  font-weight: 650;
+}
+.of-expiry {
+  justify-self: center;
+}
+@media (max-width: 880px) {
+  .of-panel .of-order {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  .of-pair {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 540px) {
+  .of-panel .of-order {
+    gap: 8px;
+  }
+  .of-mon {
+    flex-direction: column;
+    text-align: center;
+    gap: 2px;
+  }
+  .of-mon b {
+    font-size: 14px;
+  }
+  .of-result,
+  .of-expiry {
+    font-size: 13px;
+    text-align: center;
+    padding: 7px 2px;
+  }
+}

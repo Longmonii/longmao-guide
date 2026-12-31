@@ -1,0 +1,867 @@
+/* The postgame handbook shares the mascot palette and compact toolbar. */
+#journey .duPage,
+#journey .afterPage {
+  padding-top: 16px;
+}
+#journey .duBar,
+.duSummary,
+.duDetailTop,
+.duKey,
+.duIntro,
+.duEmpty,
+.trTabs,
+.raTop,
+.raTop strong,
+.duSearch,
+.duName,
+.duBorrow,
+.trTeam button,
+.trPlace span,
+.raArea,
+.raScore {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#journey .duBar,
+.duKey,
+.raTop,
+.raArea,
+.duIntro,
+.duEmpty {
+  justify-content: space-between;
+}
+#journey .duBar[hidden] {
+  display: none;
+}
+.duBar {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.duSearch {
+  background: var(--paper);
+  border: 1px solid #eadfee;
+  padding: 0 12px;
+  border-radius: 13px;
+  min-width: 195px;
+  color: var(--soft);
+}
+.duSearch input {
+  border: none;
+  background: none;
+  min-height: 38px;
+  font: inherit;
+  color: var(--ink);
+  min-width: 0;
+  width: 178px;
+  outline: none;
+  font-size: 14px;
+}
+.duSearch:focus-within {
+  box-shadow: 0 0 0 2px #9573be55;
+}
+#journey .duTabs,
+#journey .duScope {
+  padding: 0;
+  background: none;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#journey .duTabs button,
+#journey .duScope button,
+.trTabs button {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--soft);
+  padding: 8px 14px;
+}
+#journey .duScope button {
+  padding: 6px 11px;
+  font-size: 13px;
+}
+#journey .duTabs button.on,
+.trTabs button[aria-pressed='true'] {
+  background: #7651ac;
+  color: white;
+  border-color: #7651ac;
+}
+#journey .duScope button.on {
+  color: #644296;
+  background: #eee1ff;
+  border-color: #dac4f6;
+}
+.duSummary b {
+  font-size: 15px;
+  color: #674494;
+}
+.duSummary span {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+.duKey {
+  color: var(--soft);
+  font-size: 12px;
+  margin-bottom: 9px;
+  line-height: 1.5;
+}
+#journey .duKey label {
+  margin: 0;
+  flex: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+#journey .duKey select {
+  font-size: 12px;
+  min-height: 31px;
+  padding-block: 3px;
+}
+.duIntro,
+.duEmpty {
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  background: white;
+}
+.duTable,
+.raHome,
+.trRow {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: var(--ch-shadow);
+  overflow: hidden;
+}
+.duTable {
+  font-size: 14px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.duBox + .duBox,
+.duRows {
+  border-top: 1px solid var(--line);
+}
+.duGrid {
+  display: grid;
+  grid-template-columns: minmax(178px, 1.95fr) minmax(88px, 1.13fr) repeat(5, minmax(0, 1fr)) minmax(
+      0,
+      1.16fr
+    ) minmax(112px, 1.55fr);
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+}
+.duGrid.duHead {
+  font-weight: 600;
+  font-size: 13px;
+  background: #f5effa;
+  color: #655078;
+  padding-block: 7px;
+  text-align: center;
+}
+.duHead span:first-child {
+  text-align: left;
+  padding-left: 10px;
+}
+.duHead button {
+  min-height: 26px;
+  font-weight: inherit;
+}
+.duHead button.sorted,
+.duHead button:hover {
+  color: #8d3f88;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.duHead button:nth-last-child(2) {
+  color: #a4486e;
+}
+.duName {
+  text-align: left;
+  line-height: 1.3;
+  min-width: 0;
+  gap: 6px;
+}
+.duName > span {
+  min-width: 0;
+}
+.duName strong {
+  font-size: 14px;
+  font-weight: 700;
+  display: block;
+  white-space: normal;
+}
+.duName i.type {
+  font-size: 10px;
+  margin-top: 3px;
+}
+.duName img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.duState {
+  color: var(--soft);
+  text-align: center;
+  font-size: 12px;
+}
+.duState.go {
+  color: #087765;
+  font-weight: 650;
+}
+.duBorrow {
+  font-size: 12px;
+  justify-content: flex-end;
+  gap: 3px;
+  font-weight: 600;
+  color: #725094;
+}
+.duBorrow > svg {
+  flex: none;
+}
+.duRate {
+  padding: 9px 2px;
+  display: grid;
+  gap: 2px;
+  place-items: center;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.4;
+  min-width: 0;
+}
+.duRate i,
+.duRate em {
+  font-style: normal;
+}
+.duRate i {
+  display: none;
+}
+.duRate em {
+  font-size: 11px;
+  padding-right: 2px;
+}
+.duRate.passed {
+  background: #f4f2f5;
+  color: #746c7d;
+}
+.duRate.pending {
+  background: #faf7fb;
+  color: #95839c;
+}
+.duRate.likely {
+  background: #d8f6e8;
+  color: #066650;
+}
+.duRate.maybe {
+  background: #fff1c9;
+  color: #8c5519;
+}
+.duRate.low {
+  background: #ffe3e6;
+  color: #a1425f;
+}
+.duRate.none {
+  background: #f9eff2;
+  color: #916873;
+}
+.duRate.current {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.duRate:hover,
+.duRate.picked {
+  background: #74509e;
+  color: white;
+  box-shadow: none;
+}
+.duBox.opened > .duGrid {
+  background: #f6efff;
+}
+.duBox.opened {
+  scroll-margin-top: 6px;
+}
+.duDetail {
+  background: #faf7fe;
+  border-top: 1px solid #ebdff5;
+  border-bottom: 1px solid #dcd0e7;
+  padding: 12px 20px 20px;
+}
+.duDetailTop > b {
+  margin-right: auto;
+  font-size: 16px;
+}
+.duDetail .focus {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 5px 0;
+}
+.duDetail .focus .mon {
+  width: 52px;
+  height: 52px;
+}
+.duDetail .focus .round {
+  margin-left: auto;
+}
+.duDetail .focus small {
+  display: block;
+}
+.duDetail .units {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.duDetail .squad {
+  margin-top: 10px;
+}
+.duDetail .waiting {
+  padding: 20px;
+  margin: 8px 0;
+}
+.duDetail .endLink {
+  margin-top: 9px;
+}
+.duDetail .endLink:empty {
+  display: none;
+}
+#journey .duTitle {
+  justify-content: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 18px 0 10px;
+}
+#journey .duTitle > button {
+  margin-left: auto;
+}
+#journey .duTitle .duSummary b {
+  font-size: 13px;
+}
+#journey .duTitle .duSummary span {
+  display: none;
+}
+#journey .dayPage .duGrid:not(.duHead) {
+  padding-block: 3px;
+}
+#journey .dayPage .duName img {
+  width: 43px;
+  height: 43px;
+}
+#journey .dayPage .duRate {
+  padding-block: 7px;
+}
+#journey .dayPage .quickTools {
+  margin-bottom: 18px;
+}
+#journey .activityList .task {
+  padding: 8px 2px;
+}
+#journey .raHome {
+  padding: 8px 13px;
+}
+#journey .raTop {
+  margin-bottom: 4px;
+}
+.raTop strong {
+  font-size: 14px;
+}
+.raTop .bare {
+  font-size: 12px;
+  padding: 0;
+}
+.raGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.raGrid .raEntry {
+  padding: 11px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  font-size: 14px;
+  min-width: 0;
+}
+.raGrid .raEntry.drawn {
+  background: #f4edff;
+  border-color: #a07cca;
+}
+.raGrid .raEntry.highest {
+  background: #fff7df;
+  border-color: #f3cc81;
+}
+.raGrid .raEntry:hover {
+  border-color: #aa81c8;
+}
+.raGrid .raEntry strong {
+  display: block;
+}
+.raGrid .raEntry img {
+  margin: auto;
+}
+.raArea {
+  font-size: 12px;
+  color: var(--soft);
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.raArea em {
+  color: #a05d24;
+  background: #ffeaba;
+  font-style: normal;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.raEntry.complete em {
+  background: #e5f4f1;
+  color: #267965;
+}
+.raEntry.drawn em {
+  background: #e6d4ff;
+  color: #7549a5;
+}
+.raScore {
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 750;
+  color: #7749ad;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  gap: 5px;
+}
+.raScore small,
+.raText > small,
+.raHint {
+  font-size: 12px;
+  font-weight: 500;
+}
+.raHint {
+  display: block;
+  margin: 10px 0;
+}
+.raSmall {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.raGrid.raSmall .raEntry {
+  padding: 5px 3px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 36px 1fr;
+  gap: 1px;
+  border-radius: 10px;
+  text-align: left;
+}
+.raSmall .raArea {
+  display: none;
+}
+.raSmall .mon {
+  width: 36px;
+  height: 36px;
+}
+.raSmall .raText {
+  min-width: 0;
+}
+.raSmall .raText strong {
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.raSmall .raScore {
+  font-size: 12px;
+  margin: 0;
+  justify-content: flex-start;
+}
+.raWait,
+.raNone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.raNone small {
+  display: block;
+  font-size: 12px;
+}
+.raWeekScore {
+  color: var(--teal);
+}
+.trTabs {
+  margin-bottom: 10px;
+}
+.trNote {
+  display: block;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+.trRow {
+  display: grid;
+  grid-template-columns: minmax(175px, 1.4fr) 4fr repeat(2, minmax(84px, 1fr));
+  gap: 10px;
+  align-items: center;
+  padding: 15px 17px;
+  margin-bottom: 9px;
+}
+.trPlace > small,
+.trNum small,
+.trTeam small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+.trPlace span {
+  display: inline-flex;
+  font-size: 12px;
+  padding: 3px 6px;
+  background: #f0e7ff;
+  color: #76509e;
+  border-radius: 6px;
+}
+.trTeam {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.trTeam button {
+  text-align: left;
+  font-size: 13px;
+  gap: 4px;
+}
+.trTeam .mon {
+  flex: none;
+}
+.trNum strong {
+  display: block;
+  color: #7751a6;
+  font-size: 18px;
+}
+.trNum.real strong {
+  color: #16745e;
+}
+@media (max-width: 1080px) {
+  .duGrid {
+    grid-template-columns: 160px 79px repeat(6, minmax(0, 1fr)) 92px;
+    gap: 4px;
+    padding-inline: 9px;
+  }
+  .duRate {
+    font-size: 13px;
+  }
+  .duBorrow img {
+    display: none;
+  }
+  .raGrid:not(.raSmall) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .trTeam button {
+    display: grid;
+    text-align: center;
+    justify-items: center;
+  }
+}
+@media (max-width: 850px) {
+  .duGrid.duHead {
+    display: none;
+  }
+  .duGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    padding: 8px 10px 11px;
+  }
+  .duName {
+    grid-area: 1/1/2/4;
+  }
+  .duName > span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .duName strong {
+    font-size: 13px;
+  }
+  .duName img {
+    width: 39px;
+    height: 39px;
+  }
+  .duState {
+    grid-area: 1/4/2/6;
+    text-align: center;
+    font-size: 11px;
+  }
+  .duBorrow {
+    grid-area: 1/6/2/7;
+    font-size: 11px;
+  }
+  .duBorrow svg {
+    display: none;
+  }
+  .duRate {
+    padding: 5px 0;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .duRate i {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .duRate em {
+    font-size: 9px;
+    padding: 0;
+  }
+  #journey .duTitle .duSummary {
+    display: none;
+  }
+  .duDetail {
+    padding: 8px 12px 12px;
+  }
+  .duDetail .units {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .duSearch,
+  .duSearch input {
+    width: 100%;
+  }
+  #journey .duBar {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  #journey .duTabs,
+  #journey .duScope {
+    gap: 4px;
+  }
+  #journey .duTabs button,
+  #journey .duScope button,
+  .trTabs button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .duSummary b {
+    font-size: 13px;
+  }
+  .duKey {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .duKey label {
+    font-size: 0 !important;
+  }
+  .duKey select {
+    max-width: 94px;
+  }
+  .duIntro {
+    font-size: 13px;
+  }
+  .trRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: center;
+    gap: 8px;
+    padding: 10px;
+  }
+  .trPlace,
+  .trTeam {
+    grid-column: 1/-1;
+  }
+  .trPlace small {
+    display: inline-block;
+    margin-left: 8px;
+  }
+  .trTeam small {
+    font-size: 11px;
+  }
+  .trNum {
+    padding: 6px;
+    background: #f8f4ff;
+    border-radius: 10px;
+  }
+  .trNum.real {
+    background: #eff9f5;
+  }
+}
+@media (max-width: 540px) {
+  .raGrid:not(.raSmall) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #journey .duTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  #journey .duTabs button {
+    padding-inline: 2px;
+  }
+  #journey .duTitle h2 {
+    font-size: 17px;
+  }
+  .duGrid {
+    padding: 5px 7px 9px;
+    gap: 3px;
+  }
+  #journey .dayPage .duGrid:not(.duHead) {
+    padding-bottom: 8px;
+  }
+  .duName > span {
+    display: block;
+  }
+  .duRate {
+    font-size: 11px;
+  }
+  .duRate.passed em {
+    display: none;
+  }
+  .duRate.passed i:after {
+    content: ' ✓';
+  }
+  .duName i.type {
+    font-size: 9px;
+  }
+  .duName img {
+    width: 35px;
+    height: 35px;
+  }
+  .duBorrow {
+    font-size: 10px;
+    word-break: break-all;
+  }
+  .duGrid .duState {
+    font-size: 11px;
+  }
+  #journey .duPage {
+    padding-top: 11px;
+  }
+  .raSmall .raText strong,
+  .raSmall .raScore {
+    font-size: 11px;
+  }
+  .raSmall .mon {
+    width: 30px;
+    height: 30px;
+  }
+  .raGrid.raSmall .raEntry {
+    grid-template-columns: 30px 1fr;
+  }
+  .trPlace > small {
+    display: block;
+    margin-top: 4px;
+  }
+}
+@media (max-width: 365px) {
+  .duRate {
+    font-size: 10px;
+  }
+  .duState {
+    letter-spacing: -0.04em;
+  }
+}
+
+#journey .raGrid:not(.raSmall) button.raEntry {
+  display: grid;
+  grid-template-rows: 22px 72px minmax(90px, auto);
+  align-items: center;
+  justify-items: center;
+  align-content: start;
+  gap: 1px;
+  text-align: center;
+  padding: 10px 9px;
+}
+.raGrid:not(.raSmall) .raArea {
+  width: 100%;
+}
+.raGrid:not(.raSmall) .raText {
+  align-self: start;
+}
+.raArea em:empty {
+  display: none;
+}
+.trStats {
+  display: flex;
+  align-items: center;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.trStats b {
+  font-size: 16px;
+  color: #65408e;
+  margin-left: 6px;
+}
+.trGroup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 19px 0 6px;
+  font-size: 15px;
+}
+.trGroup button {
+  color: #7749ad;
+  font-size: 13px;
+}
+.trTeam button > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.trTeam .mon + div b {
+  white-space: normal;
+}
+.trTeam button {
+  min-width: 0;
+}
+.trPlace .trDone {
+  background: #def6eb;
+  color: #116447;
+}
+.trPlace .trBack {
+  background: #fff2d6;
+  color: #995819;
+}
+@media (max-width: 490px) {
+  #journey .raGrid:not(.raSmall) button.raEntry {
+    grid-template-rows: 20px 56px auto;
+    padding: 7px 5px;
+  }
+  .raGrid:not(.raSmall) .mon {
+    width: 56px;
+    height: 56px;
+  }
+  .raGrid:not(.raSmall) .raScore {
+    font-size: 15px;
+    gap: 3px;
+  }
+  .raGrid:not(.raSmall) .raText strong {
+    font-size: 13px;
+  }
+  .raGrid:not(.raSmall) .raScore small,
+  .raGrid:not(.raSmall) .raText > small {
+    font-size: 11px;
+  }
+  .trStats {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .trStats b {
+    font-size: 14px;
+    margin-left: 2px;
+  }
+}
+
+@media(min-width:851px){#journey .compactBack{display:none}}
+.pmRate {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;padding:8px 12px;background:#f9f5fc;border:1px solid #ebdfef;border-radius:14px;margin:9px 0}
+.pmRate b{color:#693d91;margin-right:5px}
+.pmRate .bare{margin-left:auto;font-size:12px}
+.pmRate span{padding:3px 7px;border-radius:8px;font-size:12px;font-weight:600}
+.pmRate .pmUp{color:#0d7759;background:#dff6eb}
+.pmRate .pmDown{color:#ab3a5a;background:#ffe7eb}

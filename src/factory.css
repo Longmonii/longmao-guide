@@ -1,0 +1,186 @@
+#journey .duDetail.factoryGrowth {
+  max-width: 1100px;
+  margin: 10px auto;
+  border: 1px solid #eee3f4;
+  border-radius: 20px;
+  background: #faf7fe;
+  padding: 10px;
+}
+#journey .factoryGrowth .fgTop {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0;
+  padding: 14px 6px;
+  align-items: start;
+  margin: 0 0 12px;
+  text-align: center;
+}
+#journey .factoryGrowth .fgTop > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  justify-content: center;
+  padding: 0 6px;
+  flex-wrap: wrap;
+}
+#journey .factoryGrowth .fgTop > div + div {
+  border-left: 1px solid #ffffff42;
+}
+#journey .fgTop strong {
+  font-size: 22px;
+  line-height: 1.3;
+}
+#journey .fgTop small {
+  font-size: 13px;
+}
+#journey .fgTop p {
+  font-size: 12px;
+  margin: 0;
+  color: white;
+}
+.factoryGrowth .fgChoices {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  margin-bottom: 12px;
+}
+#journey .fgChoices button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e6d9ee;
+  color: #684c7e;
+  padding: 7px;
+  font-size: 13px;
+}
+#journey .fgChoices button[aria-pressed='true'],
+#journey .fgChoices button:hover {
+  color: #56367a;
+  border-color: #9572bd;
+  background: #eee2ff;
+}
+.fgChoices small {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.fgTitle,
+.fgSwap,
+.fgCatch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.fgTitle b {
+  font-size: 16px;
+}
+.fgTitle span,
+.fgTitle em {
+  font-size: 12px;
+  padding: 4px 8px;
+  background: #e2f5ed;
+  color: #156952;
+  border-radius: 7px;
+  font-style: normal;
+}
+.fgTitle span {
+  background: #ebdff6;
+  color: #6e458c;
+}
+.fgTitle strong {
+  font-size: 17px;
+  color: #167a60;
+  margin-left: auto;
+}
+.fgSwap,
+.fgCatch,
+.fgMessage {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #59465e;
+}
+.fgSwap b {
+  color: #864098;
+}
+.fgMessage {
+  font-weight: 650;
+  margin: 10px 0;
+}
+.factoryGrowth .fgTeam {
+  margin: 9px 0;
+}
+.fgFoot {
+  font-size: 12px;
+  color: var(--soft);
+  line-height: 1.5;
+  display: block;
+  margin: 5px 0;
+}
+.factoryGrowth details {
+  border-top: 1px solid #e9def2;
+  font-size: 13px;
+}
+.factoryGrowth summary {
+  padding: 10px 2px;
+  cursor: pointer;
+  font-weight: 650;
+  color: #694488;
+}
+.factoryGrowth .fgStep {
+  display: grid;
+  align-items: center;
+  gap: 4px 10px;
+  grid-template-columns: auto 70px 1fr;
+  padding: 8px;
+  border-radius: 10px;
+  background: #fff;
+  margin-bottom: 6px;
+}
+.fgStep small {
+  grid-column: 1/-1;
+  color: var(--soft);
+  font-size: 12px;
+}
+.fgStep strong {
+  color: #6b499b;
+}
+@container duel (max-width:650px) {
+  .fgStep span {
+    grid-column: 1/-1;
+  }
+  .factoryGrowth .fgStep {
+    grid-template-columns: 1fr auto;
+  }
+  #journey .fgTop strong {
+    font-size: 17px;
+  }
+  #journey .fgTop p,
+  #journey .fgTop small {
+    font-size: 11px;
+  }
+  #journey .factoryGrowth .fgChoices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fgTitle strong {
+    margin-left: 0;
+  }
+  .fgTitle .fgGain {
+    margin-left: auto;
+  }
+}
+@container duel (max-width:340px) {
+  #journey .fgTop strong {
+    font-size: 15px;
+  }
+  .fgTitle em {
+    display: none;
+  }
+  #journey .factoryGrowth .fgTop > div {
+    padding-inline: 2px;
+  }
+}

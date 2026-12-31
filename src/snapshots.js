@@ -1,0 +1,126 @@
+'use strict'
+// All panels share one manually selected local snapshot. No game API or storage access.
+;(() => {
+  const entries = {
+    taste: ['blocks', '宝可方块', '口味与加减属性', 133, 'mango'],
+    casino: ['casino', '游戏城', '五线代币路线', 52, 'rose'],
+    eggs: ['eggs', '孵蛋预览', '槽位与后续批次', 175, 'mint'],
+    rest: ['rest', '离线定点', '已保存的神兽挑战', 382, 'sky'],
+    stones: ['stones', '超级石', '收藏与来源', 448, 'lilac'],
+    offers: ['offers', '已挂订单', '预计匹配时间', 64, 'aqua'],
+  }
+  const handlers = new Map()
+  const registered = (k) => Object.hasOwn(entries, k) && handlers.has(entries[k][0])
+  function register(key, fn) {
+    handlers.set(key, fn)
+  }
+  const list = () => Object.entries(entries).filter(([k]) => registered(k))
+  const local = () => ['Chrome 本机', '本机存档'].includes(Book.read('live', null)?.source)
+  const time = () => {
+    const ts = Book.S.info?.tick
+    return ts
+      ? new Date(ts).toLocaleString('zh-CN', {
+          month: 'numeric',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        })
+      : ''
+  }
+  const ready = () => (!Site.publicPage || Site.ready()) && local() && Book.S.info?.seq?.length > 0
+  const action = (text, code, style = 'primary') =>
+    `<button type="button" class="${style}" data-do="${code}">${text}</button>`
+  function panel(k) {
+    const [key, title, desc, id, tone] = entries[k]
+    const src = Book.read('live', null)?.source
+    const ok = ready()
+    const risky = key !== 'stones'
+    const stamp = ok
+      ? '存档 · ' + time()
+      : src === '标签页直连'
+        ? '直连仅同步 Box，请选用完整存档。'
+        : '需要完整存档'
+    const next =
+      Site.publicPage && ok && !Site.hasRules() && ['eggs', 'rest'].includes(key)
+        ? '<button class="primary" data-run-snapshot>选择 0.6.401 版 app.js 并计算</button>'
+        : Site.publicPage && !ok
+          ? action('同步 Box', 'sync') + action('导入存档','file','chip')
+          : ok
+            ? '<button class="primary" type="button" data-run-snapshot>用这份存档计算</button>'
+            : action(
+                document.documentElement.dataset.tideBridge ? '同步 Chrome 默认用户' : '同步 Box',
+                'localSync',
+              ) + action('导入存档', 'file', 'chip')
+    return `<div class="page snapPage" data-snap="${k}">
+       <nav class="snapNav" aria-label="更多玩法">${list()
+         .map(([name, [, t]]) => action(t, 'go:' + name, name === k ? 'selected' : ''))
+         .join('')}</nav>
+       <div class="snapRoot" data-tool-root>
+         <div class="snapStart ${tone}">
+           <div class="snapArt">${islandBridge.sprite(id, 116)}</div>
+           <div><small>${stamp}</small><h3>${desc}</h3>
+           ${risky ? '<p>预读抽选结果违反游戏规则，可能被清档。</p>' : ''}
+           <div class="snapActions">${next}</div></div>
+         </div>
+       </div></div>`
+  }
+  function mount() {
+    const root = document.querySelector('[data-tool-root]')
+    if (!root) return
+    const k = root.parentElement.dataset.snap
+    const [key] = entries[k],
+      { esc, sprite } = islandBridge
+    const info = Book.S.info
+    const active = () => root.isConnected && Book.S.info === info
+    async function run(options = {}) {
+      if (!active() || !ready()) throw Error('请重新选择存档')
+      const roster = [Book.S.box.mons.length, info.seq[0].tag, info.seq.at(-1).tag].join('.')
+      if (Site.publicPage) return Site.localTool(key, options, info.tick)
+      const res = await fetch('/snapshot-tool', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          'X-Tide': 'snapshot',
+          'X-Snapshot': String(info.tick),
+          'X-Roster': roster,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ tool: key, options }),
+        signal: AbortSignal.timeout(65000),
+      })
+      const data = await res.json()
+      if (!active()) throw Error('存档已更新')
+      if (!res.ok) throw Error(data.error || '请重新同步本机 Box。')
+      return data
+    }
+    async function start() {
+      if (!active() || !ready()) return
+      root.innerHTML = `<div class="snapStamp">存档 · ${time()}<button type="button" class="bare" data-do="go:${k}">收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
+      const child = root.querySelector('[data-snap-body]')
+      try {
+        await handlers.get(key)(child, {
+          run,
+          esc,
+          sprite,
+          active,
+          name: Book.name,
+          fmt: Book.fmt,
+          go: (target) => islandBridge.go(target === 'blocks' ? 'taste' : target),
+        })
+      } catch (e) {
+        if (!active()) return
+        child.innerHTML = `<div class="snapWait" role="status">${esc(e.message || '本次计算未完成')}<div class="snapActions">${action(document.documentElement.dataset.tideBridge ? '同步 Chrome 默认用户' : '同步 Box', 'localSync')}${action('导入存档', 'file', 'chip')}<button class="bare" type="button" data-retry>重试</button></div></div>`
+        child.querySelector('[data-retry]').onclick = start
+      }
+    }
+    const btn = root.querySelector('[data-run-snapshot]')
+    if (btn)
+      btn.onclick = async () => {
+        if (Site.publicPage && ['eggs', 'rest'].includes(key) && !(await Site.chooseRules())) return
+        start()
+      }
+  }
+  window.SnapshotTools = { list, registered, register, panel, mount }
+})()

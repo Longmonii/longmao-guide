@@ -1,0 +1,597 @@
+/* One compact personal workspace, shared by the home screen and tool pages. */
+#journey {
+  --paper: #fff;
+  --line: #e0e9e7;
+  --teal: #00786e;
+  --ink: #153744;
+  --soft: #59727a;
+  color: var(--ink);
+}
+#journey .sheet,
+#journey .library {
+  background: #f5f8f7;
+}
+#journey .sheetTitle,
+#journey .top {
+  background: #fff;
+  border-color: var(--line);
+}
+#journey .top {
+  box-shadow: 0 1px 0 #143c4910;
+}
+#journey .sheetTitle {
+  min-height: 66px;
+  padding-block: 11px;
+}
+#journey .sheetTitle h2 {
+  font-size: 21px;
+}
+#journey .dayPage {
+  background: linear-gradient(180deg, #e7f5ef 0, transparent 410px);
+  padding-top: 19px;
+}
+#journey.homeView .sheet {
+  background: #f4f8f7;
+}
+#journey .dayHeading {
+  margin-bottom: 15px;
+}
+#journey .dayHeading h1 {
+  font-size: 25px;
+}
+#journey .dayHeading small {
+  font-size: 14px;
+}
+#journey .connect {
+  margin-bottom: 14px;
+  padding-block: 10px;
+  border: 1px solid #cbe8df;
+  background: #ffffffb8;
+}
+#journey .connect > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#journey .connect strong {
+  font-size: 15px;
+}
+#journey .connect small {
+  font-size: 13px;
+}
+#journey .guideTop {
+  gap: 15px;
+}
+#journey #activityList {
+  border-radius: 16px;
+}
+#journey #activityList .rowWords strong {
+  font-size: 16px;
+}
+#journey #activityList .rowWords small {
+  font-size: 13px;
+}
+#journey #activityList .rowValue {
+  font-size: 14px;
+}
+#journey .eventStack {
+  gap: 10px;
+}
+#journey .eventStack .feature {
+  min-height: 133px;
+  border-radius: 16px;
+  padding-block: 12px;
+}
+#journey .eventStack .featureBoss img {
+  height: 121px;
+}
+#journey .eventStack .featureText h2 {
+  font-size: 22px;
+}
+#journey .chapterLink {
+  padding-block: 10px;
+  border-radius: 16px;
+}
+#journey .guideHeading {
+  margin-top: 20px;
+}
+#journey .guideHeading h2 {
+  font-size: 19px;
+}
+#journey .guideTable {
+  background: #fff;
+}
+#journey .quickTools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0 0;
+}
+.quickItem,
+.snapStart {
+  --glow: #ffebb9;
+  --tint: #fff9ea;
+}
+.quickItem.rose,
+.snapStart.rose {
+  --glow: #ffd8d7;
+  --tint: #fff4f3;
+}
+.quickItem.mint,
+.snapStart.mint {
+  --glow: #bfeadc;
+  --tint: #f2fcf7;
+}
+.quickItem.sky,
+.snapStart.sky {
+  --glow: #cee5ff;
+  --tint: #f3f8ff;
+}
+.quickItem.lilac,
+.snapStart.lilac {
+  --glow: #e8ddff;
+  --tint: #faf6ff;
+}
+.quickItem.aqua,
+.snapStart.aqua {
+  --glow: #bfe9ef;
+  --tint: #f2fbfc;
+}
+#journey .quickItem {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  min-width: 0;
+  background: linear-gradient(110deg, var(--tint) 0, #fff 92%);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 9px 11px 9px 7px;
+  transition:
+    box-shadow 0.18s,
+    border-color 0.18s;
+}
+#journey .quickItem:hover,
+#journey .toolGrid .tool:hover {
+  box-shadow: 0 4px 14px #0e343612;
+  border-color: #87b5ac;
+}
+.quickItem strong,
+.quickItem small {
+  display: block;
+  white-space: nowrap;
+}
+.quickItem strong {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.quickItem small {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+.quickItem > svg {
+  margin-left: auto;
+  color: #8da2a8;
+  flex: none;
+}
+.quickPic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  aspect-ratio: 1;
+}
+.quickPic:before,
+.snapArt:before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  background: var(--glow);
+  z-index: -1;
+}
+.quickPic .mon {
+  position: absolute;
+  width: 112%;
+  height: 112%;
+  transition: transform 0.18s;
+}
+.quickItem:hover .mon {
+  transform: translateY(-2px);
+}
+#journey.kitOnly .library {
+  padding-top: 22px;
+}
+#journey.kitOnly .libHead {
+  margin-bottom: 12px;
+}
+#journey.kitOnly .lookup {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#journey.kitOnly .secTitle {
+  margin: 22px 0 10px;
+}
+#journey.kitOnly .toolGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+#journey.kitOnly .quickTools {
+  margin-top: 0;
+}
+#journey.kitOnly .tool {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 13px;
+  background: #fff;
+  border-radius: 14px;
+  min-height: 65px;
+  border: 1px solid var(--line);
+  font-size: 15px;
+}
+.kitOnly .tool i {
+  color: var(--teal);
+  background: #e4f5ef;
+  border-radius: 11px;
+  padding: 10px;
+  display: grid;
+  place-items: center;
+}
+.kitOnly .tool > svg {
+  margin-left: auto;
+  color: #95a6a9;
+}
+#journey .snapPage {
+  padding-top: 18px;
+}
+.snapNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.snapNav button {
+  border-radius: 10px;
+  padding: 8px 17px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--soft);
+}
+.snapNav .selected,
+.snapNav button:hover {
+  background: var(--mint);
+  color: var(--teal);
+}
+.snapRoot {
+  font-size: 14px;
+  min-width: 0;
+}
+.snapStart,
+.snapWait {
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: white;
+  padding: 40px 24px;
+}
+.snapStart {
+  display: flex;
+  gap: 26px;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  background: linear-gradient(116deg, var(--tint), #fff 72%);
+}
+.snapStart h3 {
+  font-size: 23px;
+  margin: 4px 0 9px;
+}
+.snapStart p,
+.snapWait {
+  font-size: 14px;
+  color: #905625;
+  font-weight: 550;
+}
+.snapStart p {
+  margin: 0;
+}
+.snapStart small,
+.snapStamp {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.snapArt {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 138px;
+  height: 138px;
+  flex: none;
+}
+.snapArt img {
+  width: 100%;
+  height: 100%;
+}
+.snapActions,
+.snapStamp {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.snapStamp {
+  margin: 4px 0 13px;
+  justify-content: space-between;
+}
+.snapActions {
+  margin-top: 18px;
+}
+.snapWait {
+  color: var(--soft);
+  text-align: center;
+}
+.snapWait .snapActions {
+  justify-content: center;
+}
+#personalMine .pmHead {
+  background: linear-gradient(112deg, #113b50, #00645e);
+}
+#personalMine .pmHead small {
+  color: #d3f6ef;
+}
+#personalMine .pmClosed {
+  background: #fff9ed;
+  color: var(--ink);
+}
+#personalMine .pmClosed small {
+  color: #96551f;
+}
+#personalMine .pmClosed .pmRefresh {
+  background: #fff;
+  border: 1px solid #e7c498;
+  color: #925317;
+}
+#personalMine .pmClosed .pmRefresh:hover {
+  background: #ffedc4;
+}
+@media (min-width: 960px) {
+  :root {
+    --bar: 66px;
+  }
+  #journey .top .emblem {
+    width: 49px;
+    height: 43px;
+  }
+  #journey #activityList .task {
+    min-height: 74px;
+    padding: 9px 4px;
+  }
+  #journey .top nav button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 1260px) {
+  #journey .quickItem {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .quickPic {
+    width: 45px;
+  }
+  .quickItem > svg {
+    display: none;
+  }
+  .quickItem small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 1050px) {
+  #journey .quickTools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #journey .quickItem {
+    gap: 9px;
+    padding: 8px 12px;
+  }
+  .quickItem > svg {
+    display: block;
+  }
+  #journey.kitOnly .toolGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  #journey .quickTools,
+  #journey.kitOnly .toolGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #journey .sheetTitle {
+    min-height: 57px;
+  }
+  #journey .sheetTitle h2 {
+    font-size: 18px;
+  }
+  #journey .quickItem,
+  #journey.kitOnly .tool {
+    gap: 5px;
+    padding: 7px 4px;
+  }
+  .quickItem small {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  .quickItem strong {
+    font-size: 14px;
+  }
+  .quickItem > svg,
+  .kitOnly .tool > svg {
+    display: none;
+  }
+  .quickPic {
+    width: 40px;
+  }
+  #journey .dayHeading h1 {
+    font-size: 21px;
+  }
+  #journey .dayHeading small {
+    font-size: 12px;
+  }
+  #journey .connect > div {
+    gap: 0;
+    display: grid;
+  }
+  #journey .connect small {
+    font-size: 11px;
+  }
+  #journey #activityList .rowWords strong,
+  #journey.kitOnly .tool {
+    font-size: 14px;
+  }
+  #journey #activityList .rowWords small,
+  #journey #activityList .rowValue {
+    font-size: 12px;
+  }
+  .snapNav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .snapNav button {
+    padding: 7px 1px;
+    font-size: 13px;
+  }
+  .snapStart {
+    display: grid;
+    place-items: center;
+    gap: 10px;
+    padding: 22px 12px;
+    text-align: center;
+  }
+  .snapArt {
+    width: 110px;
+    height: 110px;
+  }
+  .snapStart h3 {
+    font-size: 19px;
+  }
+  .snapStart p {
+    font-size: 13px;
+  }
+  .snapActions {
+    justify-content: center;
+  }
+}
+@media (max-width: 365px) {
+  .quickItem small {
+    display: none;
+  }
+  .quickPic {
+    width: 36px;
+  }
+}
+
+.bossShortcuts {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.bossShortcut {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 7px 4px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.bossShortcut:hover {
+  border-color: #88b7af;
+  background: #f0fcf9;
+}
+@media (max-width: 1000px) {
+  .bossShortcut {
+    display: grid;
+    font-size: 13px;
+    gap: 0;
+    place-items: center;
+  }
+}
+@media (max-width: 600px) {
+  .bossShortcuts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1051px) and (max-width: 1150px) {
+  .quickItem small {
+    font-size: 10px;
+  }
+  .quickPic {
+    width: 38px;
+  }
+}
+
+#journey.kitOnly .toolGrid:first-of-type {
+  margin-top: 12px;
+}
+@media (min-width: 1051px) {
+  #journey.kitOnly .toolGrid:first-of-type:not(:last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+#journey.kitOnly .libHead h1 {
+  font-size: 24px;
+}
+#journey.kitOnly #tiles > div.toolGrid:nth-child(2) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#journey .snapHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 0 10px;
+  gap: 10px;
+}
+.snapHeading h2 {
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.snapHeading svg {
+  color: var(--teal);
+}
+.snapHeading small {
+  font-weight: 500;
+  font-size: 13px;
+}
+#journey .snapHeading + .quickTools {
+  margin-top: 0;
+}
+.snapHeading .bare {
+  padding: 0;
+}
+@media (max-width: 720px) {
+  #journey.kitOnly #tiles > div.toolGrid:nth-child(2) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .snapHeading h2 {
+    font-size: 16px;
+  }
+  .snapHeading small {
+    font-size: 12px;
+  }
+}

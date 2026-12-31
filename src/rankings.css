@@ -1,0 +1,801 @@
+/* Local to the personal ratings grid, table, and flavor breakdown. */
+.rankScene {
+  container-type: inline-size;
+  --rk-orchid: var(--ch-violet, #7552a6);
+  --rk-line: #eadfeb;
+  --rk-mist: #f5effb;
+  max-width: 1190px;
+  margin-inline: auto;
+  font-size: 14px;
+  color: var(--ch-plum, #49364f);
+  font-variant-numeric: tabular-nums;
+}
+.rankScene
+  :is(
+    .rkSwitch,
+    .rkFind,
+    .rkControls,
+    .rkTabs,
+    .rkBar,
+    .rkCap,
+    .rkTypes,
+    .rkCaption,
+    .rkIdentity,
+    .rkDetailHead,
+    .rkDetailHead > div
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rankScene .rkFilters {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(130px, 1fr) auto;
+  gap: 12px;
+}
+.rankScene :is(.rkSwitch, .rkFind, select, .rkSync, .rkControls > b) {
+  min-height: 38px;
+  border: 1px solid var(--rk-line);
+  border-radius: 14px;
+  background: #fff;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.rankScene .rkSwitch {
+  padding: 3px;
+  gap: 2px;
+}
+.rankScene .rkSwitch button {
+  white-space: nowrap;
+  min-height: 30px;
+  padding: 2px 14px;
+  border-radius: 11px;
+  color: var(--soft);
+}
+.rankScene .rkSwitch [aria-pressed='true'] {
+  color: white;
+  background: var(--rk-orchid);
+  box-shadow: inset 0 -2px #4f246e38;
+}
+.rankScene .rkFind {
+  color: #8e7798;
+}
+.rankScene .rkFind input {
+  width: 100%;
+  color: var(--ink);
+  border: none;
+  background: transparent;
+  padding: 0;
+  outline: none;
+}
+.rankScene .rkFind:focus-within {
+  outline: 2px solid #b59cda;
+}
+.rankScene :is(.rkSync, .rkControls > b) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--rk-orchid);
+  background: var(--rk-mist);
+}
+.rankScene .rkBar {
+  justify-content: space-between;
+  margin: 10px 0 13px;
+  flex-wrap: wrap;
+}
+.rankScene .rkBar > small {
+  color: var(--soft);
+  font-size: 12px;
+}
+.rankScene .rkBar select {
+  flex: 0 1 auto;
+  min-height: 31px;
+  font-size: 13px;
+  max-width: 100%;
+}
+.rankScene .rkTabs {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.rankScene .rkTabs button {
+  color: #6f5977;
+  padding: 6px 13px;
+  border-radius: 11px;
+}
+.rankScene .rkTabs button:is(:hover, [aria-pressed='true']) {
+  color: #623891;
+  background: #eadbfa;
+}
+.rankScene .rkTabs button[data-rank-mode='power'] {
+  color: #a04369;
+}
+.rankScene .rkTabs button[data-rank-mode='power']:is(:hover, [aria-pressed='true']) {
+  background: #ffdeeb;
+}
+.rankScene .rkTiles {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.rankScene :is(.rkTile, .rkTypes button) {
+  --rk-tint: color-mix(in srgb, var(--rank-t, #8758c6) 18%, #fff);
+  --rk-dark: color-mix(in srgb, var(--rank-t, #8758c6) 46%, #171128);
+}
+.rankScene .rkTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0 6px 4px;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--rank-t) 27%, #f0e8ec);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--rk-tint), #fff 64%);
+  box-shadow:
+    0 2px 0 #a97b9c11,
+    0 4px 10px #68456305;
+  transition:
+    transform 0.16s,
+    box-shadow 0.16s,
+    border-color 0.16s;
+}
+.rankScene .rkTile:is(:hover, :focus-visible) {
+  border-color: var(--rank-t);
+  box-shadow: 0 4px 12px var(--rk-tint);
+  transform: translateY(-2px);
+}
+.rankScene .rkCap {
+  gap: 5px;
+  min-height: 30px;
+  padding: 2px 8px;
+  margin: 0 -6px 2px;
+  background: color-mix(in srgb, var(--rank-t) 25%, #fff);
+  color: var(--rk-dark);
+}
+.rankScene .rkCap b {
+  font-size: 14px;
+  font-weight: 850;
+}
+.rankScene .rkCap small {
+  margin-left: auto;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+.rankScene .rkPodium {
+  display: grid;
+  align-items: center;
+  gap: 2px;
+  grid-template-columns: 14px 32px minmax(0, 1fr) auto;
+  min-height: 31px;
+  padding: 0 2px;
+  font-size: 12px;
+  font-weight: 560;
+  color: #64516b;
+}
+.rankScene .rkPodium span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rankScene .rkPodium b {
+  font-size: 12px;
+}
+.rankScene .rkPodium.rkHeld span::before {
+  content: '✓';
+  color: #21765e;
+  font-size: 11px;
+  margin-right: 2px;
+}
+.rankScene .rkPodium i {
+  font-size: 10px;
+  font-style: normal;
+  line-height: 16px;
+  text-align: center;
+  color: #856e91;
+}
+.rankScene .rkPodium:nth-child(2) {
+  color: var(--ink);
+  font-weight: 750;
+}
+.rankScene .rkPodium:nth-child(2) b {
+  color: var(--rk-dark);
+  font-size: 13px;
+}
+.rankScene .rkPodium:nth-child(2) i {
+  border-radius: 6px;
+  color: #714711;
+  background: #ffe08e;
+}
+.rankScene .rkVacant {
+  display: grid;
+  place-content: center;
+  color: var(--soft);
+  font-size: 12px;
+  height: 96px;
+}
+.rankScene .rkTypes {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.rankScene .rkTypes button {
+  border-radius: 10px;
+  padding: 5px 10px;
+  background: var(--rk-tint);
+  color: var(--rk-dark);
+  font-size: 13px;
+}
+.rankScene .rkTypes [aria-pressed='true'] {
+  background: var(--rk-dark);
+  color: white;
+}
+.rankScene .rkTypes button:hover {
+  box-shadow: 0 0 0 1px var(--rk-dark);
+}
+.rankScene .rkCaption {
+  margin: 14px 0 8px;
+}
+.rankScene .rkTable {
+  background: var(--paper);
+  border: 1px solid var(--rk-line);
+  border-radius: 17px;
+  overflow: clip;
+}
+.rankScene .rkLine {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 115px 75px 237px 18px;
+  width: 100%;
+  gap: 10px;
+  padding: 5px 14px;
+  text-align: left;
+  align-items: center;
+  border-top: 1px solid #f1eaf0;
+  color: var(--ink);
+}
+.rankScene .rkLine:is(:hover, [aria-expanded='true']) {
+  background: #fbf6ff;
+}
+.rankScene .rkLine .rkPoints {
+  text-align: right;
+}
+.rankScene .rkLine strong {
+  color: var(--rk-orchid);
+  font-size: 17px;
+}
+.rankScene .rkLegend {
+  border: none;
+  background: #f7eff8;
+  padding-block: 9px;
+  color: #6f5977;
+  font-weight: 710;
+  font-size: 12px;
+}
+.rankScene .rkPlace {
+  color: var(--soft);
+  font-size: 13px;
+}
+.rankScene .rkIdentity small {
+  display: block;
+  font-size: 12px;
+  font-weight: 540;
+}
+.rankScene .rkIdentity img {
+  flex: none;
+}
+.rankScene .rkIdentity span {
+  min-width: 0;
+}
+.rankScene .rkIdentity b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rankScene .rkFlavor {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rankScene .rkUp {
+  color: #196b55;
+}
+.rankScene .rkDown {
+  color: #a3395b;
+}
+.rankScene .rkDetail {
+  padding: 12px 18px 16px;
+  background: #faf4ff;
+  border-top: 1px dashed #dfcce8;
+}
+.rankScene .rkDetailHead {
+  flex-wrap: wrap;
+}
+.rankScene .rkDetailHead > div {
+  margin-left: auto;
+}
+.rankScene :is(.rkDetailHead, .rkEmpty) button {
+  color: var(--rk-orchid);
+  background: #ede2fa;
+  padding: 6px 13px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.rankScene .rkDetailHead button:last-child {
+  background: var(--rk-orchid);
+  color: white;
+}
+.rankScene .rkMember {
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.rankScene .rkBreakdown {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.rankScene .rkScoreCard {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid #efe4f5;
+  border-radius: 13px;
+  background: white;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.rankScene .rkScoreCard.rkChosen {
+  border-color: #baa0df;
+  box-shadow: inset 0 0 0 1px #d6c3ee;
+}
+.rankScene .rkScoreHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  font-weight: 650;
+}
+.rankScene .rkScoreHead b {
+  font-size: 17px;
+  color: var(--rk-orchid);
+}
+.rankScene .rkScoreCard > small {
+  display: block;
+  padding-top: 5px;
+  border-top: 1px solid var(--rk-line);
+  font-size: 11px;
+  color: var(--soft);
+  text-align: center;
+  white-space: nowrap;
+}
+.rankScene .rkConfig {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+}
+.rankScene .rkTasteRow {
+  display: grid;
+  grid-template-columns: 18px max-content auto;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.rankScene .rkTasteRow i {
+  text-align: center;
+  line-height: 18px;
+  font-size: 11px;
+  font-weight: 700;
+  font-style: normal;
+  background: #e1f6eb;
+  border-radius: 5px;
+}
+.rankScene .rkTasteRow.rkDown i {
+  background: #ffe8ee;
+}
+.rankScene .rkTasteRow b {
+  text-align: right;
+  font-weight: 650;
+}
+.rankScene .rkNeutral {
+  text-align: center;
+  color: var(--soft);
+}
+.rankScene .rkMore,
+.rankScene .rkEmpty {
+  width: 100%;
+  padding: 18px;
+  color: var(--rk-orchid);
+}
+.rankScene .rkSource {
+  margin-top: 14px;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.9;
+}
+.rankScene .rkSource summary {
+  cursor: pointer;
+  width: fit-content;
+}
+@container (max-width: 1020px) {
+  .rankScene .rkTiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@container (max-width: 860px) {
+  .rankScene .rkTiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rankScene .rkLine {
+    grid-template-columns: 25px minmax(0, 1fr) 100px 60px 219px 16px;
+    gap: 5px;
+  }
+  .rankScene .rkBar > small {
+    display: none;
+  }
+  .rankScene .rkBreakdown {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 685px) {
+  .rankScene .rkTiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rankScene .rkFilters {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px;
+  }
+  .rankScene .rkControls {
+    grid-column: 1/-1;
+  }
+  .rankScene .rkControls > * {
+    flex: 1;
+  }
+  .rankScene .rkLine {
+    grid-template-columns: 23px minmax(0, 1fr) 102px 66px 16px;
+    row-gap: 0;
+  }
+  .rankScene .rkLegend .rkFlavor {
+    display: none;
+  }
+  .rankScene .rkLine:not(.rkLegend) .rkFlavor {
+    grid-area: 2/2/3/-1;
+    justify-content: flex-start;
+    white-space: normal;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 11px;
+    padding-block: 1px 4px;
+  }
+  .rankScene .rkIdentity img {
+    width: 38px;
+    height: 38px;
+  }
+  .rankScene .rkTabs {
+    gap: 2px;
+  }
+  .rankScene .rkTabs button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+}
+@container (max-width: 515px) {
+  .rankScene .rkTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .rankScene .rkLine {
+    grid-template-columns: 19px minmax(0, 1fr) 59px 15px;
+    padding-inline: 8px;
+  }
+  .rankScene .rkTyping {
+    display: none;
+  }
+  .rankScene .rkIdentity {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .rankScene .rkIdentity small {
+    font-size: 11px;
+  }
+  .rankScene .rkSwitch button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .rankScene .rkFind {
+    padding-inline: 8px;
+  }
+  .rankScene .rkFind input {
+    font-size: 13px;
+  }
+  .rankScene .rkDetail {
+    padding: 9px;
+  }
+  .rankScene .rkDetailHead > div {
+    margin-left: 0;
+  }
+  .rankScene .rkBreakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rankScene .rkScoreCard {
+    padding: 7px 9px;
+  }
+}
+@container (max-width: 345px) {
+  .rankScene .rkPodium {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    min-height: 27px;
+    font-size: 11px;
+  }
+  .rankScene .rkPodium i {
+    display: none;
+  }
+  .rankScene .rkPodium img {
+    width: 20px;
+    height: 20px;
+  }
+  .rankScene .rkScoreCard {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .rankScene .rkScoreHead b {
+    font-size: 15px;
+  }
+  .rankScene .rkIdentity img {
+    width: 30px;
+    height: 30px;
+  }
+  .rankScene .rkFind svg {
+    display: none;
+  }
+}
+.rankScene .rkPersonal:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid #e2d4f8;
+  background: #fff;
+  font-size: 13px;
+}
+.rkCurrentHead {
+  display: grid;
+  gap: 3px;
+}
+.rkCurrentHead small {
+  font-size: 11px;
+  color: var(--soft);
+}
+.rkCurrentScore,
+.rkCurrentFood {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+}
+.rkCurrentScore {
+  font-size: 16px;
+  font-weight: 600;
+  color: #746085;
+}
+.rkCurrentScore strong {
+  color: #674394;
+  font-size: 19px;
+}
+.rkCurrentScore b {
+  padding: 3px 7px;
+  font-size: 12px;
+  color: #1f7056;
+  border-radius: 8px;
+  background: #e4f5ec;
+}
+.rkCurrentFood {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rkCurrentFood b {
+  width: 100%;
+  color: #694394;
+  font-size: 13px;
+}
+@container (max-width:900px) {
+  .rkCurrentFood {
+    margin-left: 0;
+  }
+}
+@container (max-width:520px) {
+  .rankScene .rkPersonal:not(:empty) {
+    padding: 8px;
+    gap: 4px 12px;
+  }
+  .rkCurrentFood {
+    font-size: 11px;
+  }
+  .rkCurrentFood b {
+    font-size: 12px;
+  }
+}
+
+/* Training uses the same type cards and rankings as the ratings page. */
+.rankScene .rkCounts {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0 0 14px;
+}
+.rankScene .rkCounts button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 14px;
+  background: white;
+  color: var(--rk-accent, #714693);
+  border: 1px solid var(--rk-line);
+  border-radius: 15px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.rankScene .rkCounts [data-rank-filter='training'] {
+  --rk-accent: #975022;
+}
+.rankScene .rkCounts [data-rank-filter='maxed'] {
+  --rk-accent: #226f65;
+}
+.rankScene .rkCounts [data-rank-filter='missing'] {
+  --rk-accent: #796584;
+}
+.rankScene .rkCounts [data-rank-watch] {
+  --rk-accent: #ab4263;
+}
+.rankScene .rkCounts button[aria-pressed='true'] {
+  color: white;
+  background: var(--rk-accent, var(--rk-orchid));
+  border-color: transparent;
+  box-shadow: inset 0 -2px #57166824;
+}
+.rankScene .rkCounts button:hover {
+  border-color: var(--rk-accent, var(--rk-orchid));
+}
+.rankScene .rkCounts strong {
+  font-size: 21px;
+}
+.rankScene .rkCounts small,
+.rankScene .rkPrompt {
+  grid-column: 1/-1;
+  color: var(--soft);
+  font-size: 12px;
+}
+.rankScene .rkChoose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+.rankScene .rkChoose button,
+.rankScene .rkPrompt button {
+  background: white;
+  border: 1px solid var(--rk-line);
+  border-radius: 10px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.rankScene .rkChoose button[aria-pressed='true'] {
+  background: var(--rk-orchid);
+  color: white;
+}
+.rankScene .rkBudget {
+  background: white;
+  border: 1px solid var(--rk-line);
+  border-radius: 14px;
+  margin: 10px 0;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.rankScene .rkBudget header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+.rankScene .rkBudget header em {
+  color: var(--rk-orchid);
+  font-weight: 750;
+  font-style: normal;
+}
+.rankScene .rkPrice {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 42px 1.6fr 1fr;
+  gap: 10px;
+  border-top: 1px solid #f2e9f4;
+  padding: 7px 0;
+  line-height: 1.5;
+}
+.rankScene .rkPrice small {
+  display: block;
+  color: var(--soft);
+}
+.rankScene .rkPrice em {
+  color: #9b4852;
+  font-style: normal;
+}
+.rankScene .rkPrice b {
+  color: #197461;
+}
+.rankScene .rkMoreScore summary {
+  cursor: pointer;
+  color: var(--rk-orchid);
+  font-weight: 650;
+  margin: 12px 0 4px;
+}
+.rankScene.rkGrow .rkCap small {
+  white-space: nowrap;
+}
+@container (max-width:760px) {
+  .rankScene .rkCounts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .rankScene .rkCounts button {
+    padding: 8px;
+    gap: 3px;
+    font-size: 12px;
+    border-radius: 11px;
+  }
+  .rankScene .rkCounts strong {
+    font-size: 16px;
+  }
+  .rankScene .rkPrice {
+    grid-template-columns: 36px 1fr;
+    gap: 1px 6px;
+    font-size: 12px;
+  }
+  .rankScene .rkPrice :is(b, em) {
+    grid-column: 2;
+  }
+}
+@container (max-width:345px) {
+  .rankScene .rkCounts button {
+    flex-direction: column;
+  }
+}
+
+.rankScene .rkPoints.rkTop {
+  color: #a44922;
+}
+.rankScene .rkPoints.rkPass {
+  color: #197a66;
+}
+.rankScene .rkPoints.rkBelow {
+  color: #765f84;
+}
+.rankScene .rkCounts:has(button[data-rank-filter='owned']):not(:has(button[data-rank-filter='all'])) {
+  grid-template-columns: repeat(4, 1fr);
+}
+@container (max-width:900px) {
+  .rankScene .rkCounts button {
+    padding-inline: 8px;
+  }
+}
+@container (max-width:515px) {
+  .rankScene .rkCounts:has(button[data-rank-filter='owned']):not(:has(button[data-rank-filter='all'])) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
