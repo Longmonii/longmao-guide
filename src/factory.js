@@ -127,7 +127,8 @@
       const isCap = ch.recruit || ['recruit', 'capture'].includes(m.source)
       const train = m.rank !== to.rank || m.level !== to.level ? level(m) + ' → ' + level(to) : ''
       const blocks = cost(ch.blocks)
-      const steps = [isCap ? '先捕获' : '自有', train, blocks ? blocks + ' → ' + ui.taste(to) : ''].filter(
+      const originLabel = isCap ? '先捕获' : m.source === 'under' ? '地下' : m.source === 'daycare' ? '寄放' : '自有'
+      const steps = [originLabel, train, blocks ? blocks + ' → ' + ui.taste(to) : ''].filter(
         Boolean,
       )
       return `<button type="button" class="fgMonChip" data-do="mon:${to.id}">${sprite(to.id, 38, to.shiny)}<div><b>${cleanTag(to)}${isCap ? ' ↗' : ''}</b><small>${esc(steps.join(' · '))}</small></div></button>`

@@ -1520,6 +1520,22 @@
           : '') +
         '</div>'
       )
+    const activeTeam = candy && r.growth ? r.growth.recommended?.team : r.baseline?.team
+    if (activeTeam?.length) {
+      const underN = activeTeam.filter((m) => m.source === 'under').length
+      if (underN) {
+        const busyEnds = (S.info?.caves || [])
+          .map((c, idx) => (c?.busy ? S.info?.caveEnds?.[idx] || 0 : 0))
+          .filter((t) => t > 0)
+        const futureEnds = busyEnds.filter((t) => t > Date.now())
+        const timeHint = futureEnds.length
+          ? `（${futureEnds.length > 1 ? '最晚 ' : '预计 '}${new Date(Math.max(...futureEnds)).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })} 返程）`
+          : busyEnds.length
+            ? '（派遣已到点可领回）'
+            : ''
+        html += `<div class="dailyWaitNote">推荐阵容含 ${underN} 只地下派遣中成员${timeHint}，可等返程后再开打</div>`
+      }
+    }
     if (candy && r.growth)
       return (
         html +

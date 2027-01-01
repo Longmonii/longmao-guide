@@ -767,3 +767,4 @@
 .wishRow.is-locked {opacity:.55;background:#faf8fb}
 .wishRow.is-locked strong {font-size:11px;color:var(--soft);font-weight:600}
 .wishFoot {display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+.dailyWaitNote {margin:0 0 10px;padding:8px 13px;border-radius:12px;border:1px solid #f0d9b5;background:#fff8ec;color:#8a5214;font-size:13px;font-weight:700;line-height:1.45}

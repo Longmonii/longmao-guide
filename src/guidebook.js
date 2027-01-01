@@ -463,7 +463,7 @@ const Book = (() => {
   function versionOf() {
     if (version) return version
     const source = JSON.stringify([
-      'duels-time-4',
+      'duels-time-5',
       globalThis.document?.querySelector?.('meta[name="handbook-engine"]')?.content,
       S.box,
       S.info?.seq?.map((x) => [x.tag, x.used]),
