@@ -1,7 +1,7 @@
 'use strict'
 ;(() => {
   function extract(result, tier) {
-    if (tier === 6) return result
+    if (tier === 6 || tier === 7) return result
     const r = result?.data?.[0]
     return r?.stages?.find((s) => s.tier === tier) ?? (r?.tier === tier ? r : undefined)
   }
@@ -52,7 +52,7 @@
       s = whole % 60
     return (h ? h + '时' : '') + (m ? m + '分' : '') + (s ? s + '秒' : '')
   }
-  const paceLabel = (tier) => (tier === 6 ? '平均投一球' : '平均过关')
+  const paceLabel = (tier) => (tier === 6 || tier === 7 ? '平均投一球' : '平均过关')
   const champion = (result) => result?.baseline || result
   function recommended(result) {
     const fast = result?.fastest,
@@ -68,7 +68,8 @@
   function decision(result, tier) {
     const team = recommended(result),
       base = champion(result)
-    const capture = tier === 6 && hasCatch(team) && (team === base || hasCatch(base) || !pace(base))
+    const capture =
+      (tier === 6 || tier === 7) && hasCatch(team) && (team === base || hasCatch(base) || !pace(base))
     const label = capture ? '平均抓到' : paceLabel(tier)
     const timeOf = capture ? goalTime : pace
     const time = timeOf(team)
@@ -120,8 +121,29 @@
     )
   }
   function select(rows, filter, pinned, get, order = 0) {
-    const team = (t) => get(t, Math.abs(order) || (filter === 'elite' || (!t.open && t.elite) ? t.next : 6))
-    const group = (t) => (order || filter === 'elite' ? 0 : t.reg ? 3 : t.open ? 0 : t.elite ? 1 : 2)
+    const primaryTier = (t) =>
+      filter === 'normal'
+        ? 7
+        : filter === 'elite' || (!t.open && t.elite)
+          ? t.next
+          : !t.open && !t.elite && t.normalReady
+            ? 7
+            : 6
+    const team = (t) => get(t, Math.abs(order) || primaryTier(t))
+    const group = (t) =>
+      order || filter === 'elite'
+        ? 0
+        : filter === 'normal'
+          ? t.normalReady
+            ? 0
+            : 1
+          : t.reg
+            ? 3
+            : t.open
+              ? 0
+              : t.elite || t.normalReady
+                ? 1
+                : 2
     return rows
       .filter((t) =>
         filter === 'fresh'
@@ -130,11 +152,13 @@
             ? !t.reg
             : filter === 'elite'
               ? t.elite
-              : filter === 'caught'
-                ? t.reg
-                : filter === 'star'
-                  ? pinned.includes(t.id)
-                  : true,
+              : filter === 'normal'
+                ? !t.normalDone && !t.roam
+                : filter === 'caught'
+                  ? t.reg
+                  : filter === 'star'
+                    ? pinned.includes(t.id)
+                    : true,
       )
       .sort((a, b) => group(a) - group(b) || compare(team(a), team(b), order < 0 ? -1 : 1) || a.id - b.id)
   }
@@ -202,11 +226,26 @@
       rows = rows.filter((t) => !seen.has(t.row.id) && seen.add(t.row.id))
     }
     if (mini) rows = rows.slice(0, 6)
-    const next = (t) => gems.get(t.id)?.tier ?? (filter === 'elite' || (!t.open && t.elite) ? t.next : 6)
+    const TIERS = [7, 1, 2, 3, 4, 5, 6]
+    const stageLabel = (n) => stage[n] || (n === 7 ? '普通' : n === 6 ? '异色' : '')
+    const tiersOf = (t) => (t.hasNormal ? [7, 1, 6] : [1, 6])
+    const next = (t) =>
+      gems.get(t.id)?.tier ??
+      (filter === 'normal'
+        ? 7
+        : filter === 'elite' || (!t.open && t.elite)
+          ? t.next
+          : !t.open && !t.elite && t.normalReady
+            ? 7
+            : 6)
     const primaryDone = rows.filter((t) => info(t, next(t))?.state === 'done').length
-    const progress = rows.filter((t) => [1, 6].every((n) => info(t, n)?.state === 'done')).length
+    const progress = rows.filter((t) => tiersOf(t).every((n) => info(t, n)?.state === 'done')).length
     const valid = rows
-      .filter((t) => ((t.open && !t.reg) || t.elite) && Number.isFinite(read(t, next(t))?.value))
+      .filter(
+        (t) =>
+          ((t.open && !t.reg) || t.elite || t.normalReady || filter === 'normal') &&
+          Number.isFinite(read(t, next(t))?.value),
+      )
       .sort((a, b) => compare(read(a, next(a)), read(b, next(b))))
     const best = valid[0]
     const status = () => {
@@ -220,7 +259,7 @@
           '建议先打 ' +
           name(best.id) +
           ' · ' +
-          (next(best) === 6 ? '异色' : '精英 ' + stage[next(best)]) +
+          (next(best) === 6 ? '异色' : next(best) === 7 ? '普通捕获' : '精英 ' + stageLabel(next(best))) +
           ' ' +
           (pace(read(best, next(best)))
             ? decision(data(best, next(best)), next(best)).label +
@@ -233,8 +272,17 @@
       return primaryDone === rows.length ? '本组暂无已开放目标' : '正在计算推荐阵容…'
     }
     const score = (t, n) => {
-      const current = n === 6 ? t.open && !t.reg : t.next === n && t.elite
-      const done = n === 6 ? t.reg : t.row?.best >= n
+      if (n === 7 && t.roam) {
+        const done = !!t.normalDone
+        const desc = [
+          name(t.id),
+          '普通捕获',
+          done ? '已完成 · 道路游走捕获' : '野外道路游走遭遇捕获 · 抓到后解锁精英与异色',
+        ].join(' · ')
+        return `<button type="button" data-do="fight:${t.id}:7" aria-expanded="${t.id === chosen && tier === 7}" class="duRate ${done ? 'passed' : 'pending'} ${t.id === chosen && tier === 7 ? 'picked' : ''}" aria-label="${esc(desc)}" title="${esc(desc)}"><i>${stageLabel(7)}</i><span>${done ? '<em>✓</em>' : ''}游走</span></button>`
+      }
+      const current = n === 6 ? t.open && !t.reg : n === 7 ? !!t.normalReady : t.next === n && t.elite
+      const done = n === 6 ? t.reg : n === 7 ? !!t.normalDone : t.row?.best >= n
       const team = read(t, n),
         value = team?.value,
         job = info(t, n)
@@ -260,7 +308,7 @@
               : job?.worker
                 ? '配队中'
                 : '···'
-      const mode = n === 6 ? '异色' : '精英 ' + stage[n]
+      const mode = n === 6 ? '异色' : n === 7 ? '普通捕获' : '精英 ' + stageLabel(n)
       const d = decision(data(t, n), n)
       const seconds = d.time
       const time = Number.isFinite(value) ? `<small class="duPace">${duration(seconds, true)}</small>` : ''
@@ -274,7 +322,7 @@
       ]
         .filter(Boolean)
         .join(' · ')
-      return `<button type="button" data-do="fight:${t.id}:${n}" aria-expanded="${t.id === chosen && tier === n}" class="duRate ${d.against ? 'duSaving' : ''} ${color} ${current ? 'current' : ''} ${t.id === chosen && tier === n ? 'picked' : ''}" aria-label="${esc(description)}" title="${esc(description)}"><i>${stage[n]}</i>${time}<span>${done ? '<em>✓</em>' : ''}${esc(label)}</span></button>`
+      return `<button type="button" data-do="fight:${t.id}:${n}" aria-expanded="${t.id === chosen && tier === n}" class="duRate ${d.against ? 'duSaving' : ''} ${color} ${current ? 'current' : ''} ${t.id === chosen && tier === n ? 'picked' : ''}" aria-label="${esc(description)}" title="${esc(description)}"><i>${stageLabel(n)}</i>${time}<span>${done ? '<em>✓</em>' : ''}${esc(label)}</span></button>`
     }
     const row = (t) => {
       const n = t.id === chosen ? tier : next(t),
@@ -287,21 +335,25 @@
           : t.open
             ? '可打异色'
             : t.elite
-              ? '下一关 ' + stage[t.next]
-              : t.reason || '未开放'
+              ? '下一关 ' + stageLabel(t.next)
+              : t.normalReady
+                ? '可抓普通'
+                : t.roam && t.normalDone === false
+                  ? '游走待抓'
+                  : (!t.normalDone && t.normalReason) || t.reason || '未开放'
       const brief = loan
         ? '借 ' + name(loan.id)
         : team?.length
           ? '自有队'
           : !S.box
             ? '看条件'
-            : t.reg || (!t.open && !t.elite)
+            : t.reg || (!t.open && !t.elite && !t.normalReady)
               ? '看配队'
               : '待配队'
-      return `<section data-duel-id="${t.id}" data-pending="${[1, 6].some((n) => info(t, n)?.state !== 'done')}" class="duBox ${chosen === t.id ? 'opened' : ''}"><div class="duGrid">
+      return `<section data-duel-id="${t.id}" data-pending="${tiersOf(t).some((k) => info(t, k)?.state !== 'done')}" class="duBox ${chosen === t.id ? 'opened' : ''}"><div class="duGrid">
      <button class="duName" data-do="fight:${t.id}:${n}">${sprite(t.id, 51, true)}<span><strong>${esc(name(t.id))}${pinned.includes(t.id) ? ' ★' : ''}</strong><span>${types(t.id)}</span></span></button>
-     <span class="duState ${!t.reg && t.open ? 'go' : ''}">${esc(gems.get(t.id)?.label || state)}</span>
-     ${[1, 2, 3, 4, 5, 6].map((tier) => score(t, tier)).join('')}
+     <span class="duState ${(!t.reg && t.open) || t.normalReady ? 'go' : ''}">${esc(gems.get(t.id)?.label || state)}</span>
+     ${TIERS.map((k) => score(t, k)).join('')}
      <button class="duBorrow" data-do="fight:${t.id}:${n}">${loan ? sprite(loan.id, 30, loan.shiny) : ''}<span>${esc(brief)}${loan ? '<small>' + esc(DuelPlans.lender(loan, S.info?.loans)) + '</small>' : ''}</span>${ic(chosen === t.id ? 'down' : 'next', 15)}</button>
     </div>${t.id === chosen ? '<div class="duDetail" data-expanded></div>' : ''}</section>`
     }
@@ -309,11 +361,17 @@
       if (!rows.length)
         return (
           '<div class="duEmpty">' +
-          (q ? '没有匹配的神兽' : filter === 'missing' ? '异色神兽已集齐' : '没有符合条件的目标') +
+          (q
+            ? '没有匹配的神兽'
+            : filter === 'missing'
+              ? '异色神兽已集齐'
+              : filter === 'normal'
+                ? '定点与团战普通神兽已集齐'
+                : '没有符合条件的目标') +
           b('查看全部', 'filter:all', 'bare') +
           '</div>'
         )
-      return `<div class="duTable"><div class="duGrid duHead"><span>神兽 · 属性</span><span>挑战进度</span>${[1, 2, 3, 4, 5, 6].map((n) => b((n === 6 ? '✦ 异色' : '精英 ' + stage[n]) + (Math.abs(order) === n ? (order > 0 ? ' ↑' : ' ↓') : ''), mini ? 'nav:catch' : 'sortTier:' + n, Math.abs(order) === n ? 'sorted' : '')).join('')}<span>省时推荐</span></div><div class="duRows">${rows.map(row).join('')}</div></div>`
+      return `<div class="duTable"><div class="duGrid duHead"><span>神兽 · 属性</span><span>挑战进度</span>${TIERS.map((n) => b((n === 6 ? '✦ 异色' : n === 7 ? '普通' : '精英 ' + stageLabel(n)) + (Math.abs(order) === n ? (order > 0 ? ' ↑' : ' ↓') : ''), mini ? 'nav:catch' : 'sortTier:' + n, Math.abs(order) === n ? 'sorted' : '')).join('')}<span>省时推荐</span></div><div class="duRows">${rows.map(row).join('')}</div></div>`
     }
     const progressText =
       !S.box || !rows.length
@@ -321,7 +379,7 @@
         : primaryDone < rows.length
           ? `<span class="duBusy">主推档计算中 ${primaryDone} / ${rows.length}</span>`
           : progress < rows.length
-            ? `<span class="duBusy">主推已齐 · 六档补全 ${progress} / ${rows.length}</span>`
+            ? `<span class="duBusy">主推已齐 · 七档补全 ${progress} / ${rows.length}</span>`
             : `<span>已算 ${progress} / ${rows.length}</span>`
     const summary = `<div class="duSummary"><b>${esc(status())}</b>${progressText}</div>`
     return { summary, content, rows, progress, row }

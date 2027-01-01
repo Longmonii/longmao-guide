@@ -297,6 +297,7 @@
       for (const t of visible) {
         enqueue(t, 6, t.open && !t.reg ? 1 : 0)
         enqueue(t, Math.min(t.next || 5, 5), t.elite && !t.open ? 1 : -1)
+        if (t.hasNormal) enqueue(t, 7, t.normalReady ? 1 : -1)
       }
       return
     }
@@ -305,32 +306,49 @@
       p,
     )
     const sorted = [...rows].sort(
-      (a, b) => Number(b.open && !b.reg) - Number(a.open && !a.reg) || Number(b.elite) - Number(a.elite),
+      (a, b) =>
+        Number(b.open && !b.reg) - Number(a.open && !a.reg) ||
+        Number(b.elite) - Number(a.elite) ||
+        Number(!!b.normalReady) - Number(!!a.normalReady),
     )
     if (id) {
       const opened = S.targets.find((t) => t.id === id)
       enqueue({ id }, tier, 3)
-      enqueue({ id }, tier === 6 ? Math.min(opened?.next || 5, 5) : 6, 2)
+      for (const k of [6, Math.min(opened?.next || 5, 5), ...(opened?.hasNormal ? [7] : [])]) {
+        if (k !== tier) enqueue({ id }, k, 2)
+      }
     }
     const primaryOf = (t) =>
-      gemType ? Math.min(t.next || 1, 5) : Math.abs(order) || (filter === 'elite' || (!t.open && t.elite) ? t.next : 6)
-    const actionable = sorted.filter((t) => (t.open && !t.reg) || t.elite)
-    const passive = sorted.filter((t) => !((t.open && !t.reg) || t.elite))
+      gemType
+        ? Math.min(t.next || 1, 5)
+        : Math.abs(order) ||
+          (filter === 'normal'
+            ? 7
+            : filter === 'elite' || (!t.open && t.elite)
+              ? t.next
+              : !t.open && !t.elite && t.normalReady
+                ? 7
+                : 6)
+    const siblingsOf = (t, primary) => {
+      const eliteRep = Math.min(t.next || 5, 5)
+      const list = [6, eliteRep, ...(t.hasNormal ? [7] : [])]
+      return list.filter((k) => !(k === primary || (primary >= 1 && primary <= 5 && k === eliteRep)))
+    }
+    const actionable = sorted.filter((t) => (t.open && !t.reg) || t.elite || t.normalReady || filter === 'normal')
+    const passive = sorted.filter((t) => !((t.open && !t.reg) || t.elite || t.normalReady || filter === 'normal'))
     for (const t of actionable) {
       const n = primaryOf(t)
-      enqueue(t, n, 1)
+      if (!t.roam || n !== 7) enqueue(t, n, 1)
     }
     for (const t of actionable) {
-      const n = primaryOf(t)
-      enqueue(t, n === 6 ? Math.min(t.next || 5, 5) : 6, 0)
+      for (const k of siblingsOf(t, primaryOf(t))) enqueue(t, k, 0)
     }
     for (const t of passive) {
       const n = primaryOf(t)
-      enqueue(t, n, -1)
+      if (!t.roam || n !== 7) enqueue(t, n, -1)
     }
     for (const t of passive) {
-      const n = primaryOf(t)
-      enqueue(t, n === 6 ? Math.min(t.next || 5, 5) : 6, -2)
+      for (const k of siblingsOf(t, primaryOf(t))) enqueue(t, k, -2)
     }
   }
   function homeBosses() {
@@ -346,6 +364,7 @@
     const sortSeg = !gemType
       ? `<div class="duSortSeg" role="group" aria-label="排序档位">${[
           [0, '可打优先'],
+          [7, '普通'],
           [1, 'Ⅰ'],
           [2, 'Ⅱ'],
           [3, 'Ⅲ'],
@@ -380,6 +399,7 @@
           ['missing', '未收集 ' + S.targets.filter((t) => !t.reg).length],
           ['fresh', '可打异色 ' + S.fresh.length],
           ['elite', '精英首通 ' + S.elites.length],
+          ['normal', '普通未抓 ' + (S.normals?.length || 0)],
           ['caught', '已收集 ' + S.targets.filter((t) => t.reg).length],
         ]
       : []
@@ -404,7 +424,7 @@
           ? '<span class="duScopeNote">仅自有：排除好友借用，仅用当前在盒精灵</span>'
           : ''
     const legendHtml = S.box
-      ? `${scopeExplain}<span class="duKeyItem">4 倍速含败局重试（精英算过关 · 异色算抓到）</span><span class="duKeyItem"><i class="duDotBorder"></i>当前可打</span><span class="duKeyItem"><i class="duDotSave"></i>另有高胜率队可对比</span><span class="duKeyItem"><b>✓</b>已完成</span>`
+      ? `${scopeExplain}<span class="duKeyItem">4 倍速含败局重试（普通/异色算抓到 · 精英算过关）</span><span class="duKeyItem"><i class="duDotBorder"></i>当前可打</span><span class="duKeyItem"><i class="duDotSave"></i>另有高胜率队可对比</span><span class="duKeyItem"><b>✓</b>已完成</span>`
       : '点任意档位查看解锁与挑战条件'
     return (
       header(
@@ -416,7 +436,7 @@
       `<div class="page duPage">
        <div class="duBar">${buttons(options, filter, 'filter', 'duTabs')}
        <label class="duSearch">${ic('find', 16)}<input id="duSearch" type="search" value="${esc(term)}" placeholder="搜名字、属性、编号"></label></div>
-       ${!S.box ? '<div class="duIntro">同步后自动计算六档用时和胜率' + b('同步 Box', 'sync', 'primary') + '</div>' : ''}
+       ${!S.box ? '<div class="duIntro">同步后自动计算普通、精英五阶与异色共七档用时和胜率' + b('同步 Box', 'sync', 'primary') + '</div>' : ''}
        <div class="duBar duSub" ${S.box ? '' : 'hidden'}><div id="duSummary"></div>
        ${scopeButtons}</div>
        <div class="duKey"><div class="duKeyNote">${legendHtml}</div>${S.box ? `<div id="duControls" class="duControls">${duControlsHtml()}</div>` : ''}</div>
@@ -480,7 +500,7 @@
   }
   function openDuel(n, t, skip = false) {
     if (!B.ids.includes(n)) return
-    t = Number.isInteger(t) && t >= 1 && t <= 6 ? t : 6
+    t = Number.isInteger(t) && t >= 1 && t <= 7 ? t : 6
     const same = panel === 'ledger' && id === n && tier === t
     if (panel !== 'ledger') {
       const old = state()
@@ -1124,19 +1144,30 @@
   function target() {
     const t = S.targets.find((t) => t.id === id)
     if (!t) return header('神兽对战') + emptyBox()
-    const z = tier === 6
-    const mark = z
-      ? t.reg
-        ? '已收集 · 预演'
-        : t.open
-          ? '可挑战'
-          : t.reason
-      : tier === t.next && t.elite
-        ? '可首通'
-        : tier < t.next
-          ? '已通关 · 预演'
-          : t.row?.reason || '未开放 · 预演'
-    const title = name(id) + ' · ' + (z ? '异色挑战' : '精英 ' + stage[tier])
+    const z = tier === 6,
+      init = tier === 7
+    const mark = init
+      ? t.roam
+        ? t.normalDone
+          ? '已捕获 · 道路游走'
+          : '道路游走遭遇'
+        : t.normalDone
+          ? '已捕获 · 预演'
+          : t.normalReady
+            ? '可挑战'
+            : t.normalReason || '前置未齐 · 预演'
+      : z
+        ? t.reg
+          ? '已收集 · 预演'
+          : t.open
+            ? '可挑战'
+            : t.reason
+        : tier === t.next && t.elite
+          ? '可首通'
+          : tier < t.next
+            ? '已通关 · 预演'
+            : t.row?.reason || '未开放 · 预演'
+    const title = name(id) + ' · ' + (z ? '异色挑战' : init ? '普通捕获' : '精英 ' + stage[tier])
     const top =
       '<div class="duDetailTop"><b>' +
       esc(title) +
@@ -1147,6 +1178,15 @@
       b('收起 ' + ic('down', 13), 'fight:' + id + ':' + tier, 'bare') +
       '</div>'
     const first = top + '<div class="duBody">'
+    if (init && t.roam) {
+      const info = get(id)?.legendInfo
+      return (
+        first +
+        `<div class="dgVerdict"><b>道路游走捕获</b><span>该神兽初次获取在地区野外道路随机遭遇（单球约 1.2%），无定点首领关卡；捕获本体后将解锁「${esc(info?.place || '定点关卡')}」的精英 Ⅰ–Ⅴ 与异色挑战。</span></div>` +
+        (info?.cond ? `<p class="note">解锁条件：${esc(info.cond)}</p>` : '') +
+        `<div class="inline">${b('看精英 Ⅰ 配队', 'fight:' + id + ':1', 'chip')}${b('看 ✦ 异色配队', 'fight:' + id + ':6', 'chip')}${b('图鉴与出没详情', 'mon:' + id, 'bare')}</div></div>`
+      )
+    }
     if (!S.box) {
       const d = D.core.targets.find((t) => t.id === id),
         sample = d?.low || d?.high
@@ -2512,7 +2552,7 @@
         'shade',
         'chip dxShadeBtn ' + (shade ? 'on' : ''),
       )}</div>` +
-      `<div class="dxActions">${t ? b(ic('shine', 14) + '挑战配队', 'fight:' + id + ':' + (t.elite ? t.next : 6), 'primary') : ''}${b(
+      `<div class="dxActions">${t ? b(ic('shine', 14) + '挑战配队', 'fight:' + id + ':' + (t.normalReady ? 7 : t.elite ? t.next : 6), 'primary') : ''}${b(
         (inRoute ? '✓ 已在路线' : '＋ 加入路线'),
         'add:' + id,
         'chip ' + (inRoute ? 'on' : ''),
@@ -3853,10 +3893,14 @@
       return navigate('go', 'arena')
     }
     if (k === 'arenaBoss') {
+      const tierNum = +v >= 1 && +v <= 7 ? +v : 6
       Arena.importLineup(
         {
-          title: name(+a) + ' · ' + ((+v || 6) === 6 ? '异色挑战' : '精英 ' + stage[+v]),
-          sim: { scene: 'hunt', target: +a || 382, tier: +v || 6 },
+          title:
+            name(+a) +
+            ' · ' +
+            (tierNum === 6 ? '异色挑战' : tierNum === 7 ? '普通捕获' : '精英 ' + stage[tierNum]),
+          sim: { scene: 'hunt', target: +a || 382, tier: tierNum },
         },
         S,
       )

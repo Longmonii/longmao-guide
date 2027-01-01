@@ -15,7 +15,52 @@ const Book = (() => {
     Number.isFinite(x) ? x.toLocaleString('zh-CN', { maximumFractionDigits: n }) : '—'
   const zone = (id) =>
     [38601, 38602, 38603].includes(id) ? 386 : [64901, 64902, 64903, 64904].includes(id) ? 649 : id
-  const stage = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', '异色']
+  const stage = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', '异色', '普通']
+  const ROAM = new Set([243, 244, 245, 380, 381, 481, 641, 642])
+  const NORMAL_PREREQS = {
+    249: [144, 145, 146],
+    250: [243, 244, 245],
+    384: [382, 383],
+    483: [480, 481, 482],
+    484: [480, 481, 482],
+    487: [483, 484],
+    48701: [487],
+    491: [488],
+    49201: [492],
+    64101: [641],
+    64201: [642],
+    64501: [645],
+    646: [643, 644],
+    64601: [646],
+    64602: [646],
+    648: [494, 647],
+    64801: [648],
+    64901: [649],
+    64902: [649],
+    64903: [649],
+    64904: [649],
+    718: [716, 717],
+    719: [703],
+    72001: [720],
+  }
+  const NORMAL_ELITE_REQ = {
+    48701: [487, 1],
+    72001: [720, 1],
+    64601: [644, 1],
+    64602: [643, 1],
+    64903: [649, 1],
+    64901: [649, 2],
+    64902: [649, 3],
+    64904: [649, 4],
+  }
+  const NORMAL_LEAGUE_REQ = {
+    150: 'kanto',
+    488: 'sinnoh',
+    643: 'unova',
+    644: 'unova',
+    716: 'kalos',
+    717: 'kalos',
+  }
   const ids = Live.captures.map((row) => row.id).sort((a, b) => a - b)
   const caps = new Map(Live.captures.map((x) => [x.id, x]))
   const read = (k, d) => {
@@ -194,6 +239,9 @@ const Book = (() => {
       const row = byId.get(zone(id)),
         next = row?.nextTier || 6
       const reg = S.shiny.has(id)
+      const roam = ROAM.has(id),
+        hasNormal = !roam,
+        isMega = row?.kind === 'mega'
       const p = S.box && caps.has(id) ? Live.captureProgress(caps.get(id), S.box, c.form) : null
       const fail = p?.checks.find(([, ok]) => ok != null && !ok),
         wrong = p && Live.inWindow(p.window, c)
@@ -214,10 +262,78 @@ const Book = (() => {
               : wrong !== true || p.checks.some(([, ok]) => ok == null)
                 ? '开放待确认'
                 : ''
-      return { id, row, next, reg, reason, open: !reason, elite: next <= 5 && row?.open === true }
+      const ownsMember = S.members.some((m) => m.source !== 'loan' && m.id === id)
+      const dexRegistered =
+        !S.box?.dexDisplay ||
+        (S.box.dexDisplay.registered ?? S.box.dexDisplay.caught ?? []).includes(id) ||
+        reg
+      const normalDone = !S.box
+        ? S.normal.has(id)
+        : isMega
+          ? !!(
+              S.box.eliteProgress?.zones?.[id]?.captured ||
+              S.box.eliteProgress?.zones?.[id]?.got?.[0] === 'capture' ||
+              ownsMember ||
+              reg ||
+              row?.best > 0
+            )
+          : !!((ownsMember || reg || (zone(id) === 386 && S.box.eliteProgress?.access?.forms)) && dexRegistered)
+      const eliteReq = NORMAL_ELITE_REQ[id],
+        leagueReq = NORMAL_LEAGUE_REQ[id],
+        prereqs = NORMAL_PREREQS[id]
+      const normalReason = !S.box
+        ? '待同步'
+        : normalDone
+          ? '已捕获'
+          : roam
+            ? '道路游走捕获'
+            : isMega
+              ? !S.box.eliteProgress?.access?.regions?.includes('kalos')
+                ? '先通关卡洛斯'
+                : !p?.base || !S.members.some((m) => m.source !== 'loan' && m.id === p.base)
+                  ? '缺本体'
+                  : wrong === false
+                    ? '等超级团战'
+                    : ''
+              : zone(id) === 386 && c.form !== id
+                ? '本周未开放'
+                : leagueReq && S.box.eliteProgress?.access && !S.box.eliteProgress.access.regions.includes(leagueReq)
+                  ? '地区未通关'
+                  : prereqs?.some((req) => !S.normal.has(req))
+                    ? zone(id) === 649
+                      ? '缺本体'
+                      : '前置未齐'
+                    : eliteReq &&
+                        S.box.eliteProgress &&
+                        (S.box.eliteProgress.zones?.[eliteReq[0]]?.best || 0) < eliteReq[1]
+                      ? '先过前置精英 ' + stage[eliteReq[1]]
+                      : wrong === false
+                        ? {
+                            day: '白天开放',
+                            night: '夜间开放',
+                            full: '满月夜开放',
+                            new: '新月夜开放',
+                          }[p?.window] || '时段未开放'
+                        : ''
+      const normalReady = !!S.box && !roam && !normalDone && !normalReason
+      return {
+        id,
+        row,
+        next,
+        reg,
+        reason,
+        open: !reason,
+        elite: next <= 5 && row?.open === true,
+        roam,
+        hasNormal,
+        normalDone,
+        normalReason,
+        normalReady,
+      }
     })
     S.fresh = S.targets.filter((t) => t.open && !t.reg)
     S.elites = S.targets.filter((t) => t.elite)
+    S.normals = S.targets.filter((t) => !t.normalDone && !t.roam)
     const l = S.info,
       d = c.day
     S.draw = l?.atlas?.raids?.day === d ? l.atlas.raids : {}
@@ -449,7 +565,10 @@ const Book = (() => {
       .join(' · ')
   }
   const bossKey = (id, tier, scope = 'ready', train = false) =>
-    'boss-' + [tier === 6 ? id : zone(id), train || tier === 6 ? tier : 'elite', scope, train].join('-')
+    'boss-' +
+    [tier === 6 || tier === 7 ? id : zone(id), train || tier === 6 || tier === 7 ? tier : 'elite', scope, train].join(
+      '-',
+    )
   // Only reuse screening runs for the identical roster, loans, restrictions
   // and calendar. Never store a game save, game identifiers or raw credentials.
   const cachePrefix = 'ch-guide16/'
@@ -463,7 +582,7 @@ const Book = (() => {
   function versionOf() {
     if (version) return version
     const source = JSON.stringify([
-      'duels-time-5',
+      'duels-time-6',
       globalThis.document?.querySelector?.('meta[name="handbook-engine"]')?.content,
       S.box,
       S.info?.seq?.map((x) => [x.tag, x.used]),
@@ -644,7 +763,7 @@ const Book = (() => {
     if ((!j.opt.overview && !isCandy) || !j.result || j.error) return
     const ver = isCandy ? candyVersionOf() : versionOf()
     const entry = { version: ver, result: j.result }
-    writeCachedScan(j.key, entry, !isCandy && j.key.includes('-6-'))
+    writeCachedScan(j.key, entry, !isCandy && (j.key.includes('-6-') || j.key.includes('-7-')))
     if (isCandy && j.opt.type) {
       const cp = j.result.checkpoint?.stage || 0,
         nextAuto = j.result.growth?.next?.stage || 0
@@ -804,7 +923,7 @@ const Book = (() => {
   function boss(id, tier = 6, scope = 'ready', train = false, priority = 2) {
     ensureClock()
     const row = S.targets.find((t) => t.id === id)
-    if (!row) return null
+    if (!row || (tier === 7 && ROAM.has(id))) return null
     const own = scope === 'own',
       full = scope === 'all',
       core = D.core.targets.find((t) => t.id === id)
@@ -816,10 +935,11 @@ const Book = (() => {
       overview: !train,
       training: train,
     }
-    if (tier === 6)
+    if (tier === 6 || tier === 7)
       Object.assign(opt, {
         mode: 'hunt',
         target: id,
+        ...(tier === 7 ? { tier: 7 } : {}),
         maximize: true,
         night: Live.huntNight(id),
         presets: [core?.low?.ids, core?.high?.ids].filter(Boolean),

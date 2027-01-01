@@ -191,7 +191,7 @@
       const slot = v.team.indexOf(borrowed) + 1
       const comparison = (r) =>
         (Duels.pace(r)
-          ? (ui.tier === 6 ? '每球 ' : '过关 ') + Duels.duration(r.paceSeconds, true) + ' · '
+          ? (ui.tier === 6 || ui.tier === 7 ? '每球 ' : '过关 ') + Duels.duration(r.paceSeconds, true) + ' · '
           : '') + rate(r.value)
       const card = (m, label, p) =>
         `<div><b>${sprite(m.id, 22, m.shiny)}${esc(label + ' · ' + tag(m))}</b><span>${esc(level(m))} · ${m.shiny ? '异色' + (Number.isFinite(m.shinyBonus) ? ' 图鉴 +' + m.shinyBonus + '%' : '') : '普通'} · ${esc(taste(m) || '口味未定')} · ${esc(moves(m) || '默认招式')}</span><b>${rate(p)}</b></div>`

@@ -338,12 +338,12 @@
 }
 .duGrid {
   display: grid;
-  grid-template-columns: minmax(178px, 1.95fr) minmax(88px, 1.13fr) repeat(5, minmax(0, 1fr)) minmax(
-      0,
-      1.16fr
-    ) minmax(112px, 1.55fr);
+  grid-template-columns: minmax(168px, 1.88fr) minmax(84px, 1.08fr) minmax(0, 1.08fr) repeat(
+      5,
+      minmax(0, 1fr)
+    ) minmax(0, 1.14fr) minmax(108px, 1.48fr);
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 5px 14px;
 }
 .duGrid.duHead {
@@ -898,9 +898,9 @@
 }
 @media (max-width: 1080px) {
   .duGrid {
-    grid-template-columns: 160px 79px repeat(6, minmax(0, 1fr)) 92px;
+    grid-template-columns: 148px 74px repeat(7, minmax(0, 1fr)) 86px;
     gap: 4px;
-    padding-inline: 9px;
+    padding-inline: 8px;
   }
   .duRate {
     font-size: 13px;
@@ -922,12 +922,12 @@
     display: none;
   }
   .duGrid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
     padding: 8px 10px 11px;
   }
   .duName {
-    grid-area: 1/1/2/4;
+    grid-area: 1/1/2/5;
   }
   .duName strong {
     font-size: 13px;
@@ -937,12 +937,12 @@
     height: 39px;
   }
   .duState {
-    grid-area: 1/4/2/6;
+    grid-area: 1/5/2/7;
     text-align: center;
     font-size: 11px;
   }
   .duBorrow {
-    grid-area: 1/6/2/7;
+    grid-area: 1/7/2/8;
     font-size: 11px;
   }
   .duBorrow svg {
@@ -1042,12 +1042,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #journey .duTabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     width: 100%;
   }
   #journey .duTabs button {
-    padding-inline: 2px;
+    flex: 1 1 auto;
+    padding-inline: 5px;
   }
   #journey .duTitle h2 {
     font-size: 17px;

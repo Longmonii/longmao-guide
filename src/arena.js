@@ -1,7 +1,7 @@
 'use strict'
 ;(() => {
   const SCENES = [
-    ['hunt', '神兽对战', 'shine', '六档 · 异色与精英'],
+    ['hunt', '神兽对战', 'shine', '七档 · 普通、精英与异色'],
     ['weekly', '每周备战', 'star', '超传 · 阿尔宙斯'],
     ['candy', '糖果工厂', 'bolt', '18 系 · 目标到达率'],
     ['bloc', '方块首领', 'medal', '4 人限时 · 五首领'],
@@ -20,12 +20,14 @@
   const TASTES = [['', '原盒口味'], ['none', '无口味'], ['atk', '辣+20%'], ['spa', '涩+20%'], ['spe', '甜+20%'], ['def', '酸+20%'], ['spd', '苦+20%']]
   const DISLIKES = [['', '默认减项'], ['atk', '物攻−20%'], ['spa', '特攻−20%'], ['def', '物防−20%'], ['spd', '特防−20%'], ['spe', '速度−20%']]
   const STAT = { atk: '物攻', def: '物防', spa: '特攻', spd: '特防', spe: '速度', hp: '体力' }
-  const STAGES = { 1: '精英 Ⅰ', 2: '精英 Ⅱ', 3: '精英 Ⅲ', 4: '精英 Ⅳ', 5: '精英 Ⅴ', 6: '✦ 异色', 7: '初次捕获' }
+  const STAGES = { 1: '精英 Ⅰ', 2: '精英 Ⅱ', 3: '精英 Ⅲ', 4: '精英 Ⅳ', 5: '精英 Ⅴ', 6: '✦ 异色', 7: '普通捕获' }
+  const ROAM = new Set([243, 244, 245, 380, 381, 481, 641, 642])
   const STARTS = [1, 25, 50, 75, 100, 150]
 
   const B = () => (typeof Book !== 'undefined' ? Book : globalThis.Book)
   const L = () => (typeof Live !== 'undefined' ? Live : globalThis.Live)
   const DD = () => (typeof D !== 'undefined' ? D : globalThis.D)
+  const isRoam = (id) => (L()?.isRoamTarget ? L().isRoamTarget(id) : ROAM.has(+id))
   const cp = (x) => JSON.parse(JSON.stringify(x))
   const bt = (txt, act, cls = '', extra = '') =>
     `<button type="button"${cls ? ` class="${cls}"` : ''} data-do="ar:${act}"${extra ? ' ' + extra : ''}>${txt}</button>`
@@ -229,7 +231,12 @@
     if (S?.box) state.pickerTab = 'box'
     const c = payload?.sim || {}
     if (c.scene && SCENES.some(([k]) => k === c.scene)) state.scene = c.scene
-    if (state.scene === 'hunt') { if (c.target) state.target = +c.target; if (c.tier >= 1 && c.tier <= 6) state.tier = +c.tier; state.runs = 1000 }
+    if (state.scene === 'hunt') {
+      if (c.target) state.target = +c.target
+      if (c.tier >= 1 && c.tier <= 7) state.tier = +c.tier
+      if (state.tier === 7 && isRoam(state.target)) state.tier = 1
+      state.runs = 1000
+    }
     else if (state.scene === 'weekly') {
       if (c.weeklyKind) state.weeklyKind = c.weeklyKind
       if (c.target && MEGAS.includes(+c.target)) state.weeklyTarget = +c.target
@@ -277,9 +284,32 @@
       const list = S?.targets?.length ? S.targets : (d?.core?.targets || []).map((t) => ({ id: t.id }))
       const row = list.find((t) => t.id === state.target) || list[0]
       const q = bk?.normalize ? bk.normalize(state.huntQ) : state.huntQ.trim().toLowerCase()
-      const picks = list.filter((t) => (state.huntFilter === 'fresh' ? t.open && !t.reg : state.huntFilter === 'missing' ? !t.reg : state.huntFilter === 'elite' ? t.elite : true) && (!q || !bk?.match || bk.match(bk.get(t.id), q)))
-      const drawer = state.huntOpen ? `<div class="arDrawer"><div class="arRow"><div class="tabs">${[['all', '全部 ' + list.length], ...(S?.box ? [['fresh', '可打异色'], ['missing', '未收集'], ['elite', '精英首通']] : [])].map(([fk, fl]) => bt(fl, 'hfilter:' + fk, state.huntFilter === fk ? 'on' : '')).join('')}</div><label class="lookup arMiniFind">${ic('find', 15)}<input id="arHuntQuery" type="search" value="${esc(state.huntQ)}" placeholder="搜神兽名或编号"></label></div><div class="arBosses">${picks.map((t) => bt(`${sprite(t.id, 38, state.tier === 6)}<div><b>${esc(name(t.id))}</b><small>${types(t.id)}</small></div>`, 'target:' + t.id, 'arBoss ' + (t.id === state.target ? 'on' : ''))).join('') || '<p class="arMuted">无匹配目标</p>'}</div></div>` : ''
-      return `<section class="arCard">${scenes}<div class="arHero">${sprite(state.target, 56, state.tier === 6)}<div><b>${esc(name(state.target))}</b> ${types(state.target)}<small>${row?.reg ? '✓ 异色已收集' : row?.open ? '当前可打异色' : row?.reason || '自选阵容模拟'}</small></div>${bt((state.huntOpen ? '收起列表' : '换神兽 (' + list.length + ')') + ' ' + ic('down', 13), 'hboss', 'chip arRight')}${b('回神兽表', `fight:${state.target}:${state.tier}`, 'bare')}</div>${tierRow([1, 2, 3, 4, 5, 6], state.tier, 'tier')}${drawer}</section>`
+      const picks = list.filter(
+        (t) =>
+          (state.huntFilter === 'fresh'
+            ? t.open && !t.reg
+            : state.huntFilter === 'missing'
+              ? !t.reg
+              : state.huntFilter === 'elite'
+                ? t.elite
+                : state.huntFilter === 'normal'
+                  ? !t.normalDone && !isRoam(t.id)
+                  : true) && (!q || !bk?.match || bk.match(bk.get(t.id), q)),
+      )
+      const drawer = state.huntOpen ? `<div class="arDrawer"><div class="arRow"><div class="tabs">${[['all', '全部 ' + list.length], ...(S?.box ? [['fresh', '可打异色'], ['missing', '未收集'], ['elite', '精英首通'], ['normal', '普通未抓']] : [])].map(([fk, fl]) => bt(fl, 'hfilter:' + fk, state.huntFilter === fk ? 'on' : '')).join('')}</div><label class="lookup arMiniFind">${ic('find', 15)}<input id="arHuntQuery" type="search" value="${esc(state.huntQ)}" placeholder="搜神兽名或编号"></label></div><div class="arBosses">${picks.map((t) => bt(`${sprite(t.id, 38, state.tier === 6)}<div><b>${esc(name(t.id))}</b><small>${types(t.id)}</small></div>`, 'target:' + t.id, 'arBoss ' + (t.id === state.target ? 'on' : ''))).join('') || '<p class="arMuted">无匹配目标</p>'}</div></div>` : ''
+      const subText =
+        state.tier === 7
+          ? row?.normalDone
+            ? '✓ 普通已捕获 · 预演'
+            : row?.normalReady
+              ? '当前可抓普通'
+              : row?.normalReason || '普通捕获自选模拟'
+          : row?.reg
+            ? '✓ 异色已收集'
+            : row?.open
+              ? '当前可打异色'
+              : row?.reason || '自选阵容模拟'
+      return `<section class="arCard">${scenes}<div class="arHero">${sprite(state.target, 56, state.tier === 6)}<div><b>${esc(name(state.target))}</b> ${types(state.target)}<small>${esc(subText)}</small></div>${bt((state.huntOpen ? '收起列表' : '换神兽 (' + list.length + ')') + ' ' + ic('down', 13), 'hboss', 'chip arRight')}${b('回神兽表', `fight:${state.target}:${state.tier}`, 'bare')}</div>${tierRow(isRoam(state.target) ? [1, 2, 3, 4, 5, 6] : [7, 1, 2, 3, 4, 5, 6], state.tier, 'tier')}${drawer}</section>`
     }
     if (state.scene === 'weekly') {
       const tabs = `<div class="tabs">${WKINDS.map(([k, l]) => bt(l, 'wkind:' + k, state.weeklyKind === k ? 'on' : '')).join('')}</div>`
@@ -362,7 +392,7 @@
       : r.metric === 'climb'
         ? `<div class="arMetrics"><div class="arMetric main"><small>${esc(r.goalLabel)} 到达率</small><strong>${rate(r.value)}</strong><span>${r.wins}/${r.n} 场 · 95% ${pct(r.lo)}–${pct(r.hi)}</span></div><div class="arMetric"><small>平均推进</small><strong>${fmt(r.depth.mean, 1)} ${r.scene === 'bloc' ? '阶' : '层'}</strong><span>最高 ${r.depth.best}</span></div><div class="arMetric"><small>80% 波动范围</small><strong>${r.depth.low}–${r.depth.high}</strong><span>${r.avgMinutes ? '单趟约 ' + Math.round(r.avgMinutes) + ' 分' : r.rewards || ''}</span></div></div>`
         : (() => {
-            const cap = r.scene === 'hunt' && r.tier === 6 && Number.isFinite(r.captureSeconds)
+            const cap = r.scene === 'hunt' && (r.tier === 6 || r.tier === 7) && Number.isFinite(r.captureSeconds)
             return `<div class="arMetrics"><div class="arMetric main"><small>实测击败胜率</small><strong>${rate(r.value)}</strong><span>${r.wins}/${r.n} 胜 · 95% ${pct(r.lo)}–${pct(r.hi)}</span></div><div class="arMetric"><small>${cap ? '平均抓到用时' : r.paceSeconds ? '平均过关用时' : '平均回合'}</small><strong>${esc(cap ? dur(r.captureSeconds, ui) : r.paceSeconds ? dur(r.paceSeconds, ui) : fmt(r.avgTurns, 1) + ' 回合')}</strong><span>${cap ? `每球 ${dur(r.paceSeconds, ui)} · 单球 ${rate(r.catchRate)}` : r.avgBattleSeconds ? `单场 ${dur(r.avgBattleSeconds, ui)}` : ''}</span></div><div class="arMetric"><small>${r.wins === 0 ? '平均削血' : '平均回合'}</small><strong>${r.wins === 0 ? pct(r.fraction || 0) : fmt(r.avgTurns, 1)}</strong><span>4 倍速含败局重试</span></div></div>`
           })()
 
@@ -477,7 +507,13 @@
       state.runs = a === 'underground' ? 250 : a === 'candy' || a === 'bloc' ? 400 : 1000
     } else if (cmd === 'hboss') state.huntOpen = !state.huntOpen
     else if (cmd === 'hfilter') state.huntFilter = a || 'all'
-    else if (cmd === 'target') { state.target = n; state.huntOpen = false; state.baseline = null; clearRes() }
+    else if (cmd === 'target') {
+      state.target = n
+      if (state.tier === 7 && isRoam(n)) state.tier = 1
+      state.huntOpen = false
+      state.baseline = null
+      clearRes()
+    }
     else if (cmd === 'tier') { state.tier = n; state.baseline = null; clearRes() }
     else if (cmd === 'wkind') { state.weeklyKind = a; state.baseline = null; clearRes() }
     else if (cmd === 'wtarget') { state.weeklyTarget = n; state.baseline = null; clearRes() }
