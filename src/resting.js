@@ -24,7 +24,19 @@
       minute: '2-digit',
       hourCycle: 'h23',
     }).format(ms)
-  function sequenceBlock(hits, secondsPerWin, api) {
+  function modeLabel(r) {
+    if (r.challengeMode === 'mega') {
+      return r.shiny ? '✦ 周二传说超级团体战 · 异色挑战' : '周二传说超级团体战 · 普通初捕'
+    }
+    if (r.challengeMode === 'world') {
+      return r.shiny ? '✦ 世界首领 · 异色挑战' : '世界首领 · 普通捕获'
+    }
+    if (r.challengeMode === 'route' || r.routeNodes > 0) {
+      return '普通 · 定点挑战（含前置路段）'
+    }
+    return (r.shiny ? '✦ 异色' : '普通') + ' · 定点挑战'
+  }
+  function renderHitList(hits, secondsPerWin, firstLabel, api) {
     if (!Array.isArray(hits) || !hits.length) return ''
     const items = hits
       .map((hit, i) => {
@@ -33,20 +45,67 @@
         const approxMs =
           secondsPerWin > 0 ? Math.max(60000, Math.round((hit * secondsPerWin) / 60) * 60000) : 0
         return `<li class="${i === 0 ? 'rest-hit-next' : ''}">
-      <small>${i === 0 ? '下次异色命中' : '第 ' + (i + 1) + ' 次命中'}</small>
+      <small>${i === 0 ? firstLabel : '第 ' + (i + 1) + ' 次命中'}</small>
       <b>第 ${api.esc(hit)} 球</b>
       <span>${i === 0 ? '还差 ' + api.esc(hit) + ' 球' : '间隔 +' + api.esc(gap) + ' 球'}${approxMs ? ' · 约 ' + duration(approxMs) : ''}</span>
     </li>`
       })
       .join('')
+    return `<ol class="rest-hits">${items}</ol>`
+  }
+  function shinySequenceBlock(hits, secondsPerWin, api, folded = false) {
+    if (!Array.isArray(hits) || !hits.length) return ''
+    const note = `<p class="rest-seq-note">所有常规异色定点神兽、世界首领普通与异色阿尔宙斯（固定 1% 球率），以及未满 250 球保底前的周二传说超级团体战（普通初捕与异色，满 250 球后每球 +0.1% 递增保底）共用同一条首领投球序列，换目标不会重置进度。普通定点神兽与章节超级团战每投 1 球也会将该序列推进 1 步。</p>`
+    const list = renderHitList(hits, secondsPerWin, '下次 1% 命中', api)
+    if (folded) {
+      return `<details class="rest-seq rest-seq-fold">
+      <summary><span>异色神兽 / 周二超传 / 世界首领共用序列（1% · 下次 第 ${api.esc(hits[0])} 球）</span><span class="rest-badge">点击展开 8 个球位</span></summary>
+      ${note}${list}
+    </details>`
+    }
     return `<div class="rest-seq">
      <div class="rest-subhead">
-       <h3>异色神兽共用捕获序列 · 未来多个命中位置</h3>
-       <span class="rest-badge">常规异色共用同一序列</span>
+       <h3>异色神兽与限时传说共用捕获序列 · 未来多个命中位置</h3>
+       <span class="rest-badge">1% 首领共用同一序列</span>
      </div>
-     <p class="rest-seq-note">所有常规异色定点神兽（固定 1% 球率）共用同一条首领投球序列，换打其他常规异色神兽不会重置进度，命中球位完全一致。普通定点神兽、超级团体战与章节超级团战每投 1 球也会将该序列推进 1 步（超级团体战满 250 球未中后另有专属保底）。</p>
-     <ol class="rest-hits">${items}</ol>
+     ${note}
+     ${list}
    </div>`
+  }
+  function normalSequenceBlock(hits, secondsPerWin, api, folded = false) {
+    if (!Array.isArray(hits) || !hits.length) return ''
+    const note = `<p class="rest-seq-note">所有初次挑战的普通定点神兽（含带前置野外路段的普通神兽，基础球率 3/255 ≈ 1.18%）共用同一条首领投球序列，换打其他普通神兽不会重置进度。若对同一只普通神兽累计失败满 250 球，后续每球额外 +0.1% 保底还会比基础球位更早命中。</p>`
+    const list = renderHitList(hits, secondsPerWin, '下次普通命中', api)
+    if (folded) {
+      return `<details class="rest-seq rest-seq-fold">
+      <summary><span>普通定点神兽共用基础序列（1.18% · 下次 第 ${api.esc(hits[0])} 球）</span><span class="rest-badge">点击展开 8 个球位</span></summary>
+      ${note}${list}
+    </details>`
+    }
+    return `<div class="rest-seq">
+     <div class="rest-subhead">
+       <h3>普通定点神兽共用捕获序列 · 未来多个命中位置</h3>
+       <span class="rest-badge">普通神兽基础 1.18% 共用</span>
+     </div>
+     ${note}
+     ${list}
+   </div>`
+  }
+  function sequenceSection(r, secondsPerWin, api) {
+    const shinyHits = Array.isArray(r.shinyHits) ? r.shinyHits : []
+    const normalHits = Array.isArray(r.normalHits) ? r.normalHits : []
+    const isNormalTarget =
+      !r.shiny && r.challengeMode !== 'mega' && r.challengeMode !== 'world' && normalHits.length > 0
+    if (isNormalTarget) {
+      return (
+        normalSequenceBlock(normalHits, secondsPerWin, api, false) +
+        shinySequenceBlock(shinyHits, 0, api, true)
+      )
+    }
+    return (
+      shinySequenceBlock(shinyHits, secondsPerWin, api, false) +
+      normalSequenceBlock(normalHits, 0, api, true)
+    )
   }
   function member(m, api) {
     const effects = Object.entries(m.taste || {})
@@ -66,34 +125,40 @@
   }
   function render(r, api) {
     if (r.status === 'unavailable') {
-      return `<div class="rest-empty" role="status"><b>${api.esc(r.message)}</b><small>进入定点神兽捕获战后，再同步一次 Box。</small></div>`
+      return `<div class="rest-empty" role="status"><b>${api.esc(r.message)}</b><small>进入任一定点神兽、周二传说超级团体战或世界首领捕获战后，再同步一次 Box。</small></div>`
     }
-    const hits = Array.isArray(r.shinyHits) ? r.shinyHits : []
+    const shinyHits = Array.isArray(r.shinyHits) ? r.shinyHits : []
+    const normalHits = Array.isArray(r.normalHits) ? r.normalHits : []
     if (r.status === 'sequence') {
-      const next = r.neededThrows ?? hits[0] ?? 0
+      const shinyNext = r.neededThrows ?? shinyHits[0] ?? 0
+      const normalNext = r.normalNeededThrows ?? normalHits[0] ?? 0
       return `<section class="rest-panel" aria-label="当前神兽挑战">
      <div class="rest-head">
        <div class="rest-target">
         <div class="rest-medal">${api.sprite(382, 84, true)}</div>
-        <div><small>✦ 常规异色定点 · 共用首领序列</small><h2>首领捕获序列推演</h2></div>
+        <div><small>普通神兽 · 异色神兽 · 周二超传 · 世界首领</small><h2>首领捕获序列推演</h2></div>
        </div>
        <div class="rest-outcome">
-        <small>距离下一次常规异色捕获</small>
-        <h3 data-needed>${next > 0 ? '还差 ' + api.esc(next) + ' 球（第 ' + api.esc(next) + ' 球）' : '暂无法确定'}</h3>
-        <small>进入定点神兽捕获战后可模拟当前阵容耗时</small>
+        <small>距离下一次捕获（共用首领序列）</small>
+        <h3 data-needed>${shinyNext > 0 ? '1% 首领还差 ' + api.esc(shinyNext) + ' 球（第 ' + api.esc(shinyNext) + ' 球）' : '暂无法确定'}</h3>
+        <small>${normalNext > 0 ? '普通定点神兽（初见 1.18%）还差 ' + api.esc(normalNext) + ' 球（第 ' + api.esc(normalNext) + ' 球）' : '进入神兽捕获战后可模拟当前阵容耗时'}</small>
        </div>
      </div>
-     <div class="rest-est" role="status">${api.esc(r.message)} 进入目标定点神兽捕获战并保存后再同步，可一并模拟当前出战阵容胜率、预计抓到耗时与估算现实捕获时刻。</div>
-     ${sequenceBlock(hits, 0, api)}
+     <div class="rest-est" role="status">${api.esc(r.message)} 进入任一定点普通/异色神兽（含带前置路段神兽）、周二传说超级团体战或世界首领阿尔宙斯捕获战并保存后再同步，即可一并模拟当前出战阵容胜率、预计抓到耗时与现实捕获时刻。</div>
+     ${normalSequenceBlock(normalHits, 0, api, false)}
+     ${shinySequenceBlock(shinyHits, 0, api, false)}
   </section>`
     }
+    const priorNote = r.priorTries > 0 ? '此前已累计 ' + api.esc(r.priorTries) + ' 球 · ' : ''
+    const paceHint =
+      r.routeNodes > 0 ? '含 ' + api.esc(r.routeNodes) + ' 段前置野战、败局与重开' : '含败局和重新开战'
     if (r.status === 'pending') {
       const next = r.neededThrows
       return `<section class="rest-panel" aria-label="当前神兽挑战">
      <div class="rest-head">
        <div class="rest-target">
         <div class="rest-medal">${api.sprite(r.id, 84, r.shiny)}</div>
-        <div><small>${r.shiny ? '✦ 异色' : '普通'} · 定点挑战</small><h2>${api.esc(api.name(r.id))}</h2></div>
+        <div><small>${modeLabel(r)}</small><h2>${api.esc(api.name(r.id))}</h2></div>
        </div>
        <div class="rest-outcome">
         <small>当前阵容预计抓到 · 实时模拟中</small>
@@ -103,12 +168,12 @@
        </div>
      </div>
      <dl class="rest-data">
-      <div><dt>当前队模拟胜率</dt><dd data-odds>计算中…</dd><small>正在抽样 240 场独立战斗</small></div>
-      <div><dt>距离下次捕获</dt><dd data-needed>${next > 0 ? '第 ' + api.esc(next) + ' 球' : '校验球率中…'}</dd><small>${next > 0 ? '已离线算出 · 从这份存档起还差 ' + api.esc(next) + ' 球' : '普通捕获正在核对球种与累计加成'}</small></div>
+      <div><dt>当前队模拟胜率</dt><dd data-odds>计算中…</dd><small>正在抽样 240 场完整挑战</small></div>
+      <div><dt>距离下次捕获</dt><dd data-needed>${next > 0 ? '第 ' + api.esc(next) + ' 球' : '核对增益中…'}</dd><small>${next > 0 ? priorNote + '已离线算出 · 从这份存档起还差 ' + api.esc(next) + ' 球' : '存在临时捕获增益，正按时间轴复算'}</small></div>
       <div><dt>预计挑战</dt><dd>计算中…</dd><small>模拟 8 小时离线窗口</small></div>
-      <div><dt>平均赢一次</dt><dd>计算中…</dd><small>含败局和重新开战</small></div>
+      <div><dt>平均赢一次</dt><dd>计算中…</dd><small>${paceHint}</small></div>
      </dl>
-     ${sequenceBlock(hits, 0, api)}
+     ${sequenceSection(r, 0, api)}
      <div class="rest-subhead"><h3>存档出战阵容</h3><small>球位序列已就绪，战斗模拟完成后自动填入耗时与胜率</small></div>
      <ol class="rest-lineup">${r.team.map((m) => member(m, api)).join('')}</ol>
   </section>`
@@ -119,25 +184,32 @@
     const chance = sample ? Number((r.winRate * 100).toFixed(1)) + '%' : '暂无'
     const needed = caught ? r.throws : r.neededThrows
     const remain = needed > r.throws ? needed - r.throws : 0
-    const projected = !closed && !caught && r.estimatedMs > 0
+    const projected = !caught && r.estimatedMs > 0
     const pace = sample && r.secondsPerWin > 0 ? duration(r.secondsPerWin * 1000) : null
-    const shinyPace = r.shiny && sample && r.secondsPerWin > 0 ? r.secondsPerWin : 0
-    const estimate = projected && sample && r.winRate > 0 ? r.battles + Math.ceil(remain / r.winRate) : null
+    const seqPace =
+      sample && r.secondsPerWin > 0 && (!r.priorTries || r.priorTries < 250) ? r.secondsPerWin : 0
+    const played = r.battles ?? r.throws + r.defeats
+    const estimate = projected && sample && r.winRate > 0 ? played + Math.ceil(remain / r.winRate) : null
     const clock = caught
       ? duration(r.elapsedMs)
       : projected
         ? '约 ' + duration(Math.round(r.estimatedMs / 60000) * 60000)
-        : closed
-          ? '已结束'
-          : sample && r.sampleWins === 0
-            ? '未测到胜场'
+        : sample && r.sampleWins === 0
+          ? '未测到胜场'
+          : closed
+            ? '已结束'
             : '暂无法估算'
-    const played = r.battles ?? r.throws + r.defeats
     const count = caught ? played + ' 场' : estimate ? '约 ' + estimate + ' 场' : '—'
     const note = caught
       ? '估算时刻 · 预计 ' + stamp(r.at) + ' 命中（保持离线）'
       : closed
-        ? '挑战已中止'
+        ? projected
+          ? r.throws > 0
+            ? '本轮开放时段内可投 ' + r.throws + ' 球 · 跨时段累计战斗时长估算'
+            : '当前开放时段已结束 · 按下次开放累计战斗时长估算'
+          : sample && r.sampleWins === 0
+            ? '当前开放时段已结束 · 抽样未测到胜场'
+            : '挑战已中止'
         : projected
           ? Number.isFinite(r.estimatedAt)
             ? '估算时刻 · 约 ' + approxStamp(r.estimatedAt) + ' 命中（超单次离线时限按胜率估算）'
@@ -146,10 +218,17 @@
     const neededSub =
       needed > 0
         ? caught
-          ? '从这份存档起第 ' + needed + ' 球命中'
+          ? priorNote + '从这份存档起第 ' + needed + ' 球命中'
           : r.throws > 0 && remain > 0
-            ? '从存档起共差 ' + needed + ' 球 · 8 小时后还差 ' + remain + ' 球'
-            : '从这份存档起还差 ' + needed + ' 球'
+            ? priorNote +
+              '从存档起共差 ' +
+              needed +
+              ' 球 · ' +
+              (closed ? '本时段后' : '8 小时后') +
+              '还差 ' +
+              remain +
+              ' 球'
+            : priorNote + '从这份存档起还差 ' + needed + ' 球'
         : '从这份存档开始计数'
     const detail = sample
       ? `${r.sampleBattles} 场 · ${r.sampleWins} 胜${r.sampleWins < 10 ? ' · 误差较大' : ''}`
@@ -157,11 +236,16 @@
     const log = caught
       ? `胜 ${r.wins ?? r.throws} 场 · 败 ${r.defeats} 场`
       : `${duration(r.elapsedMs)}内 · 模拟投球 ${r.throws} 次`
+    const summaryBanner = caught
+      ? ''
+      : closed
+        ? `<div class="rest-est">本轮开放时段结束前模拟 ${played} 场，${r.wins ?? r.throws} 胜 ${r.defeats} 败（投球 ${r.throws} 次）；时段关闭后需等下次开放继续挑战。${remain ? '距命中还差 ' + remain + ' 次有效投球。' : ''}跨时段无法对应单一连续钟点，上方为累计所需战斗时长估算。</div>`
+        : `<div class="rest-est">本次离线模拟 ${played} 场，${r.wins ?? r.throws} 胜 ${r.defeats} 败。${remain ? '距命中还差 ' + remain + ' 次有效投球。' : ''}精确到现实时间的捕获时刻只能按模拟胜率估算，实际受在线操作与随机波动影响。</div>`
     return `<section class="rest-panel" aria-label="当前神兽挑战">
      <div class="rest-head">
        <div class="rest-target">
         <div class="rest-medal">${api.sprite(r.id, 84, r.shiny)}</div>
-        <div><small>${r.shiny ? '✦ 异色' : '普通'} · 定点挑战</small><h2>${api.esc(api.name(r.id))}</h2></div>
+        <div><small>${modeLabel(r)}</small><h2>${api.esc(api.name(r.id))}</h2></div>
        </div>
        <div class="rest-outcome"><small>当前阵容预计抓到 · 从存档起算</small><h3 data-duration>${clock}</h3><small>${note}</small></div>
      </div>
@@ -169,10 +253,10 @@
       <div><dt>当前队模拟胜率</dt><dd data-odds>${chance}</dd><small>${detail}</small></div>
       <div><dt>距离下次捕获</dt><dd data-needed>${needed > 0 ? '第 ' + needed + ' 球' : '暂无法确定'}</dd><small>${neededSub}</small></div>
       <div><dt>预计挑战</dt><dd>${count}</dd><small>${log}</small></div>
-      <div><dt>平均赢一次</dt><dd>${pace || '—'}</dd><small>含败局和重新开战</small></div>
+      <div><dt>平均赢一次</dt><dd>${pace || '—'}</dd><small>${paceHint}</small></div>
      </dl>
-     ${!caught && !closed ? `<div class="rest-est">本次离线模拟 ${played} 场，${r.wins ?? r.throws} 胜 ${r.defeats} 败。${remain ? '距命中还差 ' + remain + ' 次有效投球。' : ''}精确到现实时间的捕获时刻只能按模拟胜率估算，实际受在线操作与随机波动影响。</div>` : ''}
-     ${sequenceBlock(hits, shinyPace, api)}
+     ${summaryBanner}
+     ${sequenceSection(r, seqPace, api)}
      <div class="rest-subhead"><h3>存档出战阵容</h3><small>换目标或消耗其他首领投球后请重新同步</small></div>
   <ol class="rest-lineup">${r.team.map((m) => member(m, api)).join('')}</ol>
   </section>`
