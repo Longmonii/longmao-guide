@@ -3336,6 +3336,12 @@
     if (SnapshotTools.registered(panel)) SnapshotTools.mount()
     if (y && $('.page')) $('.page').scrollTop = y
   }
+  let weeklyTimer
+  const showsWeek = () => panel === 'weekly' || (mode === 'map' && panel === 'day')
+  function updateWeeklyClock() {
+    if (!document.hidden && showsWeek() && Date.now() >= Weekly.nextChange?.()) render(true, true)
+  }
+  document.addEventListener('visibilitychange', updateWeeklyClock)
   function render(keep = false, right = false) {
     const y = keep ? $('.library')?.scrollTop : 0,
       x = keep ? $('.page')?.scrollTop : 0
@@ -3354,6 +3360,11 @@
     const left = split || kitOnly ? '<section class="left library">' + leftViews[mode]() + '</section>' : ''
     root.innerHTML = navBar() + '<main class="desk">' + left + '<section class="sheet"></section></main>'
     sheet()
+    clearTimeout(weeklyTimer)
+    if (showsWeek()) {
+      const boundary = Weekly.nextChange?.()
+      if (boundary) weeklyTimer = setTimeout(updateWeeklyClock, Math.max(0, boundary - Date.now()) + 20)
+    }
     if (y && $('.library')) $('.library').scrollTop = y
     if (right && x && $('.page')) $('.page').scrollTop = x
     document.title =

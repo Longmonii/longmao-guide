@@ -44,6 +44,8 @@
           hourCycle: 'h23',
         })
       : '待确认'
+  const weekday = ms => new Date(ms).toLocaleDateString('zh-CN', { weekday: 'short' })
+  const opening = ms => weekday(ms) + '开启 · ' + time(ms)
   const overall = (id) => {
     const score = Rankings.score(id)?.score
     return Number.isFinite(score) ? Book.fmt(HandbookRatings.grade(score), 1) : '—'
@@ -94,17 +96,32 @@
   let memory
   function context(S) {
     const d = Date.now()
-    const old = memory?.info === S.info && memory?.box === S.box
-    if (old && d < memory.expires) return memory
+    const old = memory && memory.info === S.info && memory.box === S.box
+    if (old && d >= memory.at && d < memory.expires) return memory
     const live = S.info?.weekly
-    const fallback = WeeklyConfig.weekly({}, d)
-    const fresh =
-      live?.arceus.start === fallback.arceus.start &&
-      live?.arceus.dayEnd === fallback.arceus.dayEnd &&
-      live?.mega.open === fallback.mega.open &&
-      live?.mega.week === fallback.mega.week &&
-      (!live.arceus.captureEnd || live.arceus.captureEnd > d || live.arceus.phase === 'over')
-    const view = fresh ? live : fallback
+    const view = WeeklyConfig.weekly({}, d)
+    const a = view.arceus, last = live?.arceus, m = live?.mega
+    const same = last?.start === a.start
+    const fresh = same && last.dayEnd === a.dayEnd
+    const megaFresh = m?.open === view.mega.open && m?.week === view.mega.week
+    if (megaFresh) view.mega = m
+    else if (m) Object.assign(view.mega, { unlocked: m.unlocked, targets: m.targets })
+    if (last) {
+      // A change of day resets the two rosters, not the league or collection.
+      // Never reuse a previous edition's encounter for the upcoming preview.
+      const ended = same && (last.phase === 'over' || (last.captureEnd && last.captureEnd <= d))
+      if (a.phase === 'over' || !same || ended) {
+        if (ended) a.phase = 'over'
+        Object.assign(a, { unlocked: last.unlocked, forms: last.forms, fullForms: last.fullForms })
+      } else if (fresh) view.arceus = last
+      else {
+        const reset = (row, base) => ({ ...base, damage: row.damage, known: row.known,
+          attempts: row.known ? 0 : null, left: row.known ? 3 : null })
+        view.arceus = { ...last, day: a.day, dayEnd: a.dayEnd,
+          phase: last.phase === 'capture' ? 'capture' : a.phase,
+          shield: reset(last.shield, a.shield), second: reset(last.second, a.second) }
+      }
+    }
     const expires = Math.min(
       ...[
         view.mega.start,
@@ -113,9 +130,12 @@
         view.arceus.next,
         view.arceus.captureEnd,
         view.arceus.shieldEnd,
+        view.arceus.shieldEnd + 48 * 3600000,
       ].filter((t) => t > d),
     )
-    return (memory = { info: S.info, box: S.box, view, fresh, expires, s: initial(view) })
+    const s = initial(view)
+    if (old) s.kind = memory.s.kind
+    return (memory = { info: S.info, box: S.box, view, fresh, megaFresh, expires, at: d, s })
   }
   function change(S, key, v) {
     const { view, s } = context(S)
@@ -174,11 +194,11 @@
           ? '捕获至 ' + time(a.captureEnd)
           : a.phase === 'shield'
             ? '首盾 · 至 ' + time(a.shieldEnd)
-            : a.phase === 'unknown' && Date.now() < a.shieldEnd
-              ? '本期 · 护盾状态待确认'
-              : '周五开启 · ' + time(a.next),
+            : a.phase === 'unknown'
+              ? Date.now() < a.shieldEnd ? '本期已开 · 破盾待确认' : '首盾已截止 · 捕获待确认'
+              : opening(a.next),
       ],
-      ['mega', target, m.open ? '本期至 ' + time(m.end) : '周二开启 · ' + time(m.start)],
+      ['mega', target, m.open ? '本期至 ' + time(m.end) : opening(m.start)],
       ['tower', 0, towerLabel],
     ]
     return `<div class="wkNav ${home ? 'wkHome' : ''}">${entries
@@ -259,6 +279,8 @@
   }
   function world(view, s, ui) {
     const a = view.arceus
+    const upcoming = a.phase === 'over'
+    const start = upcoming ? a.next : a.start
     const { sprite, b, fmt, pct } = ui
     const dmg = s.stage === 'shield' || s.stage === 'second'
     const sh = s.stage === 'second' ? a.second : a.shield
@@ -272,9 +294,9 @@
             : '二盾击破后开放 · 同一场战斗按 2/3、1/3 血量依次切换 3 种属性（前 4 阶领宝石，通关 5 阶解锁异色）。'
     const progress =
       a.phase === 'unknown'
-        ? '全服进度待确认'
-        : a.phase === 'over'
-          ? '本期已结束'
+        ? Date.now() < a.shieldEnd ? '本期已开 · 全服进度待确认' : '首盾已截止 · 捕获待确认'
+        : upcoming
+          ? '下期备战'
           : a.phase === 'shield'
             ? '首盾进行中'
             : a.secondFallAt
@@ -289,11 +311,13 @@
           : s.stage === 'worldCatch'
             ? a.phase === 'capture' && a.tier === 7
             : a.phase === 'capture' && a.tier === s.tier && equalTypes(s.types, a.types))
-    const stats = dmg
+    const stats = upcoming
+      ? [['每面盾每日', '3 队'], ['下期开盾 · 本地时间', weekday(start) + ' ' + time(start)]]
+      : dmg
       ? [
           [sh.known ? (confirmed ? '今日可打' : '剩余试配') : '试配上限', (sh.known ? sh.left : 3) + ' 次'],
           ['本期贡献', Number.isFinite(sh.damage) && sh.known ? fmt(sh.damage, 0) : '—'],
-          [a.phase === 'over' ? '下期开放' : '换日', time(a.phase === 'over' ? a.next : a.dayEnd)],
+          [a.captureEnd ? '捕获截止' : '换日', time(a.captureEnd || a.dayEnd)],
         ]
       : [
           ['已过精英', fmt(a.best ?? 0, 0) + ' 阶'],
@@ -301,7 +325,7 @@
           ['异色', a.shinyCaught ? '已捕获' : '未捕获'],
         ]
     return `<section class="wkIntro"><div class="wkHero">${sprite(493, 75, s.stage === 'trio' && s.tier === 6)}
-    <div><h2>阿尔宙斯 ${b('满养 ' + overall(493) + ' 分', 'score:493', 'wkRating')}</h2><small>${progress} · ${a.unlocked ? '普通 ' + a.forms + '/18' : '需通关神奥联盟'}</small></div>
+    <div><h2>阿尔宙斯 ${b('满养 ' + overall(493) + ' 分', 'score:493', 'wkRating')}</h2><small>${progress}${a.unlocked ? ' · 普通 ' + a.forms + '/18' : Book.S.info?.weekly ? ' · 需通关神奥联盟' : ''}</small></div>
     <dl>${stats.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl></div>
     <div class="wkStages">${Object.entries(stageNames)
       .map(([k, name], i) => tab('stage', k, `<i>${i + 1}</i> ${name}`, s.stage === k))
@@ -310,7 +334,7 @@
     ${formSelect(a, s, ui)}
     ${s.stage === 'trio' ? tiers(s.tier, a.tier, false) : ''}
     <details class="wkRules"><summary>每周怎么打</summary><ol>
-    <li><b>周五开盾</b>　巴黎时间 18 点开启，首盾限时三天。每面盾每天可派 3 队，18 点换日。</li>
+    <li><b>${upcoming ? '下期' : '本期'}开盾</b>　${weekday(start)} ${time(start)}（本地时间）。首盾限时三天，每面盾每天可派 3 队，按巴黎时间 18 点换日。</li>
     <li><b>普通捕获</b>　首盾打破后开放 24 小时，对手为一般系。已集齐 18 种普通形态可以跳过。</li>
     <li><b>再打第二面盾</b>　两面盾的次数和用过的精灵分开算，手动选属性可以提前试队。</li>
     <li><b>精英与异色</b>　二盾及时击破后，时限再延长 24 小时。解锁地下通道后可打精英，前四阶可选至尊宝石，第五阶解锁异色。</li>
@@ -656,7 +680,7 @@
      ${r.upgrades?.length ? training(r, ui) : ''}</div>`
   }
   function page(S, ui) {
-    const { s, view, fresh } = context(S)
+    const { s, view, fresh, megaFresh } = context(S)
     if (s.kind === 'tower') {
       const twOpt = { towerFilter: s.towerFilter || 'all' }
       const job = S.box ? Book.daily('tower') : null
@@ -679,7 +703,7 @@
         : job?.result
           ? result(job.result, s, view, ui, optionsForFight)
           : ui.loadView(job)
-    return `<div class="page wkPage">${!fresh ? ask : ''}${intro}${body}</div>`
+    return `<div class="page wkPage">${(s.kind === 'mega' ? megaFresh : fresh) ? '' : ask}${intro}${body}</div>`
   }
   function simContext(S) {
     const { s, view } = context(S)
@@ -696,5 +720,6 @@
       shieldType: second ? s.type : '',
     }
   }
-  globalThis.Weekly = { initial, options, change, page, links, tabs, goalPanel, finishTime, simContext }
+  globalThis.Weekly = { initial, options, change, page, links, tabs, goalPanel, finishTime, simContext,
+    nextChange: () => memory?.expires }
 })()
