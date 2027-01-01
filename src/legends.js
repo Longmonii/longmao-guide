@@ -24,8 +24,10 @@ window.Legends = (() => {
     raid: '周二对应团战开放时',
     form: '等本形态轮换开放',
   }
-  let target = 0,
+  // null opens the picker. Only an explicit choice of 0 runs the full collection.
+  let target = null,
     useLoans = true,
+    huntShiny = true,
     worker,
     cache,
     chapter = 0,
@@ -80,12 +82,16 @@ window.Legends = (() => {
     })
   }
   let ratings
-  function leave() {
+  function stop() {
     worker?.terminate()
     worker = null
   }
+  function leave() {
+    stop()
+    target = null
+  }
   function mount(root, S, ui) {
-    leave()
+    stop()
     const { get, name, esc, sprite, stage, region, b, cost } = ui
     const $ = (q) => root.querySelector(q)
     const button = (label, key, value = '', cls = 'chip') =>
@@ -98,8 +104,7 @@ window.Legends = (() => {
     const done = S.box ? S.targets.filter((t) => t.reg).map((t) => t.id) : []
     const loans = S.box ? S.info?.loans || [] : []
     const stamp = JSON.stringify([clock, owned, done, S.clock?.day, loans])
-    let example = false,
-      plans = [],
+    let plans = [],
       blocked = []
     let variant = 0
     const basePlan = () => [...plans, ...blocked][chapter]
@@ -204,6 +209,19 @@ window.Legends = (() => {
       ${s.battle.team.map((m) => '<div class="lgBar"><span>' + esc(name(m.id)) + '</span><small>' + rating(m, s.id) + '</small></div>').join('')}
       ${wins.map((r) => '<p>精英 ' + stage[r.battle.tier] + ' 首通 · ' + reward(r) + '</p>').join('')}</details>`
     }
+    function shinySources() {
+      const field = new Set(D.field.flat().map(([id]) => id))
+      return D.dex
+        .filter((m) => {
+          if (m.noShiny || m.legendary || m.mythical || m.id !== m.num) return false
+          for (let depth = 0; m && depth < 3; depth++) {
+            if (field.has(m.id)) return true
+            m = m.evoFrom && get(m.evoFrom.id)
+          }
+          return false
+        })
+        .map((m) => m.id)
+    }
     function source(id) {
       let m = get(id),
         chain = [],
@@ -234,8 +252,8 @@ window.Legends = (() => {
           return `<div>${gem(p.k, p.qty)}<small>${missing}${p.missing && Live.caveNames[cave] ? ' · ' + Live.caveNames[cave] : ''}</small></div>`
         })
         .join('')
-      return `<div class="lgUnit">${draw(c.id, 38, c.shiny)}<div>${link(c.id)}<small>${rating(c, id)}</small>
-      <p>${c.rank > c.fromRank ? (c.fromLevel < 100 ? '未满级先练到满级 · ' : '') + c.fromRank + ' 阶 → ' + c.rank + ' 阶 · 升阶后练回满级' : '练到 Lv.' + c.level}</p></div><div>${details}</div></div>`
+      return `<div class="lgUnit">${draw(c.id, 38, c.shiny)}<div>${c.shiny ? '<b>✦ 闪光</b> ' : '普通 '}${link(c.id)}<small>${rating(c, id)}</small>
+      <p>${c.rank > c.fromRank ? (c.fromLevel < 100 ? '未满级先练到满级 · ' : '') + c.fromRank + ' 阶 → ' + c.rank + ' 阶 · 升阶后练回满级' : '练到 Lv.' + c.level}</p></div>${details ? '<div>' + details + '</div>' : ''}</div>`
     }
     function body(s) {
       const n = esc(name(s.id)),
@@ -408,7 +426,7 @@ window.Legends = (() => {
         const title = battleTitle(failure.target, failure.tier)
         $('[data-lg-focus]').innerHTML = `<section class="lgCard lgHero">
           <div class="lgBar">${draw(p.id, 58, true)}<div><small>未找到全胜路线</small><h2>✦ 闪光${esc(name(p.id))}</h2></div>
-          ${target ? button('收集路线', 'pick', 0) : button('单独规划', 'pick', p.id)}</div></section>
+          ${target ? button('计算全部收集路线', 'pick', 0) : button('单独规划', 'pick', p.id)}</div></section>
           <section class="lgCard lgAction"><h3>先别花宝石</h3>
           <p>卡在「${esc(title)}」。${failure.validation ? '候选队通过了初筛，但在独立复测中出现败场。' : '本轮没有找到能通过全胜筛选的队伍。'}</p>
           <p>${S.box ? (target ? '本轮调整队伍和口味后，仍没有每关两批都达到 95% 的完整路线。' : '点「单独规划」继续试口味、补抓和高胜率方案。') : '示例没有已练好的队员。同步 Box 后，会用你的实际队伍重新计算。'}</p>
@@ -421,6 +439,12 @@ window.Legends = (() => {
       const end = index === steps.length - 1
       const last = steps.at(-1).battle
       const worst = weakest(p)
+      const hunts = steps.flatMap((s) => s.recruits || []).filter((m) => m.shiny)
+      const conditions = [
+        steps.some((s) => s.recipes?.some((r) => r.roll)) && '洗出指定口味',
+        steps.some((s) => s.kind === 'bonus') && '满足闪光图鉴要求',
+        hunts.length && '补抓闪光' + hunts.map((m) => name(m.id)).join('、'),
+      ].filter(Boolean)
       const borrowed = steps
         .map((s, i) => {
           const m = guestOf(s)
@@ -430,12 +454,13 @@ window.Legends = (() => {
       $('[data-lg-focus]').innerHTML = `<section class="lgCard lgHero">
        <div class="lgBar">${draw(p.id, 58, true)}<div><small>${p.forecast ? (p.conditional ? '条件预演' : '高胜率预演') : target ? '指定目标' : '收集路线 · 第 ' + (chapter + 1) + ' 只'}</small>
         <h2>✦ 闪光${esc(name(p.id))}</h2></div>
-        ${!target ? button('单独规划', 'pick', p.id) : button('收集路线', 'pick', 0)}</div>
+        ${!target ? button('单独规划', 'pick', p.id) : button('计算全部收集路线', 'pick', 0)}</div>
         ${chapter && !target ? '<p class="lgWarn">以下假设前 ' + chapter + ' 个目标都已完成。想从当前 Box 出发，请点「单独规划」。</p>' : ''}
-        <div class="lgBar"><span>共 ${steps.length} 步${p.extra ? ' · 补抓 ' + p.extra + ' 只' : ''} · 宝石 ${p.stones} 颗${S.info?.gems && p.missing ? '（缺 ' + p.missing + '）' : ''}</span>
+        <div class="lgBar"><span>${steps.length === 1 ? '直接挑战' : '共 ' + steps.length + ' 步'}${p.extra ? ' · 补抓 ' + p.extra + ' 只' : ''} · 宝石 ${p.stones} 颗${S.info?.gems && p.missing ? '（缺 ' + p.missing + '）' : ''}</span>
         ${!end ? button('看最后一战', 'step', steps.length - 1, 'chip headAction') : ''}</div>
         <p><b>${worst.wins === 6000 ? '按方案培养后 · 每关复测 6,000 场全胜' : '培养后 · 闪光战 ' + rate(last)}</b>${worst.wins === 6000 || worst === last ? '' : ' · 最低一关 ' + esc(battleTitle(worst.target, worst.tier)) + ' ' + rate(worst)}</p>
-        ${p.conditional ? '<p class="lgWarn">先核对口味' + (steps.some((s) => s.kind === 'bonus' || s.recruits?.some((m) => m.shiny)) ? '和闪光图鉴要求' : '') + '，达标再花宝石。</p>' : ''}
+        ${conditions.length ? '<p class="lgWarn">先' + esc(conditions.join('、')) + '，达标再花宝石。</p>' : ''}
+        ${target && S.box && (hunts.length || !huntShiny) ? button(huntShiny ? '不额外补抓闪光' : '优先补抓闪光', 'hunt') : ''}
         <small>${worst.wins === 6000 ? '实战仍可能输' : '每关复测 6,000 场，有败场，可能需要重试'}，投球另算。</small>
         ${borrowed.length ? '<p><b>好友借用</b> · ' + borrowed.join('、') + '</p>' : ''}
         ${coreChoice(p, last)}
@@ -443,9 +468,13 @@ window.Legends = (() => {
        ${
          s
            ? `<section class="lgCard lgAction">
-         <div class="lgBar"><b class="lgIndex">${index === 0 ? '第一步' : '第 ' + (index + 1) + ' 步'} / ${steps.length}</b>
-         ${button('全部步骤', 'expand', '', 'chip headAction')}</div>
-         <progress aria-label="当前预览步骤" max="${steps.length}" value="${index + 1}"></progress>
+         ${
+           steps.length > 1
+             ? `<div class="lgBar"><b class="lgIndex">第 ${index + 1} 步</b>
+         ${button('查看全部 ' + steps.length + ' 步', 'expand', '', 'chip headAction')}</div>
+         <progress aria-label="当前预览步骤" max="${steps.length}" value="${index + 1}"></progress>`
+             : ''
+         }
          <h3>${s.kind === 'taste' ? '调整口味' : s.kind === 'train' ? '培养队员' : s.kind === 'recruit' ? '补抓队员' : esc(title(s))}</h3><div class="lgBody">
          ${s.forId ? '<p>先取得' + (s.kind === 'shine' ? '闪光' : '') + esc(name(s.id)) + '，为挑战' + esc(name(s.forId)) + '做准备。</p>' : ''}${body(s)}</div>
          <div class="lgBar lgFoot">${index ? button('上一步', 'step', index - 1) : '<span></span>'}
@@ -454,8 +483,12 @@ window.Legends = (() => {
        </section>`
            : ''
        }
-       <details class="lgCard" data-lg-outline><summary>全部步骤 · ${steps.length}</summary>
+       ${
+         steps.length > 1
+           ? `<details class="lgCard" data-lg-outline><summary>全部步骤</summary>
        ${steps.map((s, i) => button('<span>' + (i + 1) + '</span>' + esc(outlineTitle(s)), 'step', i, 'lgRow' + (index === i ? ' active' : ''))).join('')}</details>`
+           : ''
+       }`
     }
     function tracks() {
       const host = $('[data-lg-tracks]')
@@ -479,19 +512,20 @@ window.Legends = (() => {
           .join('') || '未找到目标'
     }
     async function start() {
-      leave()
+      stop()
       const again =
         cache &&
         cache.box === S.box &&
         cache.stamp === stamp &&
         cache.target === target &&
-        cache.useLoans === useLoans
+        cache.useLoans === useLoans &&
+        cache.huntShiny === huntShiny
       if (!again) chapter = index = 0
       variant = again ? cache.variant || 0 : 0
       plans = []
       blocked = []
       root.innerHTML = `<section class="lgBar lgTop">
-        ${button('指定闪光目标', 'choose', '', 'primary')}
+        ${target === null ? '<strong>指定闪光目标</strong>' : button('更换闪光目标', 'choose', '', 'primary')}
         ${
           loans.length
             ? `<div class="duScope" role="group" aria-label="好友借用范围">
@@ -499,9 +533,9 @@ window.Legends = (() => {
         </div>`
             : ''
         }
-        <span>${S.box ? '已收集 ' + done.length + ' / ' + S.targets.length : target || example ? '未同步 · 示例路线' : '未同步 Box'}</span>
+        <span>${S.box ? '已收集 ' + done.length + ' / ' + S.targets.length : target === null ? '未同步 · 可用示例试算' : '未同步 · 示例路线'}</span>
         ${b('同步 Box', 'sync', 'chip')}${b('导入', 'file', 'chip')}</section>
-        <section class="lgCard" data-lg-picker hidden><input type="search" placeholder="搜名字或编号，如凤王" aria-label="搜索闪光目标"><div data-lg-options></div></section>
+        <section class="lgCard" data-lg-picker${target === null ? '' : ' hidden'}><input type="search" placeholder="搜名字或编号，如凤王" aria-label="搜索闪光目标"><div data-lg-options></div></section>
         <div data-lg-status role="status"></div>
         <div data-lg-focus></div>
         ${target ? '' : '<details data-lg-tracks class="lgCard" hidden></details>'}
@@ -510,16 +544,13 @@ window.Legends = (() => {
         <p>${loans.length ? '选「当前可借」会比较好友卡，选「仅自有」会排除借用。' : '同步好友名单后可比较借用方案。'}普通定点、精英首通和闪光捕获每队至多借一只，不能借神兽或幻兽。按今日剩余额度规划，已用卡不重复安排。跨日或好友更换精灵后请重新同步。</p>
         <p>会比较可出战的神兽、Mega 和普通队员。精英与闪光每队最多一只传说或幻之宝可梦、一个 Mega 形态。同队同练度能连打的关卡合并展示，仍需在游戏中逐关挑战。</p>
         <p>按前面的步骤都已完成预演。宝石按库存和预计首通奖励逐步扣算，未同步时显示需求量。补抓队员另需练级，经验、道具和投球另计。普通定点、精英和闪光首领战逐关独立复测两批，每批 3,000 场。优先找逐关全胜的队伍。指定目标时还会试口味和补抓。条件预演和高胜率预演要求每关每批至少赢 2,850 场（95%），不计入已完成进度。若闪光队员的前置还需大批补闪光，会再试一只可先取得的神兽。模拟从满血开始，不含前置野战和投球。</p>
-        <p>普通神兽升阶会增加后续再练闪光的成本。若至少三个洞窟单项评分达到 90 分，按可跨洞复用处理，降低重复培养的惩罚。洞窟评分无法证明实际出场次数。</p>
-        <p>上下步只切换预览。实际抓到后重新同步即可重算。</p></details>`
+        <p>升阶优先试已有闪光。指定目标时，普通队员从零升到 3 阶以上，还会试算先补抓闪光再培养。普通神兽升阶会增加后续再练闪光的成本。若至少三个洞窟单项评分达到 90 分，按可跨洞复用处理，降低重复培养的惩罚。洞窟评分无法证明实际出场次数。</p>
+        <p>切换步骤只影响预览。抓到后同步 Box 即可重算。</p></details>`
       const status = $('[data-lg-status]')
-      if (!S.box && !target && !example) {
-        status.textContent = ''
-        $('[data-lg-focus]').innerHTML = `<section class="lgCard lgAction">
-          <h3>同步 Box，看看哪些闪光值得先打</h3>
-          <p>优先找每关都能模拟全胜的队伍。指定目标可继续倒推补抓、口味和升阶，另看高胜率预演。</p>
-          <p>也可以指定一只闪光试算。未同步时，示例按六区通关、没有已练队员计算，结果不代表你的 Box。</p>
-          ${button('试算零神兽路线', 'example')}</section>`
+      if (target === null) {
+        choices()
+        $('[data-lg-focus]').innerHTML = `<div class="lgBar lgTop"><small>选一只开始规划，✓ 表示已收集</small>
+          ${button(S.box ? '计算全部收集路线' : '试算全部收集路线', 'pick', 0)}</div>`
         return
       }
       function finish(r) {
@@ -534,7 +565,7 @@ window.Legends = (() => {
             : ''
         if (!current())
           status.innerHTML = target
-            ? '已收集闪光' + esc(name(target)) + '。' + button('返回收集路线', 'pick', 0)
+            ? '已收集闪光' + esc(name(target)) + '。' + button('换个目标', 'choose')
             : '已收集全部闪光目标。'
         else if (target || !$('.lgHero') || again) showStep()
         if (!target && current()) {
@@ -550,7 +581,7 @@ window.Legends = (() => {
       const caption = status.querySelector('strong')
       const detail = status.querySelector('small')
       function fail(msg) {
-        leave()
+        stop()
         status.innerHTML = esc(msg) + button('重新计算', 'retry')
       }
       try {
@@ -569,8 +600,8 @@ window.Legends = (() => {
           )
             return fail('缺少逐关复测记录，已暂停推荐。请刷新页面后重算。')
           if (data.result) {
-            leave()
-            cache = { box: S.box, stamp, target, useLoans, result: data.result }
+            stop()
+            cache = { box: S.box, stamp, target, useLoans, huntShiny, result: data.result }
             finish(data.result)
             return
           }
@@ -627,6 +658,7 @@ window.Legends = (() => {
             mode: 'legends',
             useLoans,
             day: S.clock?.day,
+            shinySources: S.box && target && huntShiny ? shinySources() : [],
             switches: S.info?.seq?.map((m) => m.sw),
             ratings: scores,
             form: S.clock?.form,
@@ -645,8 +677,13 @@ window.Legends = (() => {
       if (!btn) return
       const d = btn.dataset
       if ('lgStop' in d) {
-        leave()
+        stop()
         $('[data-lg-status]').innerHTML = '已停止计算。' + button('重新计算', 'retry')
+        return
+      }
+      if ('lgHunt' in d) {
+        huntShiny = !huntShiny
+        start()
         return
       }
       if ('lgLoans' in d) {
@@ -661,14 +698,17 @@ window.Legends = (() => {
         const el = $('[data-lg-picker]')
         el.hidden = btn.closest('.lgAction') ? false : !el.hidden
         if (!el.hidden) {
+          root.scrollTop = 0
           el.querySelector('input').value = ''
           el.querySelector('input').focus()
           choices(el.querySelector('input').value)
         }
       }
-      if ('lgExample' in d || 'lgPick' in d || 'lgRetry' in d) {
-        if ('lgExample' in d) example = true
-        if ('lgPick' in d) target = +d.lgPick
+      if ('lgPick' in d || 'lgRetry' in d) {
+        if ('lgPick' in d) {
+          target = +d.lgPick
+          huntShiny = true
+        }
         chapter = index = 0
         start()
       }
@@ -688,7 +728,8 @@ window.Legends = (() => {
           tracks()
         } else index = +d.lgStep
         showStep()
-        root.scrollTop = 0
+        if ('lgStep' in d) $('.lgAction')?.scrollIntoView({ block: 'start' })
+        else root.scrollTop = 0
       }
       if ('lgExpand' in d) {
         const el = $('[data-lg-outline]')
