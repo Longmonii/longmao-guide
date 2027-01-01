@@ -5,7 +5,7 @@
   SnapshotTools.register('casino', async (root, api) => {
     const { wallet, held, best, quick, reason } = await api.run()
     if (!api.active()) return
-    if (!quick?.options) {
+    if (!quick?.routes) {
       root.innerHTML = `<div class="ls-panel">${api.esc(reason || failure)}</div>`
       return
     }
@@ -34,46 +34,75 @@
     const values = [
       ['现有金币', num(wallet)],
       ['已有代币', num(held)],
-      ['五线模式 · 两条路线选一条', advice],
+      ['五线模式 · 首段与现有金币对比', advice],
     ]
     const walletBar = `<div class="arc-wallet">${purse}${values
       .map(([title, value]) => `<div><small>${title}</small><strong>${value}</strong></div>`)
       .join('')}</div>`
+    // Rate is always computed from total coins and total cost, never the
+    // average of the per-segment ratios. View changes never touch the save.
+    function accumulate(steps) {
+      let coins = 0, spent = 0
+      return steps.map(s => {
+        coins += s.coins
+        spent += s.spent
+        return { ...s, total: { coins, spent } }
+      })
+    }
+    const left = accumulate(best?.steps || [])
+    const series = accumulate(quick.routes)
+    const limit = 8
+    let current = 0, done = 0
+    const pageStart = () => current - current % limit
+    function line(s, i, top) {
+      const a = s.total
+      const attrs = top ? 'aria-pressed="false" title="标记完成或取消"' :
+        `data-arc-row="${i}" aria-pressed="${i === current}" title="查看第 ${i+1} 段的领奖明细"`
+      return `<button type="button" class="arc-line arc-step${!top && i < done ? ' arc-done' : ''}" ${attrs}>
+        <span class="arc-index"><span>${i+1}</span></span>
+        <span class="arc-action"><b class="arc-mult">×${s.mult}</b> ${num(s.count)} 次</span>
+        <span class="arc-price">${num(s.spent)}</span><strong class="arc-earn">+${num(s.coins)}</strong>
+        <b class="arc-rate">${per(s)}</b><span class="arc-average">${per(a)}</span>
+        <small class="arc-total">${top ? '' : `领 ${s.stop} 奖 · `}累计花 ${num(a.spent)} 金币 · 得 ${num(a.coins)} 代币${a.spent > wallet ? `<span class="arc-deficit">还差 ${num(a.spent-wallet)}</span>` : ''}</small>
+      </button>`
+    }
     function card(top) {
-      const plan = top ? best : quick
+      const plan = top ? best : series[current]
       const title = top ? '现有金币拿最多' : '按性价比选'
       const mark = top ? 'M2 6l5 4 5-7 5 7 5-4-2 13H4ZM5 15h14' : 'M14 2 3 14h8l-1 8 11-13h-8z'
-      const tag = top ? '不超余额' : '每档前 5 奖 · 不限余额'
+      const tag = top ? '不超余额' : `每档前 5 奖 · 共 ${series.length} 段`
       const head = `<div class="arc-head"><h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${mark}"/></svg>${title}</h3><small>${tag}</small></div>`
-      const wrap = (body) =>
-        `<section class="arc-plan ${top ? 'arc-best' : 'arc-quick'}">${head}${body}</section>`
-      if (!plan) return wrap(`<div class="arc-empty">${api.esc(reason || failure)}</div>`)
-      if (!plan.steps.length)
-        return wrap(
-          `<div class="arc-empty">${!top ? '暂未找到奖励。' : wallet < 2500 ? '五线模式至少需要 2,500 金币。' : '现有金币还拿不到代币。'}</div>`,
-        )
-      const { coins, spent, turns } = plan
-      const remaining = wallet - spent
-      const summary = `<div class="arc-counts"><strong class="arc-added">+${num(coins)}</strong> 代币<span>拿完有 <b class="arc-end">${num(held + coins)}</b></span></div>
-        <div class="arc-summary"><span>共转 <b>${num(turns)}</b> 次</span><span>花 <b>${num(spent)}</b> 金币</span><span class="${remaining < 0 ? 'arc-deficit' : ''}">${remaining < 0 ? '还差' : '剩'} <b>${num(Math.abs(remaining))}</b> 金币</span></div>
-        <div class="arc-yield"><span>每万金币 <b>${per(plan)}</b> 代币</span>${top ? '<small>点步骤标记完成</small>' : `<b>第 ${winner.stop} 奖就停</b>`}</div>`
+      const wrap = body => `<section class="arc-plan ${top ? 'arc-best' : 'arc-quick'}">${head}${body}</section>`
+      if (top && !plan) return wrap(`<div class="arc-empty">${api.esc(reason || failure)}</div>`)
+      if (!plan || !plan.coins)
+        return wrap(`<div class="arc-empty">${!top ? '暂未找到奖励。' : wallet < 2500 ? '五线模式至少需要 2,500 金币。' : '现有金币还拿不到代币。'}</div>`)
+      const { coins, spent } = plan
+      const remaining = wallet - (top ? spent : plan.total.spent)
+      const summary = `<div class="arc-counts">${top ? '' : '第 ' + (current+1) + ' 段'} <strong class="arc-added">+${num(coins)}</strong> 代币<span>${top ? '拿完有' : '累计拿'} <b class="arc-end">${num(top ? held + coins : plan.total.coins)}</b></span></div>
+        <div class="arc-summary"><span>${top ? '共' : '本段'}转 <b>${num(top ? plan.turns : plan.count)}</b> 次</span><span>花 <b>${num(spent)}</b> 金币</span><span class="${remaining < 0 ? 'arc-deficit' : ''}">${top ? '' : '累计'}${remaining < 0 ? '还差' : '剩'} <b>${num(Math.abs(remaining))}</b> 金币</span></div>
+        <div class="arc-yield"><span>${top ? '全程' : '本段'}每万金币 <b>${per(plan)}</b> 代币</span>${top ? '<small>点行标记完成</small>' : `<span>累计每万 <b>${per(plan.total)}</b> 代币</span>`}</div>`
+      let details = '', pager = ''
+      const start = top ? 0 : pageStart()
+      const steps = top ? left : series.slice(start, start + limit)
       if (!top) {
-        const stops = winner.prizes.slice(0, winner.stop).map((p, i, all) =>
+        const stops = plan.options[0].prizes.slice(0, plan.stop).map((p, i, all) =>
           `<span>第 ${num(p.count)} 转 <b>+${num(p.coins - (all[i-1]?.coins || 0))}</b></span>`).join('')
-        return wrap(`${summary}<button type="button" class="arc-run" aria-pressed="false" title="点一下标记完成，再点取消">
-          <span class="arc-index"><span>1</span></span><strong>×${num(winner.mult)} 连转 ${num(turns)} 次</strong>
-          <small>${turns > winner.stop ? '含 ' + num(turns - winner.stop) + ' 次空转' : '每转都有奖'}</small></button><div class="arc-stops">${stops}</div>`)
+        const finished = done === series.length
+        const preview = current !== done
+        const label = finished ? '已全部完成' : preview ? '回到第 ' + (done+1) + ' 段' : '完成这段'
+        details = `<div class="arc-run"><strong>×${plan.mult} 连转 ${num(plan.count)} 次</strong>
+          <small>第 ${plan.stop} 奖就停 · ${plan.count > plan.stop ? '含 ' + num(plan.count - plan.stop) + ' 次空转' : '每转都有奖'}</small>
+          <button type="button" data-arc-next ${finished ? 'disabled' : ''}>${label}</button></div>
+          <div class="arc-stops">${stops}${done ? '<button type="button" data-arc-undo>撤销上段</button>' : ''}</div>`
+        if (series.length > limit)
+          pager = `<div class="arc-pager"><button type="button" data-arc-page="-1" ${start ? '' : 'disabled'}>上一页</button>
+            <span>${start+1}–${start+steps.length} / ${series.length} 段</span>
+            <button type="button" data-arc-page="1" ${start+limit >= series.length ? 'disabled' : ''}>下一页</button></div>`
       }
-      const rows = plan.steps.map((s, i) => `<button type="button" class="arc-line arc-step" aria-pressed="false" title="点一下标记完成，再点取消">
-           <span class="arc-index"><span>${i + 1}</span></span><span class="arc-mult">×${num(s.mult)}</span><span class="arc-count">${num(s.count)} 次</span>
-           <span class="arc-price">${num(s.spent)}</span><strong class="arc-earn">+${num(s.coins)}</strong>
-           <span class="arc-rate">${per(s)}</span>
-          </button>`).join('')
-      return wrap(`${summary}
-        <div class="arc-line arc-cols"><span>步</span><span>倍率</span><span>连转</span><span>花费金币</span><span>得代币</span><span>代币/万金</span></div>
-        ${rows}`)
+      return wrap(`${summary}${details}
+        <div class="arc-line arc-cols"><span>段</span><span>倍率 · 连转</span><span>花费金币</span><span>得代币</span><span>本段/万</span><span>累计/万</span></div>
+        ${steps.map((s, i) => line(s, start+i, top)).join('')}${pager}`)
     }
-
     function table(o) {
       return `<table class="arc-cumulative" aria-label="${o.mult} 倍累计收益">
         <thead><tr><th>领到</th><th>累计转数</th><th>花费金币</th><th>获得代币</th><th>代币/万金</th></tr></thead><tbody>
@@ -81,27 +110,47 @@
           <td>第 ${i + 1} 奖</td><td>${num(p.count)} 次</td><td>${num(p.spent)}</td><td>+${num(p.coins)}</td><td>${per(p)}</td>
         </tr>`).join('')}</tbody></table>`
     }
-    const compare = winner ? `<section class="ls-panel arc-compare">
-      <div class="arc-help"><b>各倍率回报</b><span>每万金币可得代币</span><small>从当前进度累计，含空转</small></div>
-      <div class="arc-tabs" role="group" aria-label="按倍率查看前五奖">
-        ${quick.options.map((o, i) => `<button type="button" data-arc-choice="${i}" aria-pressed="${i === 0}">
-          <span>×${num(o.mult)}</span><b>${per(o.prizes[o.stop - 1])}</b>
-        </button>`).join('')}
-      </div>
-      <div data-arc-detail>${table(winner)}</div>
-    </section>` : ''
+    function compare() {
+      const options = series[current]?.options
+      if (!options) return ''
+      return `<section class="ls-panel arc-compare">
+        <div class="arc-help"><b>第 ${current+1} 段 · 各倍率回报</b><span>每万金币可得代币</span><small>从本段起累计，含空转</small></div>
+        <div class="arc-tabs" role="group" aria-label="按倍率查看前五奖">
+          ${options.map((o, i) => `<button type="button" data-arc-choice="${i}" aria-pressed="${i === 0}">
+            <span>×${num(o.mult)}</span><b>${per(o.prizes[o.stop - 1])}</b>
+          </button>`).join('')}
+        </div>
+        <div data-arc-detail>${table(options[0])}</div>
+      </section>`
+    }
     root.innerHTML = `<div class="ls-tool ls-slots">${walletBar}
-      <div class="arc-paths">${card(true)}${card(false)}</div>${compare}
+      <div class="arc-paths">${card(true)}${card(false)}</div>${compare()}
     </div>`
     root.addEventListener('click', (e) => {
-      const tab = e.target.closest('[data-arc-choice]')
-      if (tab) {
-        for (const option of root.querySelectorAll('[data-arc-choice]')) option.setAttribute('aria-pressed', String(tab === option))
-        root.querySelector('[data-arc-detail]').innerHTML = table(quick.options[Number(tab.dataset.arcChoice)])
+      const btn = e.target.closest('button')
+      if (!btn || btn.disabled) return
+      const d = btn.dataset
+      if (d.arcChoice != null) {
+        for (const option of root.querySelectorAll('[data-arc-choice]')) option.setAttribute('aria-pressed', String(btn === option))
+        root.querySelector('[data-arc-detail]').innerHTML = table(series[current].options[Number(d.arcChoice)])
         return
       }
-      const step = e.target.closest('.arc-step, .arc-run')
-      if (step) step.setAttribute('aria-pressed', String(step.getAttribute('aria-pressed') !== 'true'))
+      if (btn.closest('.arc-best')) {
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('aria-pressed') !== 'true'))
+        return
+      }
+      if (d.arcRow != null) current = Number(d.arcRow)
+      else if (d.arcPage) current = pageStart() + Number(d.arcPage) * limit
+      else if (d.arcUndo != null) current = --done
+      else if (d.arcNext != null) {
+        if (current === done) done++
+        current = Math.min(done, series.length-1)
+      } else return
+      root.querySelector('.arc-quick').outerHTML = card(false)
+      root.querySelector('.arc-compare').outerHTML = compare()
+      const focus = root.querySelector(d.arcRow != null ? `[data-arc-row="${current}"]` :
+        d.arcPage ? `[data-arc-page="${d.arcPage}"]` : '[data-arc-next]')
+      focus?.focus({ preventScroll: true })
     })
   })
 })()

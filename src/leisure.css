@@ -214,10 +214,7 @@
   width: 100%;
   align-items: center;
   justify-content: stretch;
-  grid-template-columns: 26px minmax(49px, 0.82fr) minmax(53px, 0.96fr) minmax(79px, 1.75fr) minmax(
-      62px,
-      1.2fr
-    ) minmax(62px, 1.1fr);
+  grid-template-columns: 26px 1.45fr 1.3fr 1fr .84fr .84fr;
   gap: 6px;
   text-align: right;
   padding-inline: 6px;
@@ -238,7 +235,8 @@
 }
 .arc-step {
   border-radius: 11px;
-  padding-block: 10px;
+  padding-block: 9px;
+  row-gap: 4px;
   line-height: 1.4;
   font-size: 14px;
 }
@@ -263,25 +261,39 @@
   background: #fff;
   font-size: 12px;
 }
-:is(.arc-step,.arc-run)[aria-pressed='true'] {
+:is(.arc-best .arc-step[aria-pressed='true'],.arc-done) {
   color: var(--soft);
   background: #edf8f3;
 }
-:is(.arc-step,.arc-run)[aria-pressed='true'] .arc-index {
+:is(.arc-best .arc-step[aria-pressed='true'],.arc-done) .arc-index {
   background: #27805e;
   color: white;
   border: none;
 }
-:is(.arc-step,.arc-run)[aria-pressed='true'] .arc-index span {
+:is(.arc-best .arc-step[aria-pressed='true'],.arc-done) .arc-index span {
   display: none;
 }
-:is(.arc-step,.arc-run)[aria-pressed='true'] .arc-index:after {
+:is(.arc-best .arc-step[aria-pressed='true'],.arc-done) .arc-index:after {
   content: '✓';
   font-size: 15px;
 }
-:is(.arc-step,.arc-run)[aria-pressed='true'] :is(.arc-count, strong) {
+:is(.arc-best .arc-step[aria-pressed='true'],.arc-done) .arc-action {
   text-decoration: line-through;
 }
+.arc-quick .arc-step[aria-pressed='true'] {
+  background: var(--arc-light);
+  box-shadow: inset 3px 0 var(--arc-accent);
+}
+.arc-total {
+  grid-column: 2 / -1;
+  text-align: left;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.arc-total .arc-deficit { margin-left: 9px; }
+.arc-action { font-size: 13px; }
+.arc-average { font-size: 13px; color: var(--soft); }
 .arc-mult {
   border-radius: 8px;
   background: var(--arc-light);
@@ -316,8 +328,8 @@
   font-size: 14px;
 }
 .arc-rate {
-  color: var(--ink);
-  font-weight: 600;
+  color: var(--arc-accent);
+  font-weight: 750;
   font-size: 13px;
 }
 .arc-deficit,
@@ -325,34 +337,52 @@
   color: #a44428;
 }
 .arc-run {
-  width: 100%;
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 11px 6px;
-  background: transparent;
-  border-radius: 10px;
-  justify-content: flex-start;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
   color: var(--arc-accent);
-  font-size: 17px;
+  margin-top: 12px;
+  gap: 3px 6px;
+  font-size: 16px;
 }
-.arc-run .arc-index { margin: 0; }
-.arc-run small {
-  font-size: 12px;
-  margin-left: auto;
-  color: var(--soft);
-}
-.arc-run:hover { background: var(--arc-light); }
-.arc-stops {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  color: var(--soft);
-  padding: 0 6px 4px;
+.arc-run small { font-size: 12px; color: var(--soft); }
+.arc-run button {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  padding: 8px 12px;
+  background: var(--arc-accent);
+  color: white;
+  border-radius: 11px;
   font-size: 13px;
 }
+.arc-stops {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--soft);
+  margin-top: 5px;
+  min-height: 24px;
+  font-size: 12px;
+}
 .arc-stops b { color: var(--arc-accent); }
+.arc-stops button { margin-left: auto; font-size: 12px; color: var(--soft); }
+.arc-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 9px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.arc-pager button {
+  background: var(--arc-light);
+  color: var(--arc-accent);
+  padding: 7px 11px;
+  border-radius: 10px;
+}
+.arc-pager button:disabled { opacity: .45; }
 .arc-tabs {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -519,48 +549,26 @@
     gap: 1px 9px;
   }
 }
-@container (max-width: 383px) {
-  .arc-cols {
-    display: none;
-  }
+@container (max-width: 449px) {
+  .arc-cols { display: none; }
   .arc-step {
-    grid-template-columns: 25px 50px minmax(56px, 0.9fr) minmax(70px, 1.2fr);
-    gap: 3px 5px;
-    margin-top: 10px;
-    padding: 8px 3px;
+    grid-template-columns: 26px 1fr auto;
+    gap: 4px 6px;
+    padding: 10px 6px;
+    margin-top: 7px;
     border-top: 1px solid var(--arc-line);
-    font-size: 14px;
   }
-  .arc-price {
-    grid-column: 1 / 4;
-    grid-row: 2;
-    text-align: left;
-    padding-left: 4px;
-  }
-  .arc-price:before {
-    content: '花 ';
-  }
-  .arc-price:after {
-    content: ' 金币';
-  }
-  .arc-rate {
-    grid-column: 4;
-    grid-row: 2;
-    color: var(--soft);
-    font-weight: 500;
-  }
-  .arc-rate:after {
-    content: '/万金';
-  }
-  .arc-earn {
-    grid-column: 4;
-    grid-row: 1;
-  }
-  .arc-earn:after {
-    content: ' 代币';
-    font-size: 11px;
-  }
-  .arc-help small {
-    display: none;
-  }
+  .arc-line .arc-action { text-align: left; }
+  .arc-price { grid-column: 2; grid-row: 2; text-align: left; }
+  .arc-price:before { content: '花 '; }
+  .arc-price:after { content: ' 金币'; }
+  .arc-earn { grid-column: 3; grid-row: 1; }
+  .arc-earn:after { content: ' 代币'; font-size: 11px; }
+  .arc-rate { grid-column: 3; grid-row: 2; }
+  .arc-rate:before { content: '本段/万 '; }
+  .arc-average { grid-column: 3; grid-row: 3; font-size: 12px; }
+  .arc-average:before { content: '累计/万 '; }
+  .arc-total { grid-column: 2; grid-row: 3; font-size: 11px; }
+  .arc-total .arc-deficit { margin-left: 3px; }
+  .arc-help small { display: none; }
 }
