@@ -21,7 +21,6 @@
     .dxTools,
     .dxFind,
     .dxOther,
-    .dxNav,
     .dxIntro h3,
     .dxMon,
     .dxMonName,
@@ -573,11 +572,6 @@
   color: #806b8a;
   font-size: 13px;
   margin: 4px 0;
-}
-#journey .dxBrowseBtn {
-  padding: 8px 14px;
-  font-size: 13.5px;
-  border-radius: 14px;
 }
 
 /* ── Screen 2: 查图鉴 · 紧凑全图鉴网格 + 右侧详情/路线联动 ── */

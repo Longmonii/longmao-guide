@@ -37,8 +37,8 @@
               : '单只进阶'
             : q.met
               ? isReady
-                ? '现成稳达'
-                : '合练稳达'
+                ? '现有材料达标'
+                : '合练达标'
               : isReady
                 ? '现成合练'
                 : '多只合练'
@@ -57,7 +57,7 @@
     const cleanTag = (m) => esc(cardName(m))
     const level = (m) => (m.rank || 0) + ' 阶 · Lv.' + (m.level || 1)
     const factoryHeader = `<div class="fgTop"><div><b>推荐出战</b>
-      <small>${current ? '稳达 ' + esc(current.label) + ' · ' : ''}平均 ${fmt(pick.mean, 1)} 层</small></div>
+      <small>${current ? '模拟达标 ' + esc(current.label) + ' · ' : ''}平均 ${fmt(pick.mean, 1)} 层</small></div>
       <div><b>${esc(c.label)} · 到达率 <strong class="dgBase">${rate(pick.prob)}</strong></b>
       <small>${pick.wins} / ${pick.n} 次 · ${esc(c.reward)}</small></div></div>`
     const view = DuelPlans.view({ ...ui, factory: true, factoryHeader, memberName: cardName })
@@ -136,7 +136,7 @@
 
     const rewards = `<details class="fgOption"><summary>推荐队沿途奖励 · 每趟预计 ${esc(pick.rewards)}</summary>
       ${g.recommendedCheckpoints.map((t) => `<div class="rewardRow"><b>${esc(t.label)}</b><span>${esc(t.reward)}</span><strong>${rate(t.prob)}</strong></div>`).join('')}
-      <small class="fgFoot">稳达指两批模拟均 ≥ 80% 且 95% 置信下限 ≥ 80%。</small></details>`
+      <small class="fgFoot">达标表示两批模拟的到达率均 ≥ 80%，且合并后的 95% 置信下限 ≥ 80%。实际挑战仍可能失败。</small></details>`
     const recommendation = `<section class="fgFirst">${set(pick, true, c.label + ' · 推荐出战')}${rewards}</section>`
 
     const rawIdeas =
@@ -157,7 +157,7 @@
         const gain =
           idea.mode === 'mean'
             ? `<strong>均 ${fmt(pick.mean, 1)} → ${fmt(row.mean, 1)} 层</strong><small>+${fmt(row.mean - pick.mean, 1)} 层</small>`
-            : `<strong>${rate(pick.prob)} → ${rate(row.prob)}</strong><small>${row.prob >= 0.8 ? '✓ 达标 · ' : ''}均 ${fmt(row.mean, 1)} 层</small>`
+            : `<strong>${rate(pick.prob)} → ${rate(row.prob)}</strong><small>${row.met ? '✓ 模拟达标 · ' : ''}均 ${fmt(row.mean, 1)} 层</small>`
         return `<article class="fgIdea fgBucket-ready">
           <div class="fgIdeaMain">
             <div class="fgIdeaWho"><div class="fgBadges"><i class="fgBadge fg-free">0 消耗 · 恢复禁招</i></div><div class="fgMons">${chips}</div></div>
@@ -193,7 +193,7 @@
       const gain =
         idea.mode === 'mean'
           ? `<strong>均 ${fmt(pick.mean, 1)} → ${fmt(q.mean, 1)} 层</strong><small>+${fmt(q.mean - pick.mean, 1)} 层</small>`
-          : `<strong>${rate(pick.prob)} → ${rate(q.prob)}</strong><small>${q.met ? '✓ 稳达本档' : '+' + fmt((q.prob - pick.prob) * 100, 1) + '%'} · 均 ${fmt(q.mean, 1)} 层</small>`
+          : `<strong>${rate(pick.prob)} → ${rate(q.prob)}</strong><small>${q.met ? '✓ 模拟达标 · ' : ''}均 ${fmt(q.mean, 1)} 层</small>`
       const usedText = known ? cost(q.bill?.used) || '不消耗材料' : ''
       const missText = known && !q.bill?.affordable ? cost(q.bill?.missing) || '' : ''
       const costLine = !known
@@ -229,13 +229,13 @@
       if (!rawIdeas.length) {
         const peak = g.path?.peak
         const note = pick.met
-          ? '当前阵容已稳达本档，零投入直接出战即可。'
+          ? '当前阵容的模拟到达率已达标，可先试打，无需额外培养。'
           : !pick.wins && !peak?.wins && g.tested?.highest < c.stage
             ? `本轮复测${g.tested.count ? '了 ' + g.tested.count + ' 种培养方案，' : ''}最高到第 ${g.tested.highest} 层，未到第 ${c.stage} 层。建议先留材料。`
             : peak?.prob > pick.prob
               ? `本轮培养后最高 ${rate(peak.prob)}，两批模拟未能确认稳定提升，建议先留材料。`
               : `本轮复测中，${esc(c.label)} 最高 ${rate(pick.prob)}，暂不建议花材料。`
-        return `<section class="fgPlan"><div class="fgHead"><div><b>${pick.met ? '已达标 · ' + esc(c.label) : '提升思路 · 冲' + esc(c.label)}</b></div>${nextBtn}</div><p class="fgMessage">${note}</p>${tasteNote(pick)}</section>`
+        return `<section class="fgPlan"><div class="fgHead"><div><b>${pick.met ? '模拟达标 · ' + esc(c.label) : '提升思路 · 冲' + esc(c.label)}</b></div>${nextBtn}</div><p class="fgMessage">${note}</p>${tasteNote(pick)}</section>`
       }
       const counts = {
         all: rawIdeas.length,
@@ -274,7 +274,7 @@
         : `<p class="fgMessage">当前分类下暂无方案，可切回「全部」查看其他提升思路。</p>`
       return `<section class="fgPlan">
         <div class="fgHead">
-          <div><b>${pick.met ? '已达标 · 继续提稳思路' : '提升思路 · 冲' + esc(c.label)}</b><small>按成本与收益整理 ${rawIdeas.length} 条方案 · 点精灵查图鉴</small></div>
+          <div><b>${pick.met ? '模拟达标 · 提高到达率' : '提升思路 · 冲' + esc(c.label)}</b><small>按成本与收益整理 ${rawIdeas.length} 条方案 · 点精灵查图鉴</small></div>
           ${filterTabs || nextBtn}
         </div>
         ${body}

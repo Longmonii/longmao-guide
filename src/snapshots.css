@@ -282,8 +282,10 @@
   margin-bottom: 14px;
 }
 .snapNav button {
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 8px 17px;
+  padding: 7px 16px;
   font-size: 14px;
   font-weight: 650;
   color: var(--soft);
@@ -291,6 +293,7 @@
 .snapNav .selected,
 .snapNav button:hover {
   background: var(--mint);
+  border-color: #d6c2ec;
   color: var(--teal);
 }
 .snapRoot {
@@ -463,11 +466,11 @@
     font-size: 12px;
   }
   .snapNav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 5px;
   }
   .snapNav button {
+    flex: 1 0 21%;
+    min-width: max-content;
     padding: 7px 1px;
     font-size: 13px;
   }
@@ -571,9 +574,6 @@
 }
 #journey .snapHeading + .quickTools {
   margin-top: 0;
-}
-.snapHeading .bare {
-  padding: 0;
 }
 @media (max-width: 720px) {
   #journey.kitOnly #tiles > div.toolGrid:nth-child(2) {

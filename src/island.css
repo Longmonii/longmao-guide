@@ -591,9 +591,6 @@ kbd {
   padding: 7px 12px;
   border-radius: 12px;
 }
-.featureBtns .bare {
-  color: white;
-}
 .featureBoss {
   position: absolute;
   right: 1%;
@@ -1293,7 +1290,6 @@ textarea {
   .radarMons button:hover {
     background: #e1f3ec;
   }
-  .bare:hover,
   .quiet:hover {
     text-decoration: underline;
   }
@@ -1386,7 +1382,7 @@ textarea {
   }
   .radarTag small,
   .radarTag strong svg,
-  .radarBody > .bare {
+  .radarBody > .headAction {
     display: none;
   }
   .radarTag strong {
@@ -1974,10 +1970,6 @@ div.loanRow {
   font-size: 15px;
   font-weight: 600;
 }
-.dayHeading .chip {
-  background: #ffffffc9;
-  border: 1px solid #d6e6dc;
-}
 .dayHeading .accent {
   min-height: 41px;
 }
@@ -2068,9 +2060,6 @@ div.loanRow {
   background: #d3f2e4;
   padding: 3px 10px;
   border-radius: 12px;
-}
-.guideHeading .bare {
-  font-size: 15px;
 }
 .guideTable {
   background: var(--paper);
@@ -2583,7 +2572,7 @@ button.guideRow:hover .mon {
   .dayHeading svg {
     width: 14px;
   }
-  .dayHeading .bare {
+  .dayHeading [data-do="go:box"] {
     display: none;
   }
   .guideTop {
@@ -2655,9 +2644,6 @@ button.guideRow:hover .mon {
   .guideHeading h2 {
     font-size: 18px;
     gap: 6px;
-  }
-  .guideHeading .bare {
-    font-size: 13px;
   }
   .guideRow,
   .unlinked .guideRow {
@@ -3227,3 +3213,29 @@ dialog.syncNotice {
   gap: 10px;
   margin-top: 20px;
 }
+
+#mineDownload:not(:empty) {
+  margin-left: .6em;
+  font-weight: 500;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--teal);
+}
+#programDownload:not([hidden]) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px var(--margin);
+  background: #e6f6f1;
+  color: #165953;
+  font-size: 13px;
+  font-weight: 600;
+}
+#programDownload progress {
+  width: min(28vw, 240px);
+  accent-color: var(--teal);
+}
+#programDownload [hidden] { display: none }
+.waiting progress[hidden], #mrGrid[hidden] { display: none }

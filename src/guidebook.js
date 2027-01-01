@@ -789,12 +789,13 @@ const Book = (() => {
       if ([...jobs.values()].every((j) => !j.worker && j.state !== 'waiting')) clearIdleWorkers()
     }, 30000)
   }
-  function acquireWorker(isComparison) {
+  function acquireWorker(isComparison, background) {
     const url = isComparison ? 'src/caveroutes.js' : 'work/planner.js'
     const pool = idleWorkers.get(url)
-    return pool?.length ? pool.pop() : new Worker(url)
+    return pool?.length ? pool.pop() : new Worker(url, { background })
   }
   function releaseWorker(w, isComparison, crashed) {
+    w.onready = null
     w.onmessage = null
     w.onerror = null
     if (crashed || isComparison) {
@@ -818,10 +819,26 @@ const Book = (() => {
     version = ''
     candyVersion = ''
   }
+  // Only speculative boss scans can be discarded. Keep their queue entries and
+  // all user-initiated calculations, including other underground tabs.
+  let inCaves = false
+  const backgroundBoss = j => j.key.startsWith('boss-') && j.priority < 2
+  function focusCaves(active) {
+    if (active === inCaves) return
+    inCaves = active
+    if (active) {
+      for (const j of jobs.values()) {
+        if (!j.worker || !backgroundBoss(j)) continue
+        j.worker.terminate()
+        Object.assign(j, { worker: null, state: 'waiting', progress: 0, label: '', preview: null })
+      }
+    }
+    pump()
+  }
   function pump() {
     const waiting = [...jobs.values()]
-      .filter((j) => j.state === 'waiting')
-      .sort((a, b) => b.priority - a.priority)
+      .filter((j) => j.state === 'waiting' && !(inCaves && backgroundBoss(j)))
+      .sort((a, b) => (inCaves && Number(!!b.opt.comparison) - Number(!!a.opt.comparison)) || b.priority - a.priority)
     // Leave room for a foreground calculation when longer daily jobs are busy,
     // and avoid saturating mobile / 4-thread CPUs during background scans.
     const active = [...jobs.values()].filter((j) => j.worker)
@@ -833,10 +850,12 @@ const Book = (() => {
     const bgLimit = cores <= 4 ? 1 : Math.min(5, Math.max(2, Math.floor(cores * 0.6)))
     const limit = waiting[0]?.priority >= 2 ? Math.max(2, Math.min(6, bgLimit + 1)) : bgLimit
     let available = limit - active.length
+    if (inCaves && waiting[0].opt.comparison && !active.some(j => j.opt.comparison))
+      available = Math.max(1, available)
     while (waiting.length && available-- > 0) {
       const j = waiting.shift(),
         isComparison = !!j.opt.comparison,
-        w = (j.worker = acquireWorker(isComparison))
+        w = (j.worker = acquireWorker(isComparison, backgroundBoss(j)))
       j.state = 'running'
       function end(result, error, crashed = false) {
         if (j.worker !== w) return
@@ -858,7 +877,8 @@ const Book = (() => {
         if (isComparison && data.goal && data.plan) (j.plans ??= {})[data.goal] = data.plan
         onUpdate(j)
       }
-      w.onerror = () => end(null, '计算中断，可重新计算', true)
+      w.onready = () => { if (j.worker === w) onUpdate(j) }
+      w.onerror = (e) => end(null, e?.download ? '计算程序下载失败，请检查网络后重试' : '计算中断，可重新计算', true)
       w.postMessage({ box: S.box, info: S.info, opt: j.opt })
     }
   }
@@ -867,9 +887,9 @@ const Book = (() => {
     if (!S.box) return null
     const old = jobs.get(key)
     if (old) {
-      if (old.state === 'waiting' && old.priority < priority) {
+      if (old.priority < priority) {
         old.priority = priority
-        pump()
+        if (old.state === 'waiting') pump()
       }
       return old
     }
@@ -1164,6 +1184,7 @@ const Book = (() => {
     stop,
     clearBossScope,
     focusBossRows,
+    focusCaves,
     boss,
     bossKey,
     versionOf,

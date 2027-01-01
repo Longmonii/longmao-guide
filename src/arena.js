@@ -309,7 +309,7 @@
             : row?.open
               ? '当前可打异色'
               : row?.reason || '自选阵容模拟'
-      return `<section class="arCard">${scenes}<div class="arHero">${sprite(state.target, 56, state.tier === 6)}<div><b>${esc(name(state.target))}</b> ${types(state.target)}<small>${esc(subText)}</small></div>${bt((state.huntOpen ? '收起列表' : '换神兽 (' + list.length + ')') + ' ' + ic('down', 13), 'hboss', 'chip arRight')}${b('回神兽表', `fight:${state.target}:${state.tier}`, 'bare')}</div>${tierRow(isRoam(state.target) ? [1, 2, 3, 4, 5, 6] : [7, 1, 2, 3, 4, 5, 6], state.tier, 'tier')}${drawer}</section>`
+      return `<section class="arCard">${scenes}<div class="arHero">${sprite(state.target, 56, state.tier === 6)}<div><b>${esc(name(state.target))}</b> ${types(state.target)}<small>${esc(subText)}</small></div>${bt((state.huntOpen ? '收起列表' : '换神兽 (' + list.length + ')') + ' ' + ic('down', 13), 'hboss', 'chip arRight')}${b('回神兽表', `fight:${state.target}:${state.tier}`, 'chip')}</div>${tierRow(isRoam(state.target) ? [1, 2, 3, 4, 5, 6] : [7, 1, 2, 3, 4, 5, 6], state.tier, 'tier')}${drawer}</section>`
     }
     if (state.scene === 'weekly') {
       const tabs = `<div class="tabs">${WKINDS.map(([k, l]) => bt(l, 'wkind:' + k, state.weeklyKind === k ? 'on' : '')).join('')}</div>`
@@ -382,7 +382,7 @@
     const choices = state.scene === 'underground' ? [100, 250, 500] : [400, 1000, 3000]
     const shield = state.scene === 'weekly' && ['shield', 'second'].includes(state.weeklyKind)
     const bar = `<div class="arRow arBetween">${shield ? '<small class="arMuted">护盾按确定公式计算伤害区间</small>' : `<div class="arBtns"><div class="tabs">${choices.map((n) => bt(fmt(n, 0) + '场', 'runs:' + n, state.runs === n ? 'on' : '')).join('')}</div>${bt('自动换人:' + (state.autoSwitch ? '开' : '关'), 'autoswitch', 'chip ' + (state.autoSwitch ? 'on' : ''))}${bt(state.fixedSeed ? '同种子对照' : '随机新种子', 'seedmode', 'chip ' + (state.fixedSeed ? 'on' : ''))}</div>`}${bt(`${ic('bolt', 16)} ${state.running ? '停止测算' : '开始测算胜率'}`, state.running ? 'stop' : 'run', 'primary arRun', !chk.ok && !state.running ? 'disabled' : '')}</div>`
-    if (state.running) return `<section class="arCard">${bar}<div class="waiting" id="arWait"><div class="inline"><strong>正在实测自选阵容…</strong>${bt('停止', 'stop', 'bare')}</div><progress max="100" value="${state.progress}"></progress><small>${esc(state.progressLabel)}</small></div></section>`
+    if (state.running) return `<section class="arCard">${bar}<div class="waiting" id="arWait"><div class="inline"><strong>正在模拟自选阵容…</strong>${bt('停止', 'stop', 'bare')}</div><progress max="100" value="${state.progress}"></progress><small>${esc(state.progressLabel)}</small></div></section>`
     if (state.error) return `<section class="arCard">${bar}<div class="arAlert">${esc(state.error)}</div></section>`
     if (!state.result) return `<section class="arCard">${bar}</section>`
 
@@ -393,7 +393,7 @@
         ? `<div class="arMetrics"><div class="arMetric main"><small>${esc(r.goalLabel)} 到达率</small><strong>${rate(r.value)}</strong><span>${r.wins}/${r.n} 场 · 95% ${pct(r.lo)}–${pct(r.hi)}</span></div><div class="arMetric"><small>平均推进</small><strong>${fmt(r.depth.mean, 1)} ${r.scene === 'bloc' ? '阶' : '层'}</strong><span>最高 ${r.depth.best}</span></div><div class="arMetric"><small>80% 波动范围</small><strong>${r.depth.low}–${r.depth.high}</strong><span>${r.avgMinutes ? '单趟约 ' + Math.round(r.avgMinutes) + ' 分' : r.rewards || ''}</span></div></div>`
         : (() => {
             const cap = r.scene === 'hunt' && (r.tier === 6 || r.tier === 7) && Number.isFinite(r.captureSeconds)
-            return `<div class="arMetrics"><div class="arMetric main"><small>实测击败胜率</small><strong>${rate(r.value)}</strong><span>${r.wins}/${r.n} 胜 · 95% ${pct(r.lo)}–${pct(r.hi)}</span></div><div class="arMetric"><small>${cap ? '平均抓到用时' : r.paceSeconds ? '平均过关用时' : '平均回合'}</small><strong>${esc(cap ? dur(r.captureSeconds, ui) : r.paceSeconds ? dur(r.paceSeconds, ui) : fmt(r.avgTurns, 1) + ' 回合')}</strong><span>${cap ? `每球 ${dur(r.paceSeconds, ui)} · 单球 ${rate(r.catchRate)}` : r.avgBattleSeconds ? `单场 ${dur(r.avgBattleSeconds, ui)}` : ''}</span></div><div class="arMetric"><small>${r.wins === 0 ? '平均削血' : '平均回合'}</small><strong>${r.wins === 0 ? pct(r.fraction || 0) : fmt(r.avgTurns, 1)}</strong><span>4 倍速含败局重试</span></div></div>`
+            return `<div class="arMetrics"><div class="arMetric main"><small>模拟胜率</small><strong>${rate(r.value)}</strong><span>${r.wins}/${r.n} 胜 · 95% ${pct(r.lo)}–${pct(r.hi)}</span></div><div class="arMetric"><small>${cap ? '平均捕获用时' : r.paceSeconds ? '平均过关用时' : '平均回合'}</small><strong>${esc(cap ? dur(r.captureSeconds, ui) : r.paceSeconds ? dur(r.paceSeconds, ui) : fmt(r.avgTurns, 1) + ' 回合')}</strong><span>${cap ? `每球 ${dur(r.paceSeconds, ui)} · 单球捕获率 ${rate(r.catchRate)}` : r.avgBattleSeconds ? `单场 ${dur(r.avgBattleSeconds, ui)}` : ''}</span></div><div class="arMetric"><small>${r.wins === 0 ? '平均削血' : '平均回合'}</small><strong>${r.wins === 0 ? pct(r.fraction || 0) : fmt(r.avgTurns, 1)}</strong><span>用时按 ×3 估算，含重试</span></div></div>`
           })()
 
     let delta = ''
@@ -412,7 +412,7 @@
     const orders = r.orders?.length > 1 ? `<div class="arOrders"><span>三相顺序胜率：</span>${r.orders.map((o) => `<span>${o.ids.map((id) => esc(ui.name(id).replace(/^阿尔宙斯[·(]?|\)$/g, ''))).join('→')} <b>${rate(o.value)}</b></span>`).join('')}</div>` : ''
     const sub = r.metric === 'damage' ? `预计伤害 ${fmt(r.damage, 0)}` : `${r.metric === 'climb' ? r.goalLabel + ' ' : '胜率 '}${rate(r.value)} (${r.wins}/${r.n})`
     const ix = register ? register(state.team.slice(0, slotLimit()), '自选试阵 · ' + (r.label || sceneTitle(ui)), sub, r, simOpt(S)) : -1
-    return `<section class="arCard">${bar}<div class="arReport"><div class="arRow arBetween"><b>实测战报 · ${esc(r.label || sceneTitle(ui))}</b><div class="arBtns">${bt('设为对比基准', 'pinBaseline', 'chip')}${ix >= 0 ? b(ic('save', 14) + ' 存队伍夹', 'store:' + ix, 'chip') + b(ic('copy', 14) + ' 复制阵容', 'copy:' + ix, 'chip') : ''}</div></div>${delta}${metrics}${orders}</div></section>`
+    return `<section class="arCard">${bar}<div class="arReport"><div class="arRow arBetween"><b>模拟结果 · ${esc(r.label || sceneTitle(ui))}</b><div class="arBtns">${bt('设为对比基准', 'pinBaseline', 'chip')}${ix >= 0 ? b(ic('save', 14) + ' 存队伍夹', 'store:' + ix, 'chip') + b(ic('copy', 14) + ' 复制阵容', 'copy:' + ix, 'chip') : ''}</div></div>${delta}${metrics}${orders}</div></section>`
   }
 
   function viewPicker(S, ui) {

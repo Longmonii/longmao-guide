@@ -562,10 +562,6 @@
 .raTop strong {
   font-size: 14px;
 }
-.raTop .bare {
-  font-size: 12px;
-  padding: 0;
-}
 .raGrid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1206,7 +1202,7 @@
 @media(min-width:851px){#journey .compactBack{display:none}}
 .pmRate {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;padding:8px 12px;background:#f9f5fc;border:1px solid #ebdfef;border-radius:14px;margin:9px 0}
 .pmRate b{color:#693d91;margin-right:5px}
-.pmRate .bare{margin-left:auto;font-size:12px}
+.pmRate .headAction{margin-left:auto}
 .pmRate span{padding:3px 7px;border-radius:8px;font-size:12px;font-weight:600}
 .pmRate .pmUp{color:#0d7759;background:#dff6eb}
 .pmRate .pmDown{color:#ab3a5a;background:#ffe7eb}
@@ -1235,13 +1231,6 @@
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 580px) {
-  #journey .sheetTitle:has(.duRest) {
-    gap: 5px;
-  }
-  #journey .sheetTitle:has(.duRest) .bare {
-    font-size: 12px;
-    padding-inline: 4px;
-  }
   .duRate .duPace + span {
     font-size: 10px;
   }
@@ -1279,5 +1268,34 @@
     width: 4px;
     height: 4px;
     right: 3px;
+  }
+}
+
+#journey .lgTools {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+@media (max-width: 780px) {
+  #journey .sheetTitle:has(.lgTools) {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #journey .lgTools {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #journey .lgTools .chip {
+    font-size: 12px;
+    padding: 6px 1px;
+    min-height: 32px;
+  }
+}
+@media (max-width: 530px) {
+  #journey .lgTools .chip svg {
+    display: none;
   }
 }

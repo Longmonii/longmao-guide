@@ -309,7 +309,7 @@
             </article>`
           })
           .join('')}</div>`
-      : `<p class="twEmpty">当前库存材料下暂无符合「${{ all: '全部', level: '纯升满级', rank: '升阶', taste: '口味调整' }[filter]}」且实测能增加层数的单只方案。</p>`
+      : `<p class="twEmpty">当前库存材料下暂无符合「${{ all: '全部', level: '纯升满级', rank: '升阶', taste: '口味调整' }[filter]}」且模拟后能增加层数的单只方案。</p>`
 
     const rosterHtml = (() => {
       const anchors = r.roster?.anchors || []

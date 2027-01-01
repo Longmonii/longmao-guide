@@ -21,7 +21,7 @@
     return [...new Set([...goals.filter((x) => x > start && x < 1000).map((x) => x / 1000), 1])]
   }
   // A failed run costs time too. The simulation has already included retries
-  // and applied the game's 4× clock. Do not divide by the win rate a second time.
+  // and applied the ×3 timing estimate. Do not divide by the win rate a second time.
   function pace(team) {
     return Number.isFinite(team?.value) &&
       team.value > 0 &&

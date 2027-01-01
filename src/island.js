@@ -1,5 +1,6 @@
 'use strict'
 ;(() => {
+  const downloads = typeof programs === 'undefined' ? null : programs
   const B = Book,
     {
       S,
@@ -60,6 +61,7 @@
     bolt: 'm14 2-10 12h7l-1 8L20 9h-7z',
     link: 'M13 3h8v8m0-8L10 14M9 5H4v15h15v-5',
     flag: 'M5 22V3q4-2 8 0t7 0v10q-4 2-7 0t-8 0',
+    upload: 'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',
     list: 'M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5',
     moon: 'M20 15A8 8 0 0 1 9 4a9 9 0 1 0 11 11z',
     save: 'M5 3h14v18l-7-5-7 5z',
@@ -97,6 +99,10 @@
   }
   const b = (label, action, c = '', title = '') =>
     `<button type="button" class="${c}" data-do="${esc(action)}" ${title ? 'aria-label="' + esc(title) + '" title="' + esc(title) + '"' : ''}>${label}</button>`
+  const headAction = (icon, label, action) =>
+    b(icon === 'next' ? label + ic('next', 14) : ic(icon, 16) + label, action, 'chip headAction')
+  const toolboxAction = () => headAction('kit', '工具箱', 'nav:kit')
+  const savedAction = (count = 0) => headAction('save', '队伍夹' + (count ? ' ' + count : ''), 'go:saved')
   const pill = (s, active = false) => `<span class="pill ${active ? 'positive' : ''}">${s}</span>`
   const types = (id) =>
     (get(id)?.typesZh || [])
@@ -353,7 +359,7 @@
   }
   function homeBosses() {
     const board = duelBoard(true)
-    return `<div class="guideHeading duTitle"><h2>${ic('shine', 21)} ${S.box && S.targets.some((t) => !t.reg) ? '未收集的异色' : '神兽配队'}</h2>${S.box ? board.summary : ''}${b('查看全部 ' + ic('next', 14), 'nav:catch', 'bare')}</div>${board.content()}`
+    return `<div class="guideHeading duTitle"><h2>${ic('shine', 21)} ${S.box && S.targets.some((t) => !t.reg) ? '未收集的异色' : '神兽配队'}</h2>${S.box ? board.summary : ''}${headAction('next', '查看全部', 'nav:catch')}</div>${board.content()}`
   }
   function duControlsHtml() {
     if (!S.box) return ''
@@ -424,14 +430,15 @@
           ? '<span class="duScopeNote">仅自有：排除好友借用，仅用当前在盒精灵</span>'
           : ''
     const legendHtml = S.box
-      ? `${scopeExplain}<span class="duKeyItem">4 倍速含败局重试（普通/异色算抓到 · 精英算过关）</span><span class="duKeyItem"><i class="duDotBorder"></i>当前可打</span><span class="duKeyItem"><i class="duDotSave"></i>另有高胜率队可对比</span><span class="duKeyItem"><b>✓</b>已完成</span>`
+      ? `${scopeExplain}<span class="duKeyItem">按 ×3 估算平均用时，含重试。普通和异色看捕获耗时，精英看过关耗时。</span><span class="duKeyItem"><i class="duDotBorder"></i>当前可打</span><span class="duKeyItem"><i class="duDotSave"></i>另有高胜率队可对比</span><span class="duKeyItem"><b>✓</b>已完成</span>`
       : '点任意档位查看解锁与挑战条件'
     return (
       header(
         '神兽对战',
-        (SnapshotTools.registered('rest') ? b('当前神兽挑战', 'go:rest', 'bare duRest') : '') +
-          b(ic('bolt', 15) + ' 自选试阵', id ? 'arenaBoss:' + id + ':' + tier : 'go:arena', 'chip') +
-          b('队伍夹', 'go:saved', 'bare'),
+        '<nav class="lgTools" aria-label="神兽工具">' +
+          (SnapshotTools.registered('rest') ? headAction('timer', '捕获预测', 'go:rest') : '') +
+          headAction('bolt', '自选试阵', id ? 'arenaBoss:' + id + ':' + tier : 'go:arena') +
+          savedAction() + '</nav>',
       ) +
       `<div class="page duPage">
        <div class="duBar">${buttons(options, filter, 'filter', 'duTabs')}
@@ -670,7 +677,7 @@
       })
       .join(
         '',
-      )}</div>${list.length > 7 ? b(ic('next'), 'radar', 'round', '下一组') : ''}${b('全部' + ic('next', 13), 'nav:catch', 'bare')}</div>`
+      )}</div>${list.length > 7 ? b(ic('next'), 'radar', 'round', '下一组') : ''}${headAction('next', '全部', 'nav:catch')}</div>`
   }
   function attainable(r) {
     if (r.growth) return r.growth.recommended ? r.growth.recommendedCurrent : r.growth.current
@@ -678,7 +685,7 @@
   }
   function dailyLine(k, label, desc, power, ico, tone = 'green', done = false) {
     return b(
-      `<span class="taskIcon ${tone}">${ico}</span><span class="rowWords"><strong>${label}</strong><small>${desc}</small></span><span class="rowValue">${power}</span>${ic('next', 16)}`,
+      `<span class="taskIcon ${tone}">${ico}</span><span class="rowWords"><strong>${label}${k === 'caves' ? '<em id="mineDownload"></em>' : ''}</strong><small>${desc}</small></span><span class="rowValue">${power}</span>${ic('next', 16)}`,
       'go:' + k,
       'row task ' + (done ? 'done' : ''),
     )
@@ -877,16 +884,16 @@
       .join('')
     return `<div class="page dayPage ${S.box ? 'synced' : 'unlinked'}">
     <div class="dayHeading"><div><h1>今日攻略</h1><small>${myDate()}</small></div><div>
-    ${b(ic('grow', 16) + ' 培养', 'nav:grow', 'chip')}
-    ${b(ic('save', 16) + ' 队伍夹' + (plans.length ? ' ' + plans.length : ''), 'go:saved', 'chip')}
-    ${l ? b(ic('bolt', 17) + (doing ? '计算中 · ' + doing : queueBatch ? '查看配队' : '一键配队'), 'batch', 'accent', '一键计算日常队伍') : b('导入存档', 'go:box', 'bare')}</div></div>
+    ${headAction('grow', '培养', 'nav:grow')}
+    ${savedAction(plans.length)}
+    ${l ? b(ic('bolt', 17) + (doing ? '计算中 · ' + doing : queueBatch ? '查看配队' : '一键配队'), 'batch', 'accent', '一键计算日常队伍') : headAction('upload', '导入存档', 'go:box')}</div></div>
      ${!l ? `<div class="connect">${ic('sync', 20)}<div><strong>${S.box ? '更新日常进度' : '同步我的 Box'}</strong><small>${S.box ? '当前仅有精简 Box' : Site.publicPage ? '存档留在当前浏览器' : '仅在点击时读取已保存的进度'}</small></div>${b('同步', 'sync', 'primary')}</div>` : ''}
     <div class="guideTop"><div id="activityList">${pick}</div><div class="eventStack">
-     ${r ? `<div class="feature"><div class="fringe"></div><div class="featureText"><small><i></i>${current ? '章节团战 · 进行中' : '下场团战 · ' + hm(s.at)}</small><h2>${r.nameZh}</h2><div>第 ${r.chapter} 章 · ${raidRating(r.megaId) ? fmt(HandbookRatings.grade(raidRating(r.megaId).score), 1) + ' 分 · ' : ''}${current ? '剩 ' + minutes(s.at + 3600000) : minutes(s.at) + '后'}</div><div class="featureBtns"><button class="raidLink" data-do="raidDraft:${r.megaId}">参考配队 ${ic('next', 13)}</button>${b('时间表 ' + ic('next', 13), 'go:raid', 'bare')}</div></div>${b(sprite(r.megaId, 140), 'mon:' + r.megaId, 'featureBoss')}${s.raids.length > 1 ? b('切换 ' + (s.raids.indexOf(r) + 1) + '/' + s.raids.length, 'switchRaid', 'switchRaid') : ''}</div>` : ''}
+     ${r ? `<div class="feature"><div class="fringe"></div><div class="featureText"><small><i></i>${current ? '章节团战 · 进行中' : '下场团战 · ' + hm(s.at)}</small><h2>${r.nameZh}</h2><div>第 ${r.chapter} 章 · ${raidRating(r.megaId) ? fmt(HandbookRatings.grade(raidRating(r.megaId).score), 1) + ' 分 · ' : ''}${current ? '剩 ' + minutes(s.at + 3600000) : minutes(s.at) + '后'}</div><div class="featureBtns"><button class="raidLink" data-do="raidDraft:${r.megaId}">参考配队 ${ic('next', 13)}</button>${headAction('next', '时间表', 'go:raid')}</div></div>${b(sprite(r.megaId, 140), 'mon:' + r.megaId, 'featureBoss')}${s.raids.length > 1 ? b('切换 ' + (s.raids.indexOf(r) + 1) + '/' + s.raids.length, 'switchRaid', 'switchRaid') : ''}</div>` : ''}
     ${raidHome()}</div></div>
     ${Weekly.links(S, uiApi)}
     <div id="homeBosses">${homeBosses()}</div>
-    <div class="snapHeading"><h2>${ic('timer', 20)} 更多玩法</h2>${b('<small>' + (l ? new Date(l.tick).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) + ' ' + hm(l.tick) + ' · 手动同步' : '未同步') + '</small>' + ic('next', 14), 'go:box', 'bare')}</div>
+    <div class="snapHeading"><h2>${ic('timer', 20)} 更多玩法</h2>${headAction('next', '<small>' + (l ? new Date(l.tick).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) + ' ' + hm(l.tick) + ' · 手动同步' : '未同步') + '</small>', 'go:box')}</div>
     ${quickTools()}
      </div>`
   }
@@ -938,10 +945,11 @@
     if (!j) return emptyBox()
     seenJob = j.key
     if (j.error) return `<div class="empty">${esc(j.error)}${b('重试', 'retry', 'primary')}</div>`
-    return `<div class="waiting" data-running><div class="inline"><strong>${j.worker ? (j.opt.mode === 'tower' ? '正在核算培养用料' : j.opt.mode === 'candy' ? ((j.progress || 0) >= 48 ? '正在核算提升思路' : '正在计算推荐配队') : j.opt.planGoals ? '正在复测培养方案' : '正在配队') : '等待前一项计算'}</strong>${b('停止', 'cancel', 'bare')}</div><progress max="100" value="${j.progress || 1}"></progress><small>${esc(j.label || (j.opt.mode === 'tower' ? '正在读取本周进度' : '正在读取队伍'))} · 可切到其他地点</small></div>`
+    if (j.worker?.loading) return `<div class="waiting" data-running><div class="inline"><strong>等待程序下载完成</strong>${b('停止', 'cancel', 'bare')}</div><progress hidden max="100"></progress><small></small></div>`
+    return `<div class="waiting" data-running><div class="inline"><strong>${j.opt.comparison && j.worker ? '正在计算派遣路线 · ' + (j.progress || 0) + '%' : j.worker ? (j.opt.mode === 'tower' ? '正在核算培养用料' : j.opt.mode === 'candy' ? ((j.progress || 0) >= 48 ? '正在核算提升思路' : '正在计算推荐配队') : j.opt.planGoals ? '正在复测培养方案' : '正在配队') : '等待前一项计算'}</strong>${b('停止', 'cancel', 'bare')}</div><progress max="100" value="${j.progress || 1}"></progress><small>${esc(j.label || (j.opt.mode === 'tower' ? '正在读取本周进度' : '正在读取队伍'))} · 可切到其他地点</small></div>`
   }
   function emptyBox() {
-    return `<section class="empty"><span class="chBook" aria-hidden="true"></span><h3>${S.box ? '需要完整的游戏进度' : '用你的精灵配队'}</h3>${b('同步 Box', 'sync', 'primary')}${b('导入本地存档', 'file', 'bare')}</section>`
+    return `<section class="empty"><span class="chBook" aria-hidden="true"></span><h3>${S.box ? '需要完整的游戏进度' : '用你的精灵配队'}</h3>${b('同步 Box', 'sync', 'primary')}${b('导入本地存档', 'file', 'chip')}</section>`
   }
   function brief(title, extra = '') {
     return `<div class="secTitle"><h3>${title}</h3>${extra}</div>`
@@ -1112,7 +1120,7 @@
   }
   function saved() {
     return (
-      header('队伍夹', b(ic('bolt', 15) + ' 自选试阵', 'go:arena', 'chip') + pill(plans.length + ' / 20')) +
+      header('队伍夹', headAction('bolt', '自选试阵', 'go:arena') + pill(plans.length + ' / 20')) +
       '<div class="page">' +
       (plans
         .map(
@@ -1184,7 +1192,7 @@
         first +
         `<div class="dgVerdict"><b>道路游走捕获</b><span>该神兽初次获取在地区野外道路随机遭遇（单球约 1.2%），无定点首领关卡；捕获本体后将解锁「${esc(info?.place || '定点关卡')}」的精英 Ⅰ–Ⅴ 与异色挑战。</span></div>` +
         (info?.cond ? `<p class="note">解锁条件：${esc(info.cond)}</p>` : '') +
-        `<div class="inline">${b('看精英 Ⅰ 配队', 'fight:' + id + ':1', 'chip')}${b('看 ✦ 异色配队', 'fight:' + id + ':6', 'chip')}${b('图鉴与出没详情', 'mon:' + id, 'bare')}</div></div>`
+        `<div class="inline">${b('看精英 Ⅰ 配队', 'fight:' + id + ':1', 'chip')}${b('看 ✦ 异色配队', 'fight:' + id + ':6', 'chip')}${b('图鉴与出没详情', 'mon:' + id, 'chip')}</div></div>`
       )
     }
     if (!S.box) {
@@ -1256,7 +1264,7 @@
     const j = B.daily('tower', extra.tower)
     const richUi = { ...uiApi, b, loadView, register: (...args) => clickRows.push(teamSet(...args)) - 1 }
     return (
-      header('对战塔', b('每周备战', 'go:weekly', 'chip'), 'tower') +
+      header('对战塔', headAction('cal', '每周备战', 'go:weekly'), 'tower') +
       '<div class="page">' +
       (j?.result ? TowerPlan.show(j.result, richUi) : loadView(j)) +
       '</div>'
@@ -1355,7 +1363,7 @@
       r = j?.result
     const title = roles[k],
       hint = remainingLabel(k)
-    let html = header(title, b('队伍夹', 'go:saved', 'bare'), '', hint) + '<div class="page">'
+    let html = header(title, savedAction(), '', hint) + '<div class="page">'
     if (!candy) {
       html += blocControls(j)
       if (!j) return html + '</div>'
@@ -1520,7 +1528,7 @@
               targetStage +
               ' 层</strong><span>' +
               (stageNode ? rewardText(stageNode.reward) : '') +
-              (baseInfo.steady ? ' · 当前稳达第 ' + baseInfo.steady + ' 层' : '') +
+              (baseInfo.steady ? ' · 模拟达标至第 ' + baseInfo.steady + ' 层' : '') +
               '</span>'
             : '<i class="type" style="--t:' +
               D.meta.types[activeType].color +
@@ -1530,7 +1538,7 @@
               type(activeType) +
               '系糖果工厂</strong><span>' +
               (S.candy === activeType
-                ? '今日属性 · 算出真实层数后再切换目标档位'
+                ? '今日属性 · 模拟完成后可切换目标档位'
                 : S.candy
                   ? '自选属性 · ' + b('切回今日' + type(S.candy) + '系', 'candyType:' + S.candy, 'bare')
                   : '点击右侧按钮计算推荐阵容与提升思路') +
@@ -1666,12 +1674,7 @@
   }
   function caveView() {
     const l = S.info
-    const heading = header(
-      '地下通道',
-      b('队伍夹' + (plans.length ? ' ' + plans.length : ''), 'go:saved', 'chip'),
-      'gem',
-      remainingLabel('caves'),
-    )
+    const heading = header('地下通道', savedAction(plans.length), 'gem', remainingLabel('caves'))
     const nav = caveNavBar()
     if (caveTab === 'ranks') {
       return heading + `<div class="page" id="app">${nav}<div id="afterPage"></div></div>`
@@ -1801,7 +1804,7 @@
       : '当前默认「奖励最大化」：日切前能派出即可，不比谁耗时短，所有队伍与副队均按总奖励越多越好选层'
     const table = `
       <div class="mrBar"><b>${extra.caves.previewReset && S.left.caves === 0 ? '明日预演 ' + leftCount + ' 趟' : '剩余 ' + leftCount + ' 趟'} · 6 种目标对比（点行切换阵容）</b><div class="ugMineControls">${timeSwitch}${loan}</div></div>
-      <div id="mrGrid">${MinePlans.grid(plans, key, !!j?.result, !!extra.caves.timeSave)}</div>
+      <div id="mrGrid" ${!plans && (j?.error || j?.worker?.loading) ? 'hidden' : ''}>${MinePlans.grid(plans, key, !!j?.result, !!extra.caves.timeSave)}</div>
       ${loading}${none ? '<p>' + esc(Object.values(plans)[0]?.notes?.[0] || '没有可派的队伍，收队后再同步。') + '</p>' : ''}
       <small class="mrHint">${modeNote} · 同一浏览器会话内缓存结果，点右上角「重新计算」可刷新</small>
     `
@@ -2044,7 +2047,7 @@
       '<section class="raHome"><div class="raTop"><strong>' +
       ic('medal', 17) +
       ' 每日团战</strong>' +
-      b('综合评分 ' + ic('next', 14), 'go:raid', 'bare') +
+      headAction('next', '综合评分', 'go:raid') +
       '</div>' +
       dailyOpponents(true) +
       '</section>'
@@ -2137,7 +2140,7 @@
   }
   function nursery() {
     return (
-      header('培育屋', b('工具箱', 'nav:kit', 'bare'), 'grow', '孵异色 · 极速冲级 · 挂机搭配') +
+      header('培育屋', toolboxAction(), 'grow', '孵异色 · 极速冲级 · 挂机搭配') +
       '<div class="page"><div id="nurseryPlan"></div></div>'
     )
   }
@@ -2337,7 +2340,7 @@
           'mon:' + n,
           'row',
         ) +
-        b(ic('close', 14), 'add:' + n, 'bare dxRemoveStop', '移出 ' + name(n)) +
+        b(ic('close', 14), 'add:' + n, 'quiet dxRemoveStop', '移出 ' + name(n)) +
         '</div>'
       h += a.plans
         .map(
@@ -2452,7 +2455,7 @@
       const d0 = report.draws[0].byRank[r]
       const m0 = Live.wishGiftMeta(d0, name)
       const isOwnRank = !S.wish?.knownRank || r === S.wish.rank
-      const badge = (isOwnRank ? '' : 'R' + r + ' · ') + (S.wish?.done ? '下次将出' : '本次将出')
+      const badge = (isOwnRank ? '' : 'R' + r + ' · ') + (S.wish?.done ? '下次预测' : '本次预测')
       const leadPic = d0.key === 'egg' && d0.id ? sprite(d0.id, 32, true) : ''
       const [prepTone, prepText] = wishPrepNote(report.draws, r)
       const ahead = report.draws
@@ -2538,7 +2541,7 @@
     return (
       header(
         name(id),
-        (mode !== 'dex' ? b(ic('dex', 14) + '全图鉴', 'dexBrowse:' + id, 'chip') : '') + star(id),
+        (mode !== 'dex' ? headAction('dex', '全图鉴', 'dexBrowse:' + id) : '') + star(id),
         '',
         padNum(m.num) + ' · ' + (region[m.region] || '形态'),
       ) +
@@ -2633,7 +2636,7 @@
       HandbookRatings.grade(score, mode).toFixed(1) +
       '</b>' +
       pair +
-      b('看评分', 'score:' + n, 'bare') +
+      headAction('medal', '看评分', 'score:' + n) +
       '</div>'
     )
   }
@@ -2659,7 +2662,7 @@
       'go:' + k,
       title,
       'star',
-      desc + ' ' + ({ taste: '口味 方块', rest: '离线 神兽 盖欧卡', casino: '游戏厅 转轴' }[k] || ''),
+      desc + ' ' + ({ idle: '挂机 地图 队伍 练级 经验糖果 异色 闪光 金币 离线 在线 收益', taste: '口味 方块', rest: '离线 当前神兽挑战 盖欧卡 定点 投球 抓到 球数 时间 序列', casino: '游戏厅 转轴' }[k] || ''),
     ]),
     ['go:updates', '版本更新', 'flag', '更新公告 版本公告 更新日志 攻略更新 新功能 1.2.0 1.1.0 0.6.41'],
   ]
@@ -2711,8 +2714,8 @@
     return (
       header(
         '我的 Box',
-        (Site.publicPage ? b(window.handbookReader?.outdated ? '更新助手' : '同步助手', 'getUpdate', 'chip') : '') +
-          b('导入存档', 'file', 'bare'),
+        (Site.publicPage ? headAction('sync', window.handbookReader?.outdated ? '更新助手' : '同步助手', 'getUpdate') : '') +
+          headAction('upload', '导入存档', 'file'),
       ) +
       '<div class="page">' +
       band(
@@ -2729,6 +2732,7 @@
       pill(esc(read('live', null)?.source || '本地') + ' · 手动同步') +
       (read('live', null)?.checked ? '<small>上次同步 ' + new Date(read('live', null).checked).toLocaleString('zh-CN') + '</small>' : '') +
       buildLabel() +
+      (S.box ? b('挂机推荐', 'go:idle', 'chip') : '') +
       (S.box ? b('导出 Box', 'download', 'chip') + b('清除 Box', 'clearSnapshot', 'bare') : '') +
       (document.documentElement.dataset.tideBridge ? b('同步本机默认用户', 'localSync', 'chip') : '') +
       '</div>' +
@@ -2830,6 +2834,7 @@
         updateCaveRanksDOM(sess, updatedTheme)
       }
     }
+    worker.onready = () => { if (sess.worker === worker) syncView() }
     worker.onerror = () => {
       if (sess.worker !== worker) return
       worker.terminate()
@@ -2948,6 +2953,8 @@
     if (sess.state === 'error') {
       return `<div class="empty">${esc(sess.error)}${b('重新计算', 'caveRankRerun', 'primary')}</div>`
     }
+    if (sess.worker?.loading)
+      return `<div class="waiting ugRankWait">等待程序下载完成 ${b('停止', 'caveRankStop', 'bare')}</div>`
     if (sess.state === 'running') {
       return `<div class="waiting ugRankWait" role="status"><div class="inline"><strong>正在计算逐洞配队 · 已完成 ${sess.doneCount} / ${sess.total} 洞（${sess.progress}%）</strong>${b('停止', 'caveRankStop', 'bare')}</div><progress max="100" value="${sess.progress}"></progress><small>${esc(sess.label)} · 切到其他标签或页面后结果自动保留</small></div>`
     }
@@ -3047,7 +3054,7 @@
       items: [
         [
           '自选试阵 · 胜率测试',
-          '支持从我的 Box 自由组队，或从任意推荐队伍一键带入试阵；可随时调整站位、开关禁招、切换口味或模拟满练，实测神兽对战、每周备战、糖果工厂、方块首领、地下通道与每日团战六大场景的胜率及耗时。',
+          '支持从我的 Box 自由组队，或从任意推荐队伍一键带入试阵；可随时调整站位、开关禁招、切换口味或模拟满练，估算神兽对战、每周备战、糖果工厂、方块首领、地下通道与每日团战六大场景的胜率及耗时。',
         ],
         [
           '地下通道 · 逐洞配队与派遣复盘',
@@ -3222,31 +3229,31 @@
   }
   const panels = {
     caveRanks: caveView,
-    updates: () => header('版本更新', b('工具箱', 'nav:kit', 'bare'), 'flag', '龙猫来了 · 中文更新公告') + updatesPage(),
+    updates: () => header('版本更新', toolboxAction(), 'flag', '龙猫来了 · 中文更新公告') + updatesPage(),
     ...Object.fromEntries(
       SnapshotTools.list().map(([k, [, t]]) => [
         k,
-        () => header(t, b('工具箱', 'nav:kit', 'bare')) + SnapshotTools.panel(k),
+        () => header(t, toolboxAction()) + SnapshotTools.panel(k),
       ]),
     ),
     weekly: () =>
       header('每周备战', Weekly.tabs(S, uiApi), 'shine') +
       Weekly.page(S, { ...uiApi, b, loadView, register: (...args) => clickRows.push(teamSet(...args)) - 1 }),
     ledger: catchMain,
-    ranks: () => toolPage('精灵评分', b('培养计划', 'nav:grow', 'chip')),
-    swap: () => toolPage('交换推荐', b('已挂订单', 'go:offers', 'chip')),
+    ranks: () => toolPage('精灵评分', headAction('grow', '培养计划', 'nav:grow')),
+    swap: () => toolPage('交换推荐', headAction('list', '已挂订单', 'go:offers')),
     review: caveView,
 
     day: today,
     raid: raids,
     nursery,
     mon: profile,
-    grow: () => toolPage('培养计划', b('精灵评分', 'nav:ranks', 'chip')),
+    grow: () => toolPage('培养计划', headAction('medal', '精灵评分', 'nav:ranks')),
     route: routeView,
     dexPlan: () =>
       header(
         '图鉴补全',
-        `<div class="dxNav">${b(ic('dex', 16) + '查图鉴', 'dexBrowse', 'primary dxBrowseBtn')}</div>`,
+        headAction('dex', '查图鉴', 'dexBrowse'),
         'dex',
         '六区异色加成 · 阶段补全规划',
       ) + '<div class="page"><div data-dex-plan></div></div>',
@@ -3254,10 +3261,9 @@
     arena: () =>
       header(
         '自选试阵',
-        b('队伍夹' + (plans.length ? ' ' + plans.length : ''), 'go:saved', 'chip') +
-          b('工具箱', 'nav:kit', 'bare'),
+        savedAction(plans.length) + toolboxAction(),
         'bolt',
-        '从我的 Box 自由配队 · 改站位 / 禁招 / 练度实测胜率',
+        '调整站位、禁招和练度，模拟阵容胜率',
       ) +
       Arena.page(
         S,
@@ -3282,6 +3288,21 @@
       if (!S.blocLoading && (panel === 'bloc' || (panel === 'day' && mode === 'map'))) sheet(true)
     })
   }
+  function showDownload() {
+    const home = $('#mineDownload')
+    if (home) home.textContent = downloads.background()
+    const bar = $('#programDownload')
+    if (!bar) return
+    const state = downloads.status()
+    bar.hidden = !state
+    if (!state) return
+    bar.querySelector('span').textContent = state.label + (state.failed ? '' : ' · ' + state.percent + '%')
+    const meter = bar.querySelector('progress')
+    meter.hidden = state.failed
+    meter.value = state.percent
+    bar.querySelector('button').hidden = !state.failed
+  }
+  if (downloads) downloads.onchange = showDownload
   function sheet(keep = false) {
     if (!S.blocLoading && (panel === 'bloc' || (panel === 'day' && mode === 'map'))) readCalendar()
     if (panel === 'caveRanks') {
@@ -3291,6 +3312,8 @@
       panel = 'caves'
       caveTab = 'review'
     }
+    B.focusCaves(panel === 'caves')
+    downloads?.focus(panel, caveTab)
     const y = keep ? $('.page')?.scrollTop : 0
     clickRows = []
     seenJob = null
@@ -3335,6 +3358,11 @@
       syncButton.setAttribute('aria-label', syncButton.title)
     }
     if (SnapshotTools.registered(panel)) SnapshotTools.mount()
+    if (downloads) {
+      $('.sheetTitle')?.insertAdjacentHTML('afterend',
+        '<div id="programDownload" hidden role="status"><span></span><progress aria-label="下载进度" max="100"></progress><button class="chip" hidden data-do="retryDownload">重新下载</button></div>')
+      showDownload()
+    }
     if (y && $('.page')) $('.page').scrollTop = y
   }
   let weeklyTimer
@@ -4226,6 +4254,11 @@
         )
         return
       }
+      case 'retryDownload': {
+        const retry = $('.sheet [data-do="retry"], #caveRankStatus [data-do="caveRankRerun"], #personalMine [data-pm="force"]')
+        if (retry) return retry.click()
+        return downloads.retry()
+      }
       case 'retry':
         B.stop(seenJob)
         if (panel === 'bloc') B.daily('bloc', { start: true })
@@ -4609,9 +4642,12 @@
       } else if (end) sheet(true)
       else if (j.preview?.team && !$('.preview') && panel === 'bloc') sheet(true)
       else if ($('[data-running]')) {
-        $('[data-running] progress').value = j.progress || 1
-        $('[data-running] strong').textContent =
-          j.opt.mode === 'tower'
+        if (j.opt.comparison && $('#mrGrid')) $('#mrGrid').hidden = false
+        $('[data-running] progress').hidden = false
+        $('[data-running] progress').value = j.progress || 0
+        $('[data-running] strong').textContent = j.opt.comparison
+          ? '正在计算派遣路线 · ' + (j.progress || 0) + '%'
+          : j.opt.mode === 'tower'
             ? '正在核算培养用料'
             : j.opt.mode === 'candy'
               ? (j.progress || 0) >= 48

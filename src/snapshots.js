@@ -2,26 +2,29 @@
 // All panels share one manually selected local snapshot. No game API or storage access.
 ;(() => {
   const entries = {
+    idle: ['idle', '挂机推荐', '当前队伍刷经验、金币与异色', 52, 'mango'],
     taste: ['blocks', '宝可方块', '口味与加减属性', 133, 'mango'],
     casino: ['casino', '游戏城', '五线代币路线', 52, 'rose'],
     eggs: ['eggs', '孵蛋预览', '槽位与后续批次', 175, 'mint'],
-    rest: ['rest', '当前神兽挑战', '捕获序列、剩余球数与阵容用时', 382, 'sky'],
+    rest: ['rest', '神兽捕获预测', '还要投几球，多久能抓到？', 382, 'sky'],
     stones: ['stones', '超级石', '下一颗颜色、次数与用时', 448, 'lilac'],
     offers: ['offers', '已挂订单', '预计匹配时间', 64, 'aqua'],
   }
   const handlers = new Map()
+  const introductions = new Map()
   const previews = {
     blocks: '预读后续口味变化',
     casino: '预读后续代币奖励',
     eggs: '预读后续孵蛋结果',
-    rest: '预读后续捕获球位',
+    rest: '预读未来投球机会',
     stones: '预读后续掉落',
     offers: '预读挂单匹配结果',
   }
   const previewNote = key => previews[key] ? '<small>' + previews[key] + '</small>' : ''
   const registered = (k) => Object.hasOwn(entries, k) && handlers.has(entries[k][0])
-  function register(key, fn) {
+  function register(key, fn, introduction) {
     handlers.set(key, fn)
+    if (introduction) introductions.set(key, introduction)
   }
   const list = () => Object.entries(entries).filter(([k]) => k !== 'eggs' && registered(k))
   const local = () => ['Chrome 本机', '本机存档'].includes(Book.read('live', null)?.source)
@@ -40,14 +43,14 @@
   }
   const ready = () => (!Site.publicPage || Site.ready()) && local() && Book.S.info?.seq?.length > 0
   const action = (text, code, style = 'primary') =>
-    `<button type="button" class="${style}" data-do="${code}">${text}</button>`
+    `<button type="button" class="${style}" data-do="${code}"${style === 'selected' ? ' aria-current="page"' : ''}>${text}</button>`
   function panel(k) {
     const [key, title, desc, id, tone] = entries[k]
     const src = Book.read('live', null)?.source
     const report = key === 'stones' && Book.S.info?.stoneReport
     const ok = report || ready()
     const stamp = ok
-      ? '存档 · ' + time()
+      ? (key === 'rest' ? '存档时间 ' : '存档 · ') + time()
       : src === '标签页直连'
         ? '直连仅同步 Box，请选用完整存档。'
         : '需要完整存档'
@@ -68,9 +71,10 @@
          ${report ? '' : `<div class="snapStart ${tone}">
            <div class="snapArt">${islandBridge.sprite(id, 116)}</div>
            <div><small>${stamp}</small><h3>${desc}</h3>
-           ${previews[key] ? '<p>' + previews[key] + '</p>' : ''}
+           ${previews[key] ? '<p>' + previews[key] + (key === 'rest' ? '，每类最多 8 次。' : '') + '</p>' : ''}
            <div class="snapActions">${next}</div></div>
          </div>`}
+         ${introductions.get(key)?.(islandBridge) ?? ''}
        </div></div>`
   }
   function mount(close) {
@@ -108,7 +112,7 @@
       if (!active() || (!report && !ready())) return
       root.innerHTML = report
         ? `<div class="snapStamp">同步于 ${time()}${previewNote(key)}</div><div data-snap-body></div>`
-        : `<div class="snapStamp">存档 · ${time()}${previewNote(key)}<button type="button" class="bare" ${close ? 'data-close-preview' : 'data-do="go:' + k + '"'}>收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
+        : `<div class="snapStamp">${key === 'rest' ? '从存档时间 ' + time() + ' 起算' : '存档 · ' + time()}${previewNote(key)}<button type="button" class="bare" ${close ? 'data-close-preview' : 'data-do="go:' + k + '"'}>收起</button></div><div data-snap-body><div class="snapWait" role="status">正在用这份存档计算…</div></div>`
       if (close && !report) root.querySelector('[data-close-preview]').onclick = close
       const child = root.querySelector('[data-snap-body]')
       try {

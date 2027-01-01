@@ -64,7 +64,8 @@ const Site = (() => {
     if (!current || tick !== current.save.lastTick) throw Error('请重新导入完整存档。')
     const extra = ['eggs', 'rest'].includes(tool)
     return new Promise((resolve, reject) => {
-      const worker = extra ? new Worker('work/rules.js', { type: 'module' }) : new Worker('work/tools.js')
+      const worker = tool === 'idle' ? new Worker('work/idle.js')
+        : extra ? new Worker('work/rules.js', { type: 'module' }) : new Worker('work/tools.js')
       function stop(e, value) {
         active.delete(worker)
         clearTimeout(timer)
@@ -123,7 +124,11 @@ const Site = (() => {
       return view
     }
     limit(now + 900000, mineError('计算超时，请重新规划。'))
-    worker.onerror = () => stop(mineError('计算失败，请重新同步。'))
+    if (worker.loading) view.downloading = true
+    worker.onready = () => {
+      if (!closed) view = { ...view, downloading: false }
+    }
+    worker.onerror = (e) => stop(mineError(e?.download ? '计算程序下载失败，请检查网络后重试。' : '计算失败，请重新同步。'))
     worker.onmessage = ({ data }) => {
       status()
       if (closed) return

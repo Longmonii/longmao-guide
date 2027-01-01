@@ -374,7 +374,7 @@
        .join('')}</div>
      <div class="wkLine"><h3>${esc(name(t.id))} ${b('看评分', 'score:' + t.id, 'wkRating')}</h3><small>${esc(info)}${Number.isFinite(odds) ? ' · 每球 ' + pct(odds, 2) : ''}</small></div>
      ${tiers(s.megaTier, t.tier, true)}
-    <details class="wkRules"><summary>本周怎么选 · ${time(m.start)} 至 ${time(m.end)}</summary><p>巴黎时间周二开放。先通关卡洛斯联盟并持有基础形态，捕获普通形态后打五档精英，再挑战异色。初捕和异色分开计球，跨周保留。</p><p>${esc(name(t.id))}　普通已投 ${t.normalTries} 球 · 异色已投 ${t.shinyTries} 球。${active.length ? '' : '本期名单尚未确认，八个目标都可试配。'}</p></details></section>`
+    <details class="wkRules"><summary>本周怎么选 · ${time(m.start)} 至 ${time(m.end)}</summary><p>巴黎时间周二开放。先通关卡洛斯联盟并持有基础形态，捕获普通形态后打五档精英，再挑战异色。初捕和异色的保底次数分开累计，跨周保留。</p><p>${esc(name(t.id))}　普通已投 ${t.normalTries} 球 · 异色已投 ${t.shinyTries} 球。${active.length ? '' : '本期名单尚未确认，八个目标都可试配。'}</p></details></section>`
   }
   function teamView(r, title, shield, ui, extra = {}) {
     const { b, esc, sprite, name, pct, fmt, ic, register } = ui
@@ -623,7 +623,7 @@
     const title = shield
       ? `${active.length} 队合计约 ${fmt(amount, 0)} 伤害`
       : r.paceSeconds
-        ? `${isBestWinToo ? '最快且胜率最高' : '预计最快'} · 平均${balls ? '抓到' : '过关'} ${Duels.duration(expected)}`
+        ? `${isBestWinToo ? '模拟最快且胜率最高' : '预计最快'} · 平均${balls ? '抓到' : '过关'} ${Duels.duration(expected)}`
         : `未测到胜场 · 平均削血 ${pct(r.fraction)}`
     const hint = shield
       ? r.unknownType
@@ -632,8 +632,8 @@
           ? '首盾倍率待确认，暂按 1 倍估算'
           : '同日每只精灵限上阵 1 次'
       : r.hpxDefault
-        ? '按常规首领血攻估算 · 4 倍速含重试'
-        : '4 倍速 · 已计入败局重试耗时'
+        ? '按常规首领血量和攻击力估算 · ×3 含重试'
+        : '用时按 ×3 估算，含重试'
     const contextTags =
       s.kind === 'arceus' && s.stage === 'trio' && s.types.length === 3
         ? `<div class="wkContextTypes">${s.types.map(nameType).join('')}</div>`
@@ -642,7 +642,7 @@
           : ''
     const subParts = []
     if (balls && expected) {
-      subParts.push(`单球耗时约 ${Duels.duration(r.paceSeconds)} · 预计投 ${fmt(balls, 1).replace(/\.0$/, '')} 球`)
+      subParts.push(`平均每球约 ${Duels.duration(r.paceSeconds)} · 平均需投 ${fmt(balls, 1).replace(/\.0$/, '')} 球`)
     }
     if (!shield && expected && r.bestWin?.value > r.value) {
       subParts.push(

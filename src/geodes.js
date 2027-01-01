@@ -592,11 +592,11 @@
             ? view.id
               ? button('stop', '停止')
               : ''
-            : (view.state === 'done' || view.state === 'stopped'
-                ? button('force', view.state === 'done' ? '重新计算' : '继续规划')
+            : (view.state === 'done' || view.state === 'stopped' || view.state === 'error'
+                ? button('force', view.state === 'stopped' ? '继续规划' : '重新计算')
                 : '') + button('sync', result ? '同步进度' : '同步并规划', 'pmRefresh')
         }</div></div>
-      ${active ? `<div class="pmProgress" role="status"><progress max="100" value="${view.percent}"></progress><span>${esc(view.label)} · ${fmt(view.percent)}%</span></div>` : ''}
+      ${active && view.downloading ? '<div class="pmInfo">下载完成后自动开始推演</div>' : active ? `<div class="pmProgress" role="status"><progress max="100" value="${view.percent}"></progress><span>${esc(view.label)} · ${fmt(view.percent)}%</span></div>` : ''}
       ${result ? itinerary(result) : active ? '' : `<div class="pmInfo" role="status">${esc(view.label)}</div>`}`
     if (el.rendered === body) return
     const opened = [...el.querySelectorAll('details[open]')].map((d) => d.dataset.detail)

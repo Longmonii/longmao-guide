@@ -190,17 +190,11 @@
   border-radius: 16px;
   color: #96556b;
 }
-#journey .dayHeading .chip,
 #journey .connect {
   background: #fffefe;
   color: #775289;
   border: 1px solid #efdae8;
   box-shadow: var(--ch-shadow);
-}
-#journey .dayHeading .chip svg {
-  color: #bb5680;
-}
-#journey .connect {
   border-radius: 19px;
 }
 #journey .connect > svg {
@@ -373,9 +367,56 @@
 #journey .good {
   color: #1c7b6c;
 }
-#journey :is(.guideCta, .bare, .quiet),
-#popup .bare {
+#journey :is(.guideCta, .quiet) {
   color: #7645a3;
+}
+/* 页眉入口和小型操作共用边框及交互。 */
+:is(#journey, #popup) :is(.headAction, .bare) {
+  flex: none;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #dfd3ef;
+  border-radius: 12px;
+  background: #faf6ff;
+  color: #65418a;
+  font-size: 13px;
+  box-shadow: 0 2px 0 #754a9b12;
+}
+#journey :is(.raTop, .pmRate, .featureBtns, .snapHeading) .headAction,
+:is(#journey, #popup) .bare {
+  min-height: 32px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+#journey .sheetTitle:has(> .headAction) {
+  gap: 9px;
+}
+@media (max-width: 480px) {
+  #journey .sheetTitle:has(> .headAction) {
+    gap: 6px;
+  }
+  #journey .sheetTitle > .headAction {
+    padding-inline: 9px;
+  }
+  #journey .sheetTitle:has(> .headAction) > div > small {
+    font-size: 12px;
+    text-wrap: balance;
+  }
+  #journey[data-panel='arena'] .sheetTitle {
+    flex-wrap: wrap;
+  }
+  #journey[data-panel='arena'] .sheetTitle > div {
+    flex: 1 0 75%;
+  }
+  #journey[data-panel='arena'] .sheetTitle > .headAction {
+    flex: 1 0 40%;
+  }
+  #journey .dayHeading .headAction {
+    min-height: 34px;
+    font-size: 12px;
+    padding: 5px 8px;
+  }
 }
 #journey .sheetTitle {
   background: #fffefd;
@@ -502,12 +543,18 @@
       .teamOption,
       .round,
       .bossShortcut,
-      .chip:not(.on),
+      .chip:not(.on, .headAction),
       .tabs button:not(.on),
       .units button
     ):hover,
   #journey .top nav button:not(.active):hover {
     background: #f8eefd;
+  }
+  :is(#journey, #popup) button:is(.headAction, .bare):hover {
+    background: #f1e7ff;
+    border-color: #be9bdc;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 5px #754a9b1a;
   }
   #journey .tile:hover,
   #journey .quickItem:hover,
@@ -593,9 +640,6 @@
   #journey .dayHeading small {
     font-size: 12px;
   }
-  #journey .dayHeading .chip {
-    border-radius: 17px;
-  }
   #journey .chapterLink > span {
     max-width: calc(100% - 93px);
   }
@@ -634,13 +678,25 @@
     top: 38%;
   }
 }
-#journey .featureBtns .bare,
-#journey .outcome .bare,
 #journey .outcome .primary {
   color: #fff;
 }
-#journey .featureBtns .bare {
-  font-weight: 750;
+#journey .outcome .bare,
+#journey .featureBtns .headAction {
+  color: white;
+  background: #ffffff14;
+  border-color: #ffffff80;
+}
+@media (hover: hover) {
+  #journey .outcome .bare:hover,
+  #journey .featureBtns .headAction:hover {
+    background: #ffffff30;
+    border-color: white;
+  }
+}
+:is(#journey, #popup) button:is(.headAction, .bare):active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 #journey .guideRow .type {
   font-weight: 750;
@@ -777,7 +833,7 @@
 .saveFields label { font-weight:800; font-size:16px }
 .saveFields section div small { padding:1px 7px; font-size:12px; border-radius:8px; background:#f3f0f5; color:#75697c }
 .saveFields section:first-child div small { background:#f0e8ff; color:#7541a5 }
-#popup .saveFields .bare { margin-left:auto; font-size:14px; padding:3px 0; color:#7448a6 }
+#popup .saveFields .bare { margin-left:auto; font-size:13px }
 .saveFields textarea {
   display:block; resize:none; white-space:pre; overflow:hidden; width:100%; height:42px;
   border:1px solid #ded4e7; border-radius:11px; margin:6px 0 3px; padding:10px 12px;
