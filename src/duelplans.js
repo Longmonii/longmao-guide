@@ -188,13 +188,14 @@
           return '<small class="dgNoPeer">比纯自有队高 ' + fmt(v.guestGain * 100, 1) + ' 个百分点</small>'
         return ''
       }
+      const slot = v.team.indexOf(borrowed) + 1
       const comparison = (r) =>
         (Duels.pace(r)
           ? (ui.tier === 6 ? '每球 ' : '过关 ') + Duels.duration(r.paceSeconds, true) + ' · '
           : '') + rate(r.value)
       const card = (m, label, p) =>
-        `<div><b>${esc(label)}</b><span>${esc(level(m))} · ${m.shiny ? '异色' + (Number.isFinite(m.shinyBonus) ? ' 图鉴 +' + m.shinyBonus + '%' : '') : '普通'} · ${esc(taste(m) || '口味未定')} · ${esc(moves(m) || '默认招式')}</span><b>${rate(p)}</b></div>`
-      return `<details class="dgFeed dgPeer"><summary>${tag(borrowed)} · 同位置用自己的 ${comparison(peer)} → 借用 ${comparison(v)}</summary>
+        `<div><b>${sprite(m.id, 22, m.shiny)}${esc(label + ' · ' + tag(m))}</b><span>${esc(level(m))} · ${m.shiny ? '异色' + (Number.isFinite(m.shinyBonus) ? ' 图鉴 +' + m.shinyBonus + '%' : '') : '普通'} · ${esc(taste(m) || '口味未定')} · ${esc(moves(m) || '默认招式')}</span><b>${rate(p)}</b></div>`
+      return `<details class="dgFeed dgPeer"><summary>${slot ? slot + '号位 ' : ''}${esc(tag(borrowed))} · 同位置用自己的 ${comparison(peer)} → 借用 ${comparison(v)}</summary>
       ${card(peer.member, '我的', peer.value)}${card(borrowed, '借自 ' + lender(borrowed, loans), v.value)}
       <small>固定其余队员与顺序，各 ${peer.n} 场 · 亲密度不加战斗属性</small></details>`
     }

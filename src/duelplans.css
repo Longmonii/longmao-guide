@@ -507,6 +507,15 @@
   background: #fff8e6;
   color: #885519;
 }
+#journey .dgFeed.dgPeer > div {
+  align-items: center;
+}
+#journey .dgFeed.dgPeer > div > b:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 156px;
+}
 #journey .dgFeed.dgPeer span {
   flex: 1 1 180px;
 }
