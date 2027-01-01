@@ -84,7 +84,7 @@
             <h3>${ic('dex', 17)} ${esc(label(preview.key))} · 计分池 ${preview.pool.length} 种 / 普通图鉴 ${preview.normalPool.length} 种</h3>
             <div class="dxGoalMeta"><span class="dxMetaTag">首档需 ${Math.ceil(preview.pool.length / preview.steps)} 只异色 → +2%</span></div>
           </div>
-          <p class="dxGuestDesc">神兽、幻兽与 7 种特殊任务精灵不占升档分母（无需刷齐即可拿满 +20%），且异色神兽出战同样享受归属地区的全属性加成。点右上角「查图鉴」可浏览全部 ${D.dex.length} 个形态。</p>
+          <p class="dxGuestDesc">神兽、幻兽与 7 种特殊任务精灵不占升档分母（无需刷齐即可拿满 +20%），且异色神兽出战同样享受归属地区的全属性加成。点「补全计划」可预览各地图的刷图顺序，同步完整存档后自动估时。</p>
         </div>`
       }
       root.onclick = (e) => {
@@ -158,7 +158,7 @@
         return btn('看胜率', 'fight:' + (m.from || id) + ':6')
       if (m.kind === 'raid') return btn('看团战', 'go:raid')
       if (m.kind === 'egg') return btn('去孵蛋', 'dexEgg:' + (m.from || id))
-      if (m.kind === 'map' && m.ch) return btn('＋路线', 'need:' + (m.from || id))
+      if (m.kind === 'map' && m.ch) return btn('＋自选', 'need:' + (m.from || id))
       return btn('看图鉴', 'mon:' + id)
     }
     function line(row, method) {

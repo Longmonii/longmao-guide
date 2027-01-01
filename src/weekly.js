@@ -205,7 +205,7 @@
       .map(([k, id, label]) => {
         const icon =
           k === 'tower'
-            ? `<span class="wkTowerBadge">${ic ? ic('tower', 26) : '♖'}</span>`
+            ? `<span class="wkTowerBadge">${ui.itemArt?.('tower', 40) || ic?.('tower', 26) || ''}</span>`
             : sprite(id, 54)
         const body = `${icon}<span><b>${kinds[k]}</b><small>${label}</small></span>${home ? ic('next', 16) : ''}`
         return home

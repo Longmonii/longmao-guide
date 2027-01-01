@@ -64,8 +64,15 @@ svg,
 }
 .mon {
   object-fit: contain;
-  image-rendering: pixelated;
   max-width: 100%;
+}
+/* Keep Zekrom's dark armour legible against the light cards. */
+.mon[data-sprite="644.png"] {
+  filter: brightness(1.4) contrast(.94);
+}
+/* Preserve fine outlines when scaling down 96px sprites. */
+.mon:is([width="120"], [width="140"]) {
+  image-rendering: pixelated;
 }
 button,
 a,

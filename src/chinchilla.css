@@ -74,25 +74,37 @@
   color: #673d9d;
   box-shadow: inset 0 -2px #decaf6;
 }
-#journey .top nav button svg {
+#journey .top nav button svg,
+.toolGrid .tool i svg {
   stroke-width: 2.1;
 }
-#journey .top nav button:nth-child(2) > svg {
+#journey .top nav button:nth-child(2) > svg,
+.toolGrid .tool[data-do="nav:catch"] i svg {
   color: #bd6176;
 }
-#journey .top nav button:nth-child(3) > svg {
+#journey .top nav button:nth-child(3) > svg,
+.toolGrid .tool[data-do="nav:ranks"] i svg {
   color: #bd7315;
   fill: #ffe091;
 }
-#journey .top nav button:nth-child(4) > svg {
+#journey .top nav button:nth-child(4) > svg,
+.toolGrid .tool[data-do="nav:swap"] i svg {
   color: #456faf;
 }
-#journey .top nav button:nth-child(5) > svg {
+#journey .top nav button:nth-child(5) > svg,
+.toolGrid .tool[data-do="nav:dex"] i svg {
   color: #358667;
 }
 #journey .top nav button:nth-child(6) > svg {
   color: #975d9e;
 }
+.toolGrid .tool[data-do="go:legends"] i svg { color: #b17b18 }
+.toolGrid .tool[data-do="go:arena"] i svg { color: #cd6431 }
+.toolGrid .tool[data-do="go:day"] i svg { color: #b65876 }
+.toolGrid .tool[data-do="go:saved"] i svg { color: #417baa }
+.toolGrid .tool[data-do="go:box"] i svg { color: #704a90 }
+.toolGrid .tool[data-do="nav:grow"] i svg { color: #418551 }
+.toolGrid .tool[data-do="go:updates"] i svg { color: #9461a6 }
 #journey :is(.chip, .round, .boxBtn, .findBar),
 #popup .round,
 #journey .sheetTitle > i {
@@ -422,12 +434,12 @@
   background: #fffefd;
   border-color: #efdfe7;
 }
-#journey .sheetTitle > i,
-#journey.kitOnly .tool i {
+#journey .sheetTitle > i {
   background: #f3e8fc;
   border-radius: 45%;
   color: #8052a8;
 }
+#journey .sheetTitle > i:has(.itemArt) { background: transparent }
 #journey :is(.toolGrid > *, .tile, .tabs button, .details, .units button),
 #popup .toolGrid > * {
   border-radius: 16px;
@@ -745,9 +757,6 @@
     gap: 6px;
     padding-inline: 6px;
   }
-  #journey .quickPic {
-    width: 45px;
-  }
   #journey .quickItem > svg {
     display: none;
   }
@@ -761,7 +770,7 @@
     display: none;
   }
   #journey.kitOnly .quickPic {
-    width: 45px;
+    width: 37px;
   }
 }
 

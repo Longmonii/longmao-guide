@@ -1,0 +1,314 @@
+#journey .lgTools {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#journey .lgPage {
+  --ink2: #593e78;
+  font-size: 14px;
+  line-height: 1.55;
+}
+#journey .lgPage > [hidden] {
+  display: none;
+}
+.lgPage > * {
+  max-width: 880px;
+  margin-inline: auto;
+}
+.lgPage .lgBar,
+.lgPage .lgUnit {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.lgPage .lgBar {
+  justify-content: space-between;
+}
+.lgPage .lgCard {
+  border-radius: 17px;
+  border: 1px solid #e5dbf0;
+  background: #fffefd;
+  padding: 15px 19px;
+  margin-bottom: 12px;
+}
+.lgPage .lgTop {
+  margin-bottom: 12px;
+  justify-content: flex-start;
+}
+.lgPage .lgTop > span {
+  margin-left: auto;
+  color: #736680;
+}
+#journey .lgPage .lgLink {
+  padding: 3px 4px;
+  color: #7046a0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+}
+.lgPage .lgHero {
+  background: linear-gradient(108deg, #f2ebff, #fff7ed);
+  color: var(--ink2);
+}
+.lgHero .lgBar:first-of-type > div {
+  margin-right: auto;
+}
+.lgPage .lgHero h2 {
+  font-size: 20px;
+  margin: 0;
+  color: #542878;
+}
+.lgPage .lgHero .lgBar + .lgBar {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.lgPage .lgAction {
+  border-color: #c9b8e4;
+  box-shadow: var(--ch-shadow);
+}
+.lgPage .lgAction h3 {
+  font-size: 21px;
+  margin: 8px 0;
+  line-height: 1.35;
+}
+.lgPage .lgIndex {
+  color: #216951;
+  background: #e6f7ef;
+  padding: 3px 11px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.lgPage .lgBody {
+  margin: 8px 0 16px;
+}
+.lgPage .lgFoot {
+  border-top: 1px solid #eee6f5;
+  padding-top: 12px;
+  margin-bottom: 6px;
+}
+.lgPage small {
+  display: block;
+  color: #766685;
+  font-size: 12px;
+}
+.lgPage p {
+  color: #695677;
+  margin: 5px 0;
+  line-height: 1.6;
+}
+.lgPage .lgWarn {
+  color: #98521d;
+}
+.lgPage .lgUnit {
+  border-top: 1px solid #eee7f4;
+  padding: 8px 0;
+}
+.lgPage .lgUnit > div:nth-child(2) {
+  flex: 1;
+  min-width: 150px;
+}
+.lgPage .lgUnit > div:nth-child(3) {
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: #fff5e4;
+  color: #87511b;
+  font-size: 13px;
+}
+.lgPage .lgUnit p {
+  font-size: 13px;
+  margin: 1px 0;
+}
+.lgPage .lgParty {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0;
+}
+#journey .lgPage .lgParty button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 3px;
+  background: #f8f4fc;
+  border-radius: 12px;
+  color: #513e62;
+  font-size: 13px;
+  white-space: normal;
+}
+.lgPage summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--ink2);
+}
+.lgPage .lgNote summary {
+  font-size: 13px;
+}
+#journey .lgPage .lgRow {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  border-bottom: 1px solid #f0e9f5;
+  padding: 8px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.lgPage .lgRow span {
+  min-width: 25px;
+  text-align: center;
+  color: #997eb7;
+}
+.lgPage .lgRow small {
+  margin-left: auto;
+}
+.lgPage .lgRow.active,
+.lgPage .lgRow:hover,
+.lgPage .lgChoice:hover {
+  background: #f7efff;
+}
+.lgPage [data-lg-status]:not(:empty) {
+  margin-bottom: 10px;
+  color: #6c5f7e;
+  font-size: 13px;
+}
+.lgPage [data-lg-picker] input {
+  width: 100%;
+  border-radius: 11px;
+  padding: 8px 10px;
+  border: 1px solid #d6c8e6;
+  background: white;
+}
+.lgPage [data-lg-options] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(166px, 1fr));
+  gap: 4px;
+  max-height: 37vh;
+  overflow-y: auto;
+  margin-top: 9px;
+}
+#journey .lgPage .lgChoice {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  gap: 6px;
+  font-size: 13px;
+}
+@media (max-width: 780px) {
+  #journey .sheetTitle:has(.lgTools) {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #journey .lgTools {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #journey .lgTools .chip {
+    font-size: 12px;
+    padding: 6px 1px;
+    min-height: 32px;
+  }
+  .lgPage .lgParty {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lgPage .lgCard {
+    padding: 12px;
+  }
+  .lgPage .lgBar {
+    gap: 6px;
+  }
+  .lgPage .lgHero h2 {
+    font-size: 17px;
+  }
+  .lgHero .lgBar:first-of-type > div {
+    flex: 1;
+    min-width: 115px;
+  }
+  .lgPage .lgTop > span {
+    font-size: 12px;
+  }
+  .lgPage .lgAction h3 {
+    font-size: 18px;
+  }
+  .lgPage [data-lg-options] {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 530px) {
+  #journey .lgTools .chip svg {
+    display: none;
+  }
+  .lgPage .lgUnit > div:nth-child(3) {
+    flex-basis: 100%;
+    margin-left: 50px;
+  }
+}
+.lgPage .lgRounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+#journey .lgRounds button {
+  font-size: 13px;
+  background: #ecf8f2;
+  color: #22664e;
+  padding: 7px 2px;
+  border-radius: 10px;
+}
+#journey .lgRounds button.lgWarn {
+  background: #fff3e6;
+  color: #954310;
+}
+.lgRounds button b {
+  display: block;
+  font-size: 15px;
+  margin-top: 3px;
+}
+.lgPage .lgWhy {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.lgPage .lgWhy .lgBar {
+  border-bottom: 1px solid #eee6f5;
+  padding-block: 5px;
+}
+#journey .lgPage .lgRow {
+  white-space: normal;
+  line-height: 1.65;
+}
+@media (max-width: 420px) {
+  .lgPage .lgRounds {
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  }
+}
+.lgPage .lgCore {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e2d8ed;
+}
+.lgCore strong,
+.lgVariants {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lgCore .lgBar > b {
+  color: #6c5980;
+  font-size: 13px;
+}
+.lgCore .lgWhy {
+  margin: 6px 0 0;
+}
+.lgPage .lgVariants button {
+  padding: 7px 10px;
+  font-size: 13px;
+}

@@ -1270,32 +1270,3 @@
     right: 3px;
   }
 }
-
-#journey .lgTools {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-}
-@media (max-width: 780px) {
-  #journey .sheetTitle:has(.lgTools) {
-    height: auto;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-  #journey .lgTools {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-  }
-  #journey .lgTools .chip {
-    font-size: 12px;
-    padding: 6px 1px;
-    min-height: 32px;
-  }
-}
-@media (max-width: 530px) {
-  #journey .lgTools .chip svg {
-    display: none;
-  }
-}

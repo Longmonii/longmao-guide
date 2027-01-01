@@ -197,15 +197,11 @@
   color: #7044a3;
 }
 .quickPic {
-  position: relative;
   display: grid;
   place-items: center;
   flex: none;
-  width: 50px;
-  height: 50px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--glow) 62%, #fff);
-  box-shadow: inset 0 0 0 1px #ffffffbf;
+  width: 42px;
+  aspect-ratio: 1;
 }
 .snapArt:before {
   content: '';
@@ -215,15 +211,17 @@
   background: var(--glow);
   z-index: -1;
 }
-.quickPic .mon,
-.quickPic img {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  transition: transform 0.18s;
+svg.itemArt { display: block; flex: none }
+.quickPic .itemArt {
+  width: 23px;
+  height: 23px;
+  transition: transform .18s;
 }
-.quickItem:hover .mon,
-.quickItem:hover .quickPic img {
+.snapArt .itemArt { width: 52%; height: 52% }
+#journey #activityList .taskIcon .itemArt { width: 56%; height: 56% }
+.wkTowerBadge:has(.itemArt) { background: #eaf3ff; box-shadow: none }
+.wkTowerBadge .itemArt { width: 27px; height: 27px }
+.quickItem:hover .quickPic .itemArt {
   transform: translateY(-2px);
 }
 #journey.kitOnly .library {
@@ -260,14 +258,12 @@
   border: 1px solid var(--line);
   font-size: 15px;
 }
-.kitOnly .tool i {
-  color: var(--teal);
-  background: #e4f5ef;
-  border-radius: 11px;
-  padding: 10px;
+.toolGrid .tool i {
   display: grid;
   place-items: center;
+  flex: none;
 }
+.kitOnly .tool i { width: 34px; height: 34px }
 .kitOnly .tool > svg {
   margin-left: auto;
   color: #95a6a9;
@@ -406,11 +402,15 @@
   }
 }
 @media (max-width: 900px) {
+  #journey .quickItem:last-child:nth-child(odd) { grid-column: 1/-1 }
   #journey .quickTools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #journey.kitOnly .toolGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #journey.kitOnly .toolGrid.dailyTools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 720px) {
@@ -441,9 +441,7 @@
   .kitOnly .tool > svg {
     display: none;
   }
-  .quickPic {
-    width: 40px;
-  }
+  .quickPic { width: 34px }
   #journey .dayHeading h1 {
     font-size: 21px;
   }
@@ -541,16 +539,32 @@
 #journey.kitOnly .toolGrid:first-of-type {
   margin-top: 12px;
 }
-@media (min-width: 1051px) {
-  #journey.kitOnly .toolGrid:first-of-type:not(:last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 #journey.kitOnly .libHead h1 {
   font-size: 24px;
 }
-#journey.kitOnly #tiles > div.toolGrid:nth-child(2) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (min-width: 1100px) {
+  #journey.kitOnly .toolGrid:not(.dailyTools) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #journey.kitOnly .tool {
+    gap: 8px;
+    padding: 10px;
+    text-align: left;
+  }
+  #journey .quickTools {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  #journey .quickItem {
+    grid-column: span 3;
+  }
+  #journey .quickItem:nth-child(n+5) {
+    grid-column: span 4;
+  }
+}
+@media (min-width: 901px) and (max-width: 1099px) {
+  #journey .quickItem:last-child:nth-child(3n+1) {
+    grid-column: 1/-1;
+  }
 }
 #journey .snapHeading {
   display: flex;
@@ -576,8 +590,8 @@
   margin-top: 0;
 }
 @media (max-width: 720px) {
-  #journey.kitOnly #tiles > div.toolGrid:nth-child(2) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  #journey.kitOnly .tool:last-child:nth-child(odd) {
+    grid-column: 1/-1;
   }
   .snapHeading h2 {
     font-size: 16px;

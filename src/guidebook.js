@@ -463,59 +463,6 @@ const Book = (() => {
       .replace(/^(?:闪光|异色|#)\s*/, '')
       .replace(/^0+(?=\d)/, '')
   const sources = new Map(D.chapters.map((c) => [+c.chapterNo, c]))
-  const habitats = new Map(
-    D.dex.map((m) => [
-      m.id,
-      m.habitats.flatMap((t) => {
-        const a = /Ch\.(\d+)\s*(.*)/i.exec(t)
-        return a ? [{ ch: +a[1], where: a[2], id: m.id }] : []
-      }),
-    ]),
-  )
-  function itinerary(list, reg = '', commonOnly = false) {
-    const regions = new Set(
-      D.chapters.filter((c) => !reg || c.regionZh === region[reg]).map((c) => +c.chapterNo),
-    )
-    const byChapter = new Map()
-    for (const id of list)
-      for (const r of habitats.get(id) || []) {
-        if (reg && !regions.has(r.ch)) continue
-        // A daily rotation is a list of possibilities, never a single stop.
-        if (
-          commonOnly &&
-          ((S.info?.chapter > 0 && r.ch > S.info.chapter) ||
-            /每日轮换|朋友狩猎|赠|剧情|定点|初始|化石|复活|领取|兑换|研究所|NPC|交换|拾取|三选一|二选一|的蛋|仅一次|隐藏初/.test(
-              r.where,
-            ))
-        )
-          continue
-        // For a saved route, prefer any regular habitat over an unknown
-        // day's rotation. Show rotating-only species with their condition.
-        if (/每日轮换|朋友狩猎/.test(r.where)) continue
-        if (!byChapter.has(r.ch)) byChapter.set(r.ch, new Map())
-        const m = byChapter.get(r.ch)
-        m.set(id, [...(m.get(id) || []), r.where])
-      }
-    // Greedy set cover. Prefer the earlier chapter on ties, assign each target only once.
-    const plans = [],
-      left = new Set(list)
-    while (left.size) {
-      let best = 0,
-        items = []
-      for (const [ch, rows] of byChapter) {
-        const add = [...rows].filter(([id]) => left.has(id))
-        if (add.length > items.length || (add.length === items.length && ch < best)) {
-          best = ch
-          items = add
-        }
-      }
-      if (!items.length) break
-      plans.push({ ch: best, items })
-      items.forEach(([id]) => left.delete(id))
-      byChapter.delete(best)
-    }
-    return { plans, other: [...left] }
-  }
   const times = () => TideClock.week().filter((x) => x.at + 3600000 > Date.now())
   const fee = {
     'rare-candy': '神奇糖果',
@@ -1171,9 +1118,7 @@ const Book = (() => {
     caveTags,
     match,
     normalize,
-    habitats,
     sources,
-    itinerary,
     times,
     cost,
     taste,

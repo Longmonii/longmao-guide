@@ -43,6 +43,10 @@
   border: 1px solid #e7d9f2;
   background: linear-gradient(112deg, #f4edfd, #fff5fa);
 }
+/* These six starter sprites have wide transparent margins. */
+#journey .dxRegHead .mon {
+  scale: 1.7;
+}
 #journey .dxSyncText {
   flex: 1;
   min-width: 0;
@@ -146,6 +150,7 @@
   opacity: 0.78;
 }
 #journey .dxRegHead {
+  overflow: clip;
   font-size: 14px;
   min-height: 32px;
 }
@@ -574,15 +579,10 @@
   margin: 4px 0;
 }
 
-/* ── Screen 2: 查图鉴 · 紧凑全图鉴网格 + 右侧详情/路线联动 ── */
+/* 次要图鉴栏 */
 @media (min-width: 851px) {
   #journey[data-mode='dex'].splitView:not(.wideView) .desk {
-    grid-template-columns: minmax(410px, 52%) minmax(360px, 48%);
-  }
-  @media (max-width: 1120px) {
-    #journey[data-mode='dex'].splitView:not(.wideView) .desk {
-      grid-template-columns: minmax(345px, 49%) minmax(0, 51%);
-    }
+    grid-template-columns: clamp(345px, 31vw, 485px) minmax(0, 1fr);
   }
 }
 #journey[data-mode='dex'] .library {
@@ -629,34 +629,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-#journey .dxRouteToggle {
-  padding: 5px 11px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  background: #f2eafb;
-  border: 1px solid #e2d1f3;
-  color: #6c409b;
-  gap: 5px;
-}
-#journey .dxRouteToggle b,
-#journey .dxSheetTabs b {
-  display: inline-block;
-  padding: 0 5px;
-  border-radius: 99px;
-  font-size: 11px;
-  line-height: 1.45;
-  background: #ffffffd9;
-  color: #6c3f9d;
-}
-#journey .dxRouteToggle.on {
-  background: #7851a8;
-  border-color: #7851a8;
-  color: #fff;
-}
-#journey .dxRouteToggle.on b {
-  background: #ffffff2e;
-  color: #fff;
-}
 #journey .dxLookup {
   min-height: 36px;
   height: 36px;
@@ -700,30 +672,15 @@
   font-weight: 750;
   box-shadow: 0 1px 4px #5e337a18;
 }
-#journey .dxAreas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 6px 0 0;
-}
-#journey .dxAreas button {
-  flex: 1;
-  padding: 4px 6px;
-  border-radius: 8px;
-  background: #fff;
-  border: 1px solid #e9ddf0;
-  color: #6b5679;
+#journey .dxOrigin {
+  gap: 3px;
+  padding: 5px;
+  border: none;
+  color: #755e84;
+  font: inherit;
   font-size: 12px;
-  white-space: nowrap;
-}
-#journey .dxAreas button:hover {
-  border-color: #cdb4e3;
-  background: #f7f1fd;
-}
-#journey .dxAreas button.current {
-  background: #7851a8;
-  color: #fff;
-  border-color: #7851a8;
+  background: transparent;
+  cursor: pointer;
 }
 
 /* 紧凑高密度图鉴小卡（48px 1:2 整数缩放像素图） */
@@ -851,7 +808,7 @@
   margin: 0 0 10px;
 }
 
-/* 右侧页眉与精灵详情 / 补图路线面板 */
+/* 右侧页眉与精灵详情 */
 #journey[data-mode='dex']:not([data-panel='dexPlan']) .sheetTitle {
   min-height: 56px;
   padding-block: 8px;
@@ -868,29 +825,6 @@
   font-size: 12px;
   border-radius: 10px;
 }
-#journey .dxSheetTabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  background: #f3edf9;
-  border: 1px solid #e6d9f0;
-  border-radius: 11px;
-}
-#journey .dxSheetTabs button {
-  padding: 4px 9px;
-  border-radius: 8px;
-  font-size: 12px;
-  color: #6f5a7e;
-  gap: 4px;
-}
-#journey .dxSheetTabs button.on {
-  background: #fff;
-  color: #6c3ea0;
-  font-weight: 750;
-  box-shadow: 0 1px 3px #5e337a18;
-}
-
 #journey .dxProfile,
 #journey .dxRoutePage {
   font-size: 13.5px;
@@ -1133,82 +1067,338 @@
   color: #8a7598;
 }
 
-/* 补图路线页紧凑样式 */
-#journey .dxCopyBtn {
-  padding: 5px 10px;
+/* 计划入口与地图路线 */
+#journey .sheetTitle > .headAction.dxLaunch {
+  position: relative;
+  overflow: hidden;
+  min-height: 43px;
+  padding: 8px 18px;
+  gap: 9px;
+  border: 1px solid #773ca3;
+  border-radius: 15px;
+  color: white;
+  background: linear-gradient(112deg, #673eab, #9343ae 65%, #bd538f);
+  box-shadow: 0 3px 0 #582880, 0 6px 15px #973caa35;
+  font-size: 16px;
+  font-weight: 800;
+}
+#journey .dxLaunch svg:first-child {
+  color: #ffea9a;
+  filter: drop-shadow(0 0 4px #ffce4b);
+}
+#journey .dxLaunch:hover { filter: brightness(1.09) }
+#journey .dxLaunch::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(110deg, transparent 30%, #fff5, transparent 70%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #journey .dxLaunch::after { animation: dxGlint 3.5s ease 2 }
+}
+@keyframes dxGlint {
+  36%, 100% { transform: translateX(110%) }
+}
+#journey .dxMobileOnly { display: none }
+#journey .dxCopyBtn,
+#journey .dxMobileOnly {
+  padding: 6px 10px;
+  border-radius: 10px;
   font-size: 12px;
-  border-radius: 9px;
 }
-#journey .dxRouteIntro {
-  padding: 10px 12px;
-  border-radius: 14px;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-#journey .dxRouteIntro strong {
-  display: block;
-  font-size: 13px;
-  color: #4b355c;
-}
-#journey .dxRouteIntro small {
-  font-size: 12px;
-  margin-top: 2px;
-}
-#journey .dxRouteKind {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 9px;
-  background: #ffffffc9;
-  border: 1px solid #e4d6f0;
-  flex: none;
-}
-#journey .dxRouteKind button {
-  padding: 4px 8px;
-  font-size: 11.5px;
-  border-radius: 7px;
-  color: #705b7e;
-}
-#journey .dxRouteKind button.on {
-  background: #7851a8;
-  color: #fff;
-}
-#journey .dxChapterRow {
-  padding: 8px 12px;
-  gap: 10px;
-}
-#journey .dxChapterRow:last-child,
-#journey .dxStop:last-child .row {
-  border-bottom: 0;
-}
-#journey .dxMiniStack {
-  display: inline-flex;
+#journey .dxPlanTools,
+#journey .dxMapTools,
+#journey .dxChoices,
+#journey .dxLapInfo,
+#journey .dxLapCount,
+#journey .dxTarget {
+  display: flex;
   align-items: center;
-  flex: none;
-}
-#journey .dxMiniStack img + img {
-  margin-left: -7px;
-}
-#journey .dxStop {
-  padding: 0 8px 0 11px;
   gap: 7px;
-  border-bottom: 1px solid #f3ecf6;
 }
-#journey .dxStop:last-child {
-  border-bottom: 0;
+#journey .dxPlanTools,
+#journey .dxMapTools {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 11px;
 }
-#journey .dxStop .row {
-  padding: 6px 2px;
-  border-bottom: 0;
+#journey .dxSpeed {
+  font-size: 12px;
+  color: #735e83;
+  margin: 2px 0 10px;
+  line-height: 1.6;
+}
+#journey .dxSpeed b { color: #704497 }
+#journey .dxLapInfo > span { line-height: 1.65 }
+#journey .dxLapInfo .dxPick { flex-shrink: 0 }
+#journey .dxRoutePage .dxSelect {
+  font: inherit;
+  font-weight: 650;
+  font-size: 13px;
+  color: #5a426d;
+  padding: 7px 9px;
+  border: 1px solid #e0d5eb;
+  border-radius: 10px;
+  background: white;
+  min-height: 34px;
+  cursor: pointer;
+}
+#journey .dxChoices {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #efe8f7;
+}
+#journey .dxChoices button {
+  padding: 6px 16px;
+  color: #735986;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+#journey .dxChoices button[aria-pressed=true] {
+  background: #7547aa;
+  color: white;
+  box-shadow: 0 2px 4px #502d8626;
+}
+#journey .dxMapTools .dxChoices {
+  flex: 1 1 385px;
+  padding: 0;
+  gap: 5px;
+  background: none;
+}
+#journey .dxMapTools button {
+  flex: 1;
+  padding: 6px 3px;
+  border: 1px solid #e8deed;
+  background: #fff;
+  font-size: 13px;
+  border-radius: 9px;
+}
+#journey .dxMapTools button[aria-pressed=true],
+#journey .dxChoices button[aria-pressed=false]:hover {
+  background: #f2e7ff;
+  border-color: #b78ade;
+  color: #7134a6;
+}
+#journey .dxMapTools .dxMap { flex: 1 0 188px; max-width: 100%; justify-content: space-between }
+#popup .dxPicker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
   gap: 8px;
 }
-#journey .dxStop .tick {
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
+#popup .dxPicker.routeMap {
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  max-height: 58dvh;
+  overflow: auto;
 }
-#journey .dxStopGroup.is-done {
-  opacity: 0.72;
+#popup .dxPicker button {
+  background: #faf6ff;
+  border: 1px solid #e8dcf4;
+  color: #62407d;
+  border-radius: 11px;
+  font-size: 13px;
+  padding: 10px;
+  gap: 6px;
+}
+#popup .dxPicker.routeMap button { justify-content: space-between; text-align: left }
+#popup .dxPicker small { white-space: nowrap; color: inherit; opacity: .86 }
+#popup .dxPicker button:hover { border-color: #b391d7 }
+#popup .dxPicker button.on { color: white; background: #7646a7 }
+
+#journey .dxPreview {
+  color: #955329;
+  font-size: 13px;
+  margin: 6px 0;
+}
+#journey .dxPreview button,
+#journey .dxPlanTools .quiet { font-size: 13px; padding: 2px 3px }
+#journey .dxEstimate {
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 8px 0 13px;
+  color: #786680;
+}
+#journey .dxEstimate summary,
+#journey .dxLap > summary {
+  cursor: pointer;
+  list-style: none;
+}
+#journey .dxEstimate summary::-webkit-details-marker,
+#journey .dxLap > summary::-webkit-details-marker { display: none }
+#journey .dxEstimate summary,
+#journey .dxMoreTargets summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#journey .dxMoreTargets summary {
+  color: #78539b;
+  font-size: 12px;
+  justify-content: center;
+  cursor: pointer;
+  margin-top: 7px;
+  list-style: none;
+}
+#journey .dxMoreTargets summary::-webkit-details-marker { display: none }
+#journey .dxMoreTargets[open] summary { margin-bottom: 7px }
+#journey .dxMoreTargets[open] svg { transform: rotate(180deg) }
+#journey .dxEstimate p { margin: 5px 0 }
+#journey .dxLap {
+  margin: 0 0 12px;
+  border-radius: 18px;
+  border: 1px solid #e8deeb;
+  background: #fff;
+  box-shadow: 0 2px 4px #58287307;
+  overflow: hidden;
+}
+#journey .dxLap[open] {
+  border-color: #c9a9e6;
+  box-shadow: 0 4px 14px #653e9712;
+}
+#journey .dxLap > summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto minmax(105px, 18%) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  color: #49345f;
+}
+#journey .dxLap > summary:hover { background: #fbf8ff }
+#journey .dxEstimate + .dxLap > summary {
+  color: #fff;
+  background: radial-gradient(ellipse at 85% 115%, #b566ae 0, transparent 55%), linear-gradient(105deg, #573786, #8649b1);
+}
+#journey :is(.dxLap, .dxEstimate)[open] > summary > svg { transform: rotate(180deg) }
+#journey .dxIndex {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #f1eafa;
+  color: #7546a2;
+  font-size: 18px;
+  font-weight: 850;
+}
+#journey .dxEstimate + .dxLap .dxIndex {
+  background: linear-gradient(135deg, #fff6d1, #ffd382);
+  color: #61396c;
+}
+#journey .dxLap > summary small {
+  color: inherit;
+  opacity: .82;
+  font-size: 12px;
+  display: block;
+  margin-bottom: 3px;
+}
+#journey .dxLap > summary strong { font-size: 18px; line-height: 1.3 }
+#journey .dxLapCount {
+  font-size: 14px;
+  font-weight: 750;
+  color: #a33f72;
+  gap: 5px;
+}
+#journey .dxEstimate + .dxLap .dxLapCount { color: #ffe9a5 }
+#journey .dxLapTime { text-align: right }
+#journey .dxLapBody { padding: 10px 17px 15px }
+#journey .dxLapInfo {
+  justify-content: space-between;
+  margin-bottom: 7px;
+  color: #756382;
+  font-size: 12.5px;
+}
+#journey .dxMapTotal .quiet {
+  padding: 2px 5px;
+  font-size: 12px;
+  gap: 2px;
+}
+#journey .dxMapTotal {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: -3px 0 8px;
+  font-size: 12px;
+  color: #796785;
+}
+#journey .dxPick,
+#journey .dxPicked {
+  flex: none;
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-size: 12px;
+  background: #f4eafa;
+  color: #723fa0;
+}
+#journey .dxPicked { background: #ecf7ef; color: #327254 }
+#journey .dxTargets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 5px;
+}
+#journey .dxTarget {
+  background: #faf8fc;
+  border-radius: 10px;
+  padding: 2px 5px;
+  gap: 2px;
+}
+#journey .dxTarget:hover { background: #f3eafa }
+#journey .dxTargetName {
+  flex: 1;
+  justify-content: flex-start;
+  padding: 0;
+  gap: 4px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: #503b60;
+}
+#journey .dxTargetName small {
+  font-size: 10.5px;
+  display: block;
+  color: #7e688e;
+}
+#journey .dxTargets:has(.tick) { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)) }
+#journey .dxTarget .tick { width: 20px; height: 20px; font-size: 12px; padding: 0 }
+#journey .dxTarget .quiet { padding: 4px }
+#journey .dxOtherTitle { font-size: 14px; margin: 18px 0 8px }
+
+@media (max-width: 850px) {
+  #journey .dxMobileOnly { display: inline-flex }
+  #journey[data-mode=dex] .sheet { container-type: inline-size }
+}
+@container (max-width: 650px) {
+  #journey .dxLap > summary {
+    grid-template-columns: auto 1fr auto auto;
+    gap: 6px 9px;
+    padding: 12px;
+  }
+  #journey .dxLapName { grid-column: 2 / 4 }
+  #journey .dxLap > summary > svg { grid-area: 1 / 4 }
+  #journey .dxIndex { width: 34px; height: 34px; font-size: 15px; border-radius: 11px }
+  #journey .dxLapCount { grid-column: 1 / 3 }
+  #journey .dxLapTime { grid-column: 3 / 5 }
+  #journey .dxLap > summary .dxLapTime small { display: inline; margin-right: 5px }
+  #journey .dxLap > summary strong { font-size: 16px }
+  #journey .dxLapBody { padding: 9px }
+  #journey .dxLapInfo { font-size: 11.5px }
+  #journey .dxChoices button { padding: 5px 9px; font-size: 13px }
+  #journey .dxMapTools button { padding-inline: 2px; font-size: 12px }
+  #journey .dxMapTools .dxChoices { gap: 3px }
+  #journey .dxTargets:has(.tick) { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) }
+  #journey[data-mode=dex]:not([data-panel=dexPlan]) .sheetTitle > i { display: none }
+}
+@container (max-width: 440px) {
+  #journey[data-mode=dex] .sheetTitle .dxBackPlan { font-size: 12px; padding: 5px }
+  #journey[data-mode=dex] .sheetTitle :is(.dxCopyBtn,.dxMobileOnly) svg { display: none }
+  #journey[data-mode=dex] .sheetTitle :is(.dxCopyBtn,.dxMobileOnly) { padding-inline: 6px }
+  #journey .dxEstimate { font-size: 11px }
+  #journey .dxRoutePage .dxSelect { padding: 6px; font-size: 12px }
+  #journey .sheetTitle > .headAction.dxLaunch { padding: 7px 10px; gap: 5px; font-size: 14px }
 }
 
 /* 响应式适配 */
@@ -1291,9 +1481,7 @@
   #journey[data-mode='dex'] .library {
     padding: 11px 12px 26px;
   }
-  #journey .dxSheetTabs svg {
-    display: none;
-  }
+
 }
 @media (max-width: 480px) {
   #journey .dxGrid.tiles {
@@ -1307,12 +1495,99 @@
     flex-wrap: wrap;
     padding: 9px 11px;
   }
-  #journey .dxRouteIntro {
-    flex-wrap: wrap;
-  }
+
 }
 @media (max-width: 350px) {
   #journey .dxGrid.tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Single-species wild tracking */
+#journey .dxNext,
+#journey .dxHuntHead,
+#journey .dxHuntGoal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#journey .dxNext {
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 750;
+  color: #774092;
+  margin: 7px 0;
+}
+#journey .dxNext small { color: #846b8d; font-weight: 500 }
+#journey .dxTargets:has(.dxAim) { grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr)) }
+#journey .dxTarget .dxAim {
+  border: 0;
+  padding: 6px;
+  border-radius: 8px;
+  color: #8652ae;
+  background: #f0e7fb;
+}
+#journey .dxTarget .dxAim:hover { background: #7842ac; color: white }
+#journey .dxHunt {
+  background: linear-gradient(110deg, #fff5db, #fff8ef 47%, #f7edff);
+  padding: 12px 18px 16px;
+  border: 1px solid #eed6b2;
+  border-radius: 18px;
+  margin: 10px 0;
+  line-height: 1.6;
+  font-size: 14px;
+  color: #4d365a;
+}
+#journey .dxHuntHead > div { flex: 1 }
+#journey .dxHuntHead strong { font-size: 19px }
+#journey .dxHunt small { display: block; font-size: 12px; color: #79607a }
+#journey .dxHunt p { margin: 4px 0 7px }
+#journey .dxHuntGoal { flex-wrap: wrap; margin: 9px 0 4px; color: #703b9d }
+#journey .dxHuntGoal b { font-size: 21px; font-variant-numeric: tabular-nums }
+#journey .dxHuntGoal span { font-size: 12px; font-weight: 700; padding: 3px 8px; background: #fff; border-radius: 12px }
+#popup #dxFindWild {
+  width: 100%;
+  font: inherit;
+  padding: 10px;
+  border: 1px solid #dfcdea;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+#popup .dxWildList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 6px;
+  max-height: 53vh;
+  overflow: auto;
+}
+#popup .dxWildList button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  background: #faf6fd;
+  border: 0;
+  border-radius: 10px;
+  padding: 5px;
+  text-align: left;
+  color: #503b60;
+}
+#popup .dxWildList button:hover { background: #f1e5ff }
+#popup .dxWildList small { display: block; font-size: 11px; color: #81648d }
+@media (max-width: 520px) {
+  #journey .dxTargets:has(.dxAim) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #journey .dxHunt { padding: 12px }
+  #journey .dxTarget .dxAim { padding: 4px }
+  #journey .dxTargetName { min-width: 0 }
+  #journey .dxTargetName img { flex-shrink: 1 }
+}
+#journey .dxHunt .dxEarlier {
+  background: #ffffffb3;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: #725129;
+  margin-top: 10px;
+}
+#journey .dxHuntFoot { display: flex; align-items: center; gap: 8px; margin-top: 10px }
+#journey .dxHuntFoot button { flex-shrink: 0; margin-left: auto }
+#journey .dxHunt summary { font-size: 12px; cursor: pointer; color: #724497; margin-top: 6px }
