@@ -14,36 +14,36 @@ const Site = (() => {
     forget()
     current = save ? { save, friendsCache, dayfile } : null
   }
-  let rules = null,
-    mine = null
-  async function chooseRules() {
-    if (rules) return true
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = '.js'
-    const file = await new Promise((resolve) => {
-      input.onchange = () => resolve(input.files[0])
-      input.oncancel = () => resolve(null)
-      input.click()
-    })
-    if (!file) return false
-    const wrong = () => {
-      alert('请选择 PokeCatch 0.6.41 版的 app.js 文件。文件仅用于当前标签页。')
-      return false
+  // Read a raw storage value, a JSON string exported by DevTools, or one
+  // complete three-key export. Blank optional fields never reuse old data.
+  function readImport([main, cards, calendar]) {
+    const parse = (v, label) => {
+      try {
+        for (let i = 0; i < 2 && typeof v === 'string'; i++) v = JSON.parse(v.trim() || 'null')
+        return v ?? null
+      } catch {
+        throw Error(label + '的 JSON 不完整')
+      }
     }
-    return (await verify(file)) || wrong()
+    const raw = parse(main, '主存档')
+    const save = parse(raw?.['gachamon-save-v1'] ?? raw?.save ?? raw, '主存档')
+    const wrapped = raw !== save
+    const friends = parse(cards?.trim() || (wrapped ? raw.friendsCache ?? raw.friends ?? raw['pokecatch-cloud-friends'] : null), '好友卡')
+    const day = parse(calendar?.trim() || (wrapped ? raw.dayfile ?? raw.day ?? raw['pokecatch.dayfile'] : null), '活动日历')
+    if (!save?.adv && save?.lastTick == null && save?.mons?.length) {
+      if (friends || day) throw Error('搭配好友卡或日历需要完整存档')
+      return { box: save }
+    }
+    if (!save?.adv || typeof save.adv !== 'object' || !Number.isSafeInteger(save.lastTick) || save.lastTick <= 0)
+      throw Error('请检查主存档')
+    if (friends != null && (!Array.isArray(friends.friends) || !Number.isSafeInteger(friends.at) || friends.at <= 0))
+      throw Error('请检查好友卡，或留空')
+    if (day != null && ((day.v != null && day.v !== 1) ||
+      ![day.bloc, day.candy, day.raids, day.mega, day.megaNext].some(x => x && typeof x === 'object')))
+      throw Error('请检查活动日历，或留空')
+    return { save, friends, day }
   }
-  async function verify(file) {
-    if (file.size > 6e6) return false
-    const sum = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
-    if (
-      Array.from(new Uint8Array(sum), (b) => b.toString(16).padStart(2, '0')).join('') !==
-      'b24eef46296f786b553799317c35bab96ca95d9cb3f69efde312d363ecf2bde9'
-    )
-      return false
-    rules = file
-    return true
-  }
+  let mine = null
   // Only the projected Box is persisted. Raw data stays in this tab for
   // calculations which need it and is released on replacement or clear.
   async function syncGame(result) {
@@ -52,7 +52,6 @@ const Site = (() => {
     if (!data?.save?.adv || !data.save.lastTick)
       throw Error(result?.error || '未读到完整进度，请先打开游戏。')
     const view = Live.projectFull(data.save, data.friends, data.day)
-    if (data.rules && !rules) await verify(new File([data.rules], 'app.js'))
     if (!Book.commit(view, '本机存档')) return false
     accept(data.save, data.friends, data.day)
     return true
@@ -64,7 +63,6 @@ const Site = (() => {
   function localTool(tool, options, tick, progress) {
     if (!current || tick !== current.save.lastTick) throw Error('请重新导入完整存档。')
     const extra = ['eggs', 'rest'].includes(tool)
-    if (extra && !rules) throw Error('请先选择 0.6.41 版 app.js。')
     return new Promise((resolve, reject) => {
       const worker = extra ? new Worker('work/rules.js', { type: 'module' }) : new Worker('work/tools.js')
       function stop(e, value) {
@@ -84,7 +82,7 @@ const Site = (() => {
         stop(data.error ? Error(data.error) : null, data.value)
       }
       worker.onerror = () => stop(Error('计算失败，请刷新重试。'))
-      worker.postMessage({ save: current.save, tool, options, file: extra ? rules : null })
+      worker.postMessage({ save: current.save, tool, options })
     })
   }
   const mineError = (label = '派遣进度已变化，请重新同步。') => ({ state: 'error', label })
@@ -190,7 +188,7 @@ const Site = (() => {
       })
     }
     try {
-      worker.postMessage({ ...current, tool: 'mine', file: rules })
+      worker.postMessage({ ...current, tool: 'mine' })
     } catch {
       stop(mineError())
     }
@@ -198,8 +196,8 @@ const Site = (() => {
   }
   function mineJob(action, headers) {
     if (action === 'start') {
-      if (!current || !rules || +headers['X-Snapshot'] !== current.save.lastTick)
-        return mineError('请导入完整存档和本地游戏文件。')
+      if (!current || +headers['X-Snapshot'] !== current.save.lastTick)
+        return mineError('请重新导入完整存档。')
       mine?.cancel()
       mine = null
       try {
@@ -219,13 +217,12 @@ const Site = (() => {
   return {
     publicPage,
     syncGame,
+    readImport,
     forget,
     accept,
     localTool,
     previewRest,
     mineJob,
-    chooseRules,
-    hasRules: () => !!rules,
     ready: () => !!current,
   }
 })()

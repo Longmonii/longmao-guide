@@ -1695,6 +1695,7 @@
         '<div class="ugRiskNote" role="note">至尊晶洞推演会预读后续掉落。</div>'
       if (!l) return heading + `<div class="page" id="app">${nav}${risk}${emptyBox()}</div>`
       const full =
+        (!Site.publicPage || Site.ready()) &&
         ['Chrome 本机', '本机存档'].includes(read('live', null)?.source) &&
         l.tick > 0 &&
         l.seq?.length === S.box?.mons?.length
@@ -1702,7 +1703,7 @@
       if (!full) {
         return (
           heading +
-          `<div class="page" id="app">${nav}${risk}${bays}<div class="mrMissing">当前仅有精简 Box，至尊晶洞推演需要同步完整进度或导入完整存档 JSON。` +
+          `<div class="page" id="app">${nav}${risk}${bays}<div class="mrMissing">请同步或导入完整存档，才能推演本次地下路线。` +
           b(Site.publicPage ? '同步 Box' : '同步本机 Box', Site.publicPage ? 'sync' : 'localSync', 'primary') +
           b('导入存档 JSON', 'file', 'chip') +
           '</div></div>'
@@ -3609,48 +3610,99 @@
       flash('未能清除，请检查本机服务')
     }
   }
-  async function importFile(f) {
-    if (!f) return
-    try {
-      if (f.size > 30e6) throw Error('文件过大')
-      const raw = await f.text(),
-        v = JSON.parse(raw)
-      const full = !!(v.adv && v.lastTick)
-      let data
-      if (full) {
-        if (!(await window.syncNotice.allowImport())) return
-        if (Site.publicPage) data = Live.projectFull(v)
-        else {
-          const response = await fetch('/snapshot-import', {
-            method: 'POST',
-            cache: 'no-store',
-            headers: { 'X-Tide': 'manual-box', 'X-Min-Tick': String(S.info?.tick || 0) },
-            body: raw,
-          })
-          data = await response.json()
-          if (!data.info) throw Error(data.error || '无法读取完整存档')
-        }
-      } else data = { box: Engine.parseBox(raw) }
-      if (B.commit(data, full ? '本机存档' : '手动导入')) {
-        if (Site.publicPage) Site.accept(full ? v : null)
-        // A valid import replaces a failed tab sync. Do not leave the
-        // underground worker blocked by the previous attempt's status.
-        lastError = ''
-        readMineState()
-        window.personalCaves?.forget()
-        refresh()
-        flash('已导入 ' + S.members.length + ' 只')
+  async function importData({ save: main, friends, day, box }) {
+    let data
+    if (main) {
+      if (!(await window.syncNotice.allowImport())) return false
+      if (Site.publicPage) data = Live.projectFull(main, friends, day)
+      else {
+        const response = await fetch('/snapshot-import', {
+          method: 'POST',
+          cache: 'no-store',
+          headers: { 'X-Tide': 'manual-box', 'X-Min-Tick': String(S.info?.tick || 0) },
+          body: JSON.stringify({ save: main, friendsCache: friends, dayfile: day }),
+        })
+        data = await response.json()
+        if (!data.info) throw Error(data.error || '无法读取完整存档')
       }
-    } catch (e) {
-      flash('导入失败 · ' + e.message)
-    }
+    } else data = { box: Engine.parseBox(JSON.stringify(box)) }
+    if (!B.commit(data, main ? '本机存档' : '手动导入')) return false
+    if (Site.publicPage) Site.accept(main, friends, day)
+    lastError = ''
+    readMineState()
+    window.personalCaves?.forget()
+    refresh()
+    flash('已导入 ' + S.members.length + ' 只' + (box ? ' · 仅精简 Box' : ''))
+    return true
   }
   function file() {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = '.json'
-    input.onchange = () => importFile(input.files[0])
-    input.click()
+    const fields = [
+      ['主存档', 'gachamon-save-v1', '配队、捕获、孵蛋和地下通道都需要它。'],
+      ['好友卡', 'pokecatch-cloud-friends', '留空只用存档里已有的借员。'],
+      ['活动日历', 'pokecatch.dayfile', '留空可能缺糖果属性、方块首领和每日或周二团战名单。'],
+    ]
+    modal('导入存档', '<div class="saveFields">' + fields.map(([title, key, hint], i) =>
+      `<section><div><label for="json${i}">${title}</label><small>${i ? '选填' : '必填'}</small>
+      <button type="button" class="bare">选择文件</button></div>
+      <textarea rows="1" id="json${i}" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" aria-describedby="hint${i}" placeholder="粘贴 ${key}"></textarea>
+      <small id="hint${i}">${hint}</small></section>`).join('') +
+      '<footer><small role="status">仅在本机计算</small><button type="button" class="primary" disabled>确认导入</button></footer></div>', 'importBox')
+    const form = pop.querySelector('.saveFields')
+    const submit = form.querySelector('footer button')
+    const status = form.querySelector('[role=status]')
+    const slots = [...form.querySelectorAll('textarea')]
+    const values = ['', '', '']
+    const update = (message = '') => {
+      status.textContent = message || '仅在本机计算'
+      status.classList.toggle('bad', !!message)
+      submit.disabled = !values[0]
+    }
+    slots.forEach((input, i) => {
+      const choose = input.previousElementSibling.querySelector('button')
+      function set(raw, filename) {
+        values[i] = raw.trim()
+        const filled = !!values[i]
+        if (filename || !raw) input.value = ''
+        input.placeholder = filename || '粘贴 ' + fields[i][1]
+        input.classList.toggle('filled', filled)
+        choose.textContent = filled ? '清空' : '选择文件'
+        update()
+      }
+      input.oninput = () => set(input.value)
+      input.onpaste = e => {
+        const raw = e.clipboardData?.getData('text/plain')
+        if (!raw) return
+        e.preventDefault()
+        set(raw, raw.trim() ? '已粘贴 · ' + fields[i][1] : '')
+      }
+      choose.onclick = () => {
+        if (values[i]) return set('')
+        const picker = document.createElement('input')
+        picker.type = 'file'
+        picker.accept = '.json,.txt'
+        picker.onchange = async () => {
+          const f = picker.files[0]
+          if (!f) return
+          if (f.size > 30e6) return update('文件过大')
+          try { set(await f.text(), f.name) } catch { update('无法打开文件') }
+        }
+        picker.click()
+      }
+    })
+    pop.addEventListener('close', () => {
+      values.fill('')
+      form.remove()
+    }, { once: true })
+    submit.onclick = async () => {
+      submit.disabled = true
+      try {
+        if (values.join('').length > 30e6) throw Error('文件过大')
+        if (await importData(Site.readImport(values))) pop.close()
+        else update()
+      } catch (e) {
+        update(e.message)
+      }
+    }
   }
   function download() {
     const a = document.createElement('a')

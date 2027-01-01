@@ -47,7 +47,7 @@
         return `<li class="${i === 0 ? 'rest-hit-next' : ''}">
       <small>${i === 0 ? firstLabel : '第 ' + (i + 1) + ' 次命中'}</small>
       <b>第 ${api.esc(hit)} 球</b>
-      <span>${i === 0 ? '还差 ' + api.esc(hit) + ' 球' : '间隔 +' + api.esc(gap) + ' 球'}${approxMs ? ' · 约 ' + duration(approxMs) : ''}</span>
+      <span>${i === 0 ? '还差 ' + api.esc(hit) + ' 球' : '间隔 +' + api.esc(gap) + ' 球'}${approxMs ? ' · 按均速约 ' + duration(approxMs) : ''}</span>
     </li>`
       })
       .join('')
@@ -55,7 +55,7 @@
   }
   function shinySequenceBlock(hits, secondsPerWin, api, folded = false) {
     if (!Array.isArray(hits) || !hits.length) return ''
-    const note = `<p class="rest-seq-note">所有常规异色定点神兽、世界首领普通与异色阿尔宙斯（固定 1% 球率），以及未满 250 球保底前的周二传说超级团体战（普通初捕与异色，满 250 球后每球 +0.1% 递增保底）共用同一条首领投球序列，换目标不会重置进度。普通定点神兽与章节超级团战每投 1 球也会将该序列推进 1 步。</p>`
+    const note = `<p class="rest-seq-note">异色定点、阿尔宙斯和周二超传按基础球率 1% 计算。普通和异色共用同一条首领投球序列，切换目标不会重置。</p>`
     const list = renderHitList(hits, secondsPerWin, '下次 1% 命中', api)
     if (folded) {
       return `<details class="rest-seq rest-seq-fold">
@@ -74,7 +74,7 @@
   }
   function normalSequenceBlock(hits, secondsPerWin, api, folded = false) {
     if (!Array.isArray(hits) || !hits.length) return ''
-    const note = `<p class="rest-seq-note">所有初次挑战的普通定点神兽（含带前置野外路段的普通神兽，基础球率 3/255 ≈ 1.18%）共用同一条首领投球序列，换打其他普通神兽不会重置进度。若对同一只普通神兽累计失败满 250 球，后续每球额外 +0.1% 保底还会比基础球位更早命中。</p>`
+    const note = `<p class="rest-seq-note">普通定点按基础球率 3/255 计算。树果和保底可能让实际命中提前，请看上方的当前挑战。</p>`
     const list = renderHitList(hits, secondsPerWin, '下次普通命中', api)
     if (folded) {
       return `<details class="rest-seq rest-seq-fold">
@@ -161,9 +161,9 @@
         <div><small>${modeLabel(r)}</small><h2>${api.esc(api.name(r.id))}</h2></div>
        </div>
        <div class="rest-outcome">
-        <small>当前阵容预计抓到 · 实时模拟中</small>
+        <small>当前阵容预计抓到 · 模拟中</small>
         <h3 data-duration>模拟战斗中…</h3>
-        <small data-rest-phase>${api.esc(r.phase || '正在加载离线战斗引擎…')}</small>
+        <small data-rest-phase>${api.esc(r.phase || '正在模拟离线战斗…')}</small>
         <div class="rest-prog"><i data-rest-bar style="width:${Math.max(4, r.percent || 4)}%"></i></div>
        </div>
      </div>
@@ -187,7 +187,7 @@
     const projected = !caught && r.estimatedMs > 0
     const pace = sample && r.secondsPerWin > 0 ? duration(r.secondsPerWin * 1000) : null
     const seqPace =
-      sample && r.secondsPerWin > 0 && (!r.priorTries || r.priorTries < 250) ? r.secondsPerWin : 0
+      !caught && sample && r.secondsPerWin > 0 && !r.priorTries ? r.secondsPerWin : 0
     const played = r.battles ?? r.throws + r.defeats
     const estimate = projected && sample && r.winRate > 0 ? played + Math.ceil(remain / r.winRate) : null
     const clock = caught
@@ -201,7 +201,7 @@
             : '暂无法估算'
     const count = caught ? played + ' 场' : estimate ? '约 ' + estimate + ' 场' : '—'
     const note = caught
-      ? '估算时刻 · 预计 ' + stamp(r.at) + ' 命中（保持离线）'
+      ? '逐场推演 · 预计 ' + stamp(r.at) + ' 命中（保持离线）'
       : closed
         ? projected
           ? r.throws > 0

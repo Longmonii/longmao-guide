@@ -286,7 +286,6 @@
       if (action === 'adjust') return adjust(+target.closest('.pmTrip').dataset.trip, +target.dataset.start)
       if (action === 'restore') return adjust()
       if (action === 'enable') {
-        if (Site.publicPage && !(await Site.chooseRules())) return
         enabled = true
         if (window.islandBridge) islandBridge.refreshMine(true)
         else begin()
@@ -576,7 +575,7 @@
         '<div><h2>至尊晶洞 · 存档推演</h2><small>按当前存档序号逐趟推演至尊晶洞落层与并发排班（页面未刷新前保留推演结果）。</small></div><div class="pmButtons">' +
         button(
           'enable',
-          Site.publicPage && !Site.hasRules() ? '选择 0.6.41 版 app.js 并开始推演' : '开始至尊推演',
+          '开始至尊推演',
           'pmRefresh',
         ) +
         '</div></div>'

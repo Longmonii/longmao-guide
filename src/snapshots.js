@@ -52,9 +52,7 @@
         ? '直连仅同步 Box，请选用完整存档。'
         : '需要完整存档'
     const next =
-      Site.publicPage && ok && ['eggs', 'rest'].includes(key) && !Site.hasRules()
-        ? '<button class="primary" data-run-snapshot>选择 0.6.41 版 app.js 并计算</button>'
-        : Site.publicPage && !ok
+      Site.publicPage && !ok
           ? action('同步 Box', 'sync') + action('导入存档','file','chip')
           : ok
             ? '<button class="primary" type="button" data-run-snapshot>用这份存档计算</button>'
@@ -132,14 +130,7 @@
     }
     if (report) return start()
     const btn = root.querySelector('[data-run-snapshot]')
-    if (btn)
-      btn.onclick = async () => {
-        if (Site.publicPage && ['eggs', 'rest'].includes(key)) {
-          const fast = key === 'rest' ? Site.previewRest?.(info.tick) : null
-          if ((!fast || fast.status === 'pending') && !(await Site.chooseRules())) return
-        }
-        start()
-      }
+    if (btn) btn.onclick = () => start()
   }
   window.SnapshotTools = { list, registered, register, panel, mount }
 })()
