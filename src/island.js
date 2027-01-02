@@ -143,6 +143,7 @@
     raid: '团体战',
     day: '今日攻略',
     ledger: '神兽配队',
+    league: '精英联盟',
     ranks: '精灵评分',
     grow: '培养计划',
     swap: '交换推荐',
@@ -208,6 +209,7 @@
     },
     candy: {},
     bloc: {},
+    league: { scope: 'ready' },
     tower: {},
   }
   let caveTab = 'dispatch',
@@ -444,6 +446,7 @@
       header(
         '神兽对战',
         '<nav class="lgTools" aria-label="神兽工具">' +
+          headAction('medal', '精英联盟', 'go:league') +
           headAction('shine', '神兽追闪', 'go:legends') +
           (SnapshotTools.registered('rest') ? headAction('timer', '捕获预测', 'go:rest') : '') +
           headAction('bolt', '自选试阵', id ? 'arenaBoss:' + id + ':' + tier : 'go:arena') +
@@ -599,11 +602,72 @@
  <div class="userBar">${window.handbookReader?.outdated ? b('更新助手', 'getUpdate', 'readerUpdate chip') : ''}${b(ic('box', 18) + '<span>Box' + (S.box ? ' <strong>' + S.members.length + '</strong>' : '') + '</span>', 'go:box', 'boxBtn', '我的 Box')}
  ${b(ic('sync', 18) + '<span>同步</span>', 'sync', 'syncBtn', readyToSync ? '正在同步' : '同步 Box')}</div></header>`
   }
+  const helpText = {
+    caves: '同步后先看还剩几趟、哪些队伍将返程。比较同一批空位的换洞净收益，再决定是否花碎片。游戏里换完主题请先保存并同步，旧派遣方案随之更新。',
+    candy: '选择游戏今天显示的属性，再选奖励层数。先试免培养队，比较到达率和缺少的材料。地下在途的成员要等返程后才能按计划上场。',
+    bloc: '核对首领和口味，再选要冲的阶段。看模拟到达率和每个成员的伤害贡献，调整阵容后再复测。',
+    tower: '先选本周目标层。塔里连续作战会损耗体力，已在挑战中时请按本次阵容查看估算。换队或领完奖励后重新同步。',
+    league: '选择地区和精英阶数，比较整轮通过率和各场表现。先看最容易掉队的关卡，再核对借员、首通奖励和培养成本。',
+    raid: '先在游戏里确认今日地区和首领。若使用重抽，保存后重新同步。团战日期按巴黎时间计算。',
+    weekly: '周二超级团战按巴黎日期开放。普通捕获、精英和异色阶段分开计算，世界首领请先核对当前属性与盾量。',
+    target: '选择普通、精英或异色阶段。胜率优先适合稳过，省时队会把失败与重试计入平均用时。借员可用性按同步时的好友卡判断。',
+    ledger: '点开目标，比较每个阶段的队伍。全名单预演可能包含在途成员，实际出发前切回当前可用并核对借员。',
+    legends: '先选目标再计算。单独规划只用当前 Box，整条收集路线会沿用前一步取得的成员。每次实际捕获后重新同步。',
+    arena: '将推荐队带入试阵，或逐个选人。先保留原练度跑一轮，再单独改动一个站位、口味或禁招，对比同一目标。',
+    nursery: '普通百变怪放专属位，异色百变怪放辅助位才有加成。旧进度进入游戏完成培育屋结算后请重新同步。更换辅助前先检查锁定和未领取产出。',
+    eggs: '查看已在槽位中的蛋与后续批次。改变亲本、辅助或树果后请重新同步，已产出的蛋按产蛋时的条件计算。',
+    swap: '选普通或异色，再选想换入的精灵。分区时看个体获得地和目标的可获得地区。检查挂单占用、家族空位和进化材料后再交换。',
+    offers: '看挂单的到期时间和预计匹配情况。前往游戏取消或完成挂单后，重新同步才会更新名额。',
+    idle: '保存当前冒险队后同步，比较在线和离线一小时的收益。经验糖果按本次金币能购买的数量折算，角色换区后重新计算。',
+    dexPlan: '先查看各地区缺口，再点补全计划按地图选目标。领取限时异色蛋后记得重新同步，避免重复刷图。',
+    route: '每张地图独立估时，默认续用当前侧生效的树果。樱子果会限制常驻遭遇仅出现常见精灵，换果后请重新同步。',
+    mon: '点击头像切换异色。分支对比展示进化前后种族值差异，点具体分支查看属性、招式和道具来源。',
+    box: '同步只读取已保存进度。手册导入仅用于分析，不会覆盖游戏。要恢复游戏进度，请在游戏的设置 › 账号中操作，导入前的进度在原浏览器保留 14 天。',
+    ranks: '综合分在同一口味下加权。分项榜可以选不同口味，比较同一个体时请留意等级、阶数和禁招。',
+    grow: '选择当前与目标练度，先看缺口再决定是否投入。重复培养同一只时，以同步后的实际库存为准。',
+    stones: '按获取来源查看条件。同一个奖池内的多种石头共用次数，不能相加。间隔至少 30 秒再同步可估计刷取速度。',
+    rest: '进入目标战斗并保存后再同步，核对捕获模式、树果和保底。平均时间会受动画和实际胜负影响。',
+    taste: '先筛选想提升的属性，对比当前口味和目标值，再选择停手方案。替换口味后请按新存档重算。',
+    casino: '用当前地区的金币比较两条代币路线。游戏期间的奖品留在原区，换区或结束本局后请重新同步。',
+  }
+
+  function festivalRows(rows) {
+    const label = { ready: '可领取', claimed: '已领取', locked: '待通关', unknown: '待同步' }
+    return rows.map(r => '<div class="fg-' + r.state + '"><strong>' + region[r.key] +
+      '</strong><span>' + label[r.state] + '</span><small>' +
+      (r.missing != null ? '缺 ' + r.missing + ' / ' : '候选 ') + r.total + ' 家族</small></div>').join('')
+  }
+
+  function festivalCard(compact = false) {
+    const f = Live.festivalPlan(S.info)
+    if (!f) return ''
+    const h = Math.ceil((f.end - Date.now()) / 3600000)
+    const time = h > 24 ? '剩 ' + Math.floor(h / 24) + ' 天 ' + h % 24 + ' 小时' : '剩 ' + minutes(f.end)
+    const known = f.ready !== null
+    const summary = known ? (f.claimed === 6 ? '六区已领齐' : f.ready + ' 颗可领 · 已领 ' + f.claimed + '/6') : '每区一颗，最多六颗'
+    return `<section class="festival42${compact ? ' compact' : ''}"><div class="festivalTop">
+      ${sprite(175, 52, true)}<div><strong>二十万训练家 · 异色蛋</strong><small>${summary} · ${time}</small></div>
+      ${b(known ? '领取说明' : '活动详情', 'festivalInfo', 'chip')}</div>
+      ${known && !compact ? '<div class="festivalRegions">' + festivalRows(f.rows) + '</div>' : ''}
+      ${compact && f.ready ? '<p>先到游戏「活动」领蛋，保存并同步后再安排刷图。</p>' : ''}</section>`
+  }
+
+  function festivalDetails() {
+    const plan = Live.festivalPlan(S.info)
+    if (!plan) return flash('本次活动已结束')
+    modal('六区异色蛋', `<div class="guide42">
+      <p>北京时间 1 月 16 日 07:00 截止。每通关一个地区联盟，就能在游戏「活动」页领一颗该区异色蛋。活动期间新通关也算。</p>
+      <div class="festivalRegions">${festivalRows(plan.rows)}</div>
+      <p>游戏优先选择从未拥有过异色的家族，仍可能重复。缺口按候选家族统计，和图鉴缺少的物种数不同。</p>
+      <p>${plan.ready == null ? '同步活动开始后的完整进度，查看领取状态。' : '在游戏内领取后，保存并重新同步即可更新。'}</p>
+      ${b('查看图鉴补全','nav:dex','primary')} ${b('同步进度','sync','chip')}</div>`)
+  }
+
   function header(title, side = '', icon = '', kicker = '') {
     const back = mode !== 'dex' ? '' : panel === 'route'
       ? b(ic('back', 15) + '图鉴补全', 'nav:dex', 'dxBackPlan')
       : panel === 'mon' ? b(ic('back', 15) + '补全计划', 'go:route', 'dxBackPlan') : ''
-    return `<header class="sheetTitle">${back}${icon ? '<i>' + (SnapshotTools.art(icon, 21) || ic(icon, 21)) + '</i>' : ''}<div>${kicker ? '<small>' + kicker + '</small>' : ''}<h2>${title}</h2></div>${side}${mode === 'dex' && panel !== 'dexPlan' ? b(readerButton(), 'reader', 'chip viewSwitch', wideView ? '显示左侧图鉴列表' : '收起左侧列表全宽查看') : ''}</header>`
+    return `<header class="sheetTitle">${back}${icon ? '<i>' + (SnapshotTools.art(icon, 21) || ic(icon, 21)) + '</i>' : ''}<div>${kicker ? '<small>' + kicker + '</small>' : ''}<h2>${title}${helpText[panel] ? b(ic('dex', 15), 'help42', 'help42', '使用指南') : ''}</h2></div>${side}${mode === 'dex' && panel !== 'dexPlan' ? b(readerButton(), 'reader', 'chip viewSwitch', wideView ? '显示左侧图鉴列表' : '收起左侧列表全宽查看') : ''}</header>`
   }
   const spanTime = (t) => {
     const n = Math.max(0, Math.ceil(t))
@@ -887,6 +951,7 @@
     ${savedAction(plans.length)}
     ${l ? b(ic('bolt', 17) + (doing ? '计算中 · ' + doing : queueBatch ? '查看配队' : '一键配队'), 'batch', 'accent', '一键计算日常队伍') : headAction('upload', '导入存档', 'go:box')}</div></div>
      ${!l ? `<div class="connect">${ic('sync', 20)}<div><strong>${S.box ? '更新日常进度' : '同步我的 Box'}</strong><small>${S.box ? '当前仅有精简 Box' : Site.publicPage ? '存档留在当前浏览器' : '仅在点击时读取已保存的进度'}</small></div>${b('同步', 'sync', 'primary')}</div>` : ''}
+    ${festivalCard()}
     <div class="guideTop"><div id="activityList">${pick}</div><div class="eventStack">
      ${r ? `<div class="feature"><div class="fringe"></div><div class="featureText"><small><i></i>${current ? '章节团战 · 进行中' : '下场团战 · ' + hm(s.at)}</small><h2>${r.nameZh}</h2><div>第 ${r.chapter} 章 · ${raidRating(r.megaId) ? fmt(HandbookRatings.grade(raidRating(r.megaId).score), 1) + ' 分 · ' : ''}${current ? '剩 ' + minutes(s.at + 3600000) : minutes(s.at) + '后'}</div><div class="featureBtns"><button class="raidLink" data-do="raidDraft:${r.megaId}">参考配队 ${ic('next', 13)}</button>${headAction('next', '时间表', 'go:raid')}</div></div>${b(sprite(r.megaId, 140), 'mon:' + r.megaId, 'featureBoss')}${s.raids.length > 1 ? b('切换 ' + (s.raids.indexOf(r) + 1) + '/' + s.raids.length, 'switchRaid', 'switchRaid') : ''}</div>` : ''}
     ${raidHome()}</div></div>
@@ -975,13 +1040,14 @@
     if (panel === 'ledger' || (mode === 'map' && panel === 'day' && id)) {
       return { scene: 'hunt', target: id || 382, tier: tier || 6 }
     }
+    if (panel === 'league') return { scene: 'league' }
     if (panel === 'weekly') return globalThis.Weekly?.simContext?.(S) || null
     if (panel === 'candy') {
       const cType = extra.candy.type || S.candy || 'water'
       const stageGoal =
         report?.checkpoint?.stage ||
         extra.candy.stage ||
-        B.candyInfo?.(cType)?.autoStage ||
+        B.candyInfo?.(cType, extra.candy.nowOnly)?.autoStage ||
         50
       return { scene: 'candy', candyType: cType, goalStage: stageGoal }
     }
@@ -1086,7 +1152,7 @@
   }
   function teamCard(set) {
     const index = clickRows.push(set) - 1
-    return `<div class="squad"><div class="inline"><h3>${esc(set.title)}</h3>${b(ic('bolt', 13) + ' 自选测胜率', 'tryTeam:' + index, 'dgTryBtn', '带着这套阵容去自选试阵台替换成员或改禁招测算')}${b(ic('save', 16), 'store:' + index, 'round', '存入队伍夹')}${b(ic('copy', 16), 'copy:' + index, 'round', '复制阵容')}</div>
+    return `<div class="squad"><div class="inline"><h3>${esc(set.title)}</h3>${set.sim?.scene === 'league' ? '' : b(ic('bolt', 13) + ' 自选测胜率', 'tryTeam:' + index, 'dgTryBtn', '带着这套阵容去自选试阵台替换成员或改禁招测算')}${b(ic('save', 16), 'store:' + index, 'round', '存入队伍夹')}${b(ic('copy', 16), 'copy:' + index, 'round', '复制阵容')}</div>
  ${set.subtitle ? '<small>' + esc(set.subtitle) + '</small>' : ''}
  <div class="units ${set.units.length > 6 ? 'many' : ''}">${set.units.map((m, i) => b(`<i>${i + 1}</i>${sprite(m.id, 65, m.shiny)}<b>${m.shiny ? '✦' : ''}${name(m.id)}</b><small>${m.label.startsWith('借') ? esc(m.label.split(' · ')[0]) + ' · ' : m.label.startsWith('需') ? '需获得 · ' : ''}${m.label.match(/R\d+/)?.[0] || ''} ${m.label.match(/Lv\.\d+/)?.[0] || ''}</small>${unitTasteHtml(m)}${DuelPlans.damageBar(m.share)}${unitMovesHtml(m)}`, 'mon:' + m.id, m.label.startsWith('借') ? 'guest' : '')).join('')}</div></div>`
   }
@@ -1131,7 +1197,7 @@
         const a = c.before || c.m,
           o = c.to
         return a && o
-          ? `<div class="miniChange">${sprite(a.id, 44, a.shiny)}<span>${name(a.id)}<small>R${a.rank} Lv.${a.level} → R${o.rank} Lv.${o.level}</small></span></div>`
+          ? `<div class="miniChange">${sprite(a.id, 44, a.shiny)}<span>${name(a.id)}<small>R${a.rank} Lv.${a.level} → R${o.rank} Lv.${o.level}</small></span></div>${DuelPlans.blocRanks(c, { cost, esc })}`
           : ''
       })
       .join(
@@ -1353,12 +1419,18 @@
     const title = roles[k],
       hint = remainingLabel(k)
     let html = header(title, savedAction(), '', hint) + '<div class="page">'
+    if (S.box?.mons?.some(m => !m.away && m.source === 'under') || o.nowOnly) {
+      const toggle = (key, title, active) => '<button type="button" data-do="dailyScope:' + key +
+        '" class="' + (active ? 'on' : '') + '" aria-pressed="' + active + '">' + title + '</button>'
+      html += '<div class="duBar"><strong>出场范围</strong><div class="duScope" role="group" aria-label="出场范围">' +
+        toggle('ready', '仅立即上场', !!o.nowOnly) + toggle('all', '含地下在途', !o.nowOnly) + '</div></div>'
+    }
     if (!candy) {
       html += blocControls(j)
       if (!j) return html + '</div>'
     } else {
       const activeType = o.type || S.candy
-      const baseInfo = activeType && B.candyInfo ? B.candyInfo(activeType) : null
+      const baseInfo = activeType && B.candyInfo ? B.candyInfo(activeType, o.nowOnly) : null
       const curStage = o.stage || 0
       html +=
         '<div class="factoryTypes" role="group" aria-label="工厂属性">' +
@@ -1592,6 +1664,10 @@
     if (goal !== c && c.label !== goal.label)
       html += '<small>下一目标 ' + c.label + ' · 到达率 ' + pct(base.prob) + '</small>'
     html += lineup(base.team, title + ' · ' + label, esc(base.rewards || ''), false, base)
+    const reserve = r.alternatives?.find(row => row.team.some(m => !base.team.some(x => x.i === m.i)))
+    if (reserve)
+      html += '<details class="details"><summary>免培养替补 · ' + c.label + ' 到达率 ' + pct(reserve.prob) +
+        '</summary>' + lineup(reserve.team, title + ' · 免培养替补', esc(reserve.rewards), false, reserve) + '</details>'
     const upgradesList = r.options
     if (upgradesList?.length)
       html +=
@@ -1631,7 +1707,8 @@
             `<div><small>${i + 1} 号 · ${a.busy ? (l.caveEnds[i] > Date.now() ? hm(l.caveEnds[i]) + ' 返' : '待领取') : '空闲'}</small><b>${B.caveName(a.theme)}</b>${B.caveTags(a.theme)}</div>`,
         )
         .join('') +
-      '</div>'
+      '</div>' +
+      MinePlans.rerollBudget(l, S.left.caves, S.box?.eliteProgress?.access?.underground)
     )
   }
   const supremeGemSvg =
@@ -2418,6 +2495,8 @@
       ? `<h3 class="dxOtherTitle">${title} · ${ids.length}</h3><div class="dxTargets">${ids.map(id => target({ id })).join('')}</div>` : ''
     return header('补全计划', side, 'map') +
       `<div class="page dxRoutePage">
+        ${festivalCard(true)}
+        ${buffs?.rare?.key === 'cheri-berry' ? '<p class="berry42">樱子果生效中 · 常驻野遇只会出现常见精灵，其他稀有度目标请换果后重新同步。</p>' : ''}
         <div class="dxPlanTools">
           ${tabs(modes, routeMode, 'routeKind', '补全目标')}
           ${custom && chosen.length ? b((customShiny ? '刷异色' : '刷普通') + ic('sync', 14), 'dexCustom', 'dxSelect', '切换自选捕获类型') : ''}
@@ -2580,14 +2659,24 @@
       t = S.targets.find((t) => t.id === id),
       l = m.legendInfo
     if (!m) return header('图鉴') + '<p>暂无资料</p>'
+    const branches = new Map(Live.evolutionComparison(m, get, S).map(row => [row.id, row]))
+    const comparison = id => {
+      const row = branches.get(id)
+      if (!row) return ''
+      const marks = [row.normal && '普通已登记', row.shiny && '异色已登记'].filter(Boolean)
+      const sign = n => (n > 0 ? '+' : '') + n
+      return '<span class="evolution42"><b>' + prop[row.best[0]] + ' ' + sign(row.best[1]) + '</b>' +
+        (row.loss ? '<em>' + prop[row.loss[0]] + ' ' + row.loss[1] + '</em>' : '') +
+        '<span>总值 ' + sign(row.total) + '</span><span>' + (marks.join(' · ') || (S.box ? '未登记' : '待同步')) + '</span></span>'
+    }
     const evoRow = (o, before) =>
       `<div class="dxEvoItem">${b(
-        sprite(o.id, 40, shade) +
+        sprite(o.id, branches.has(o.id) ? 56 : 40, shade) +
           '<span class="rowWords"><strong>' +
           esc(name(o.id)) +
           '</strong><small>' +
           esc((before ? '前身 · ' : '进化 · ') + o.cond) +
-          '</small></span>' +
+          '</small>' + comparison(o.id) + '</span>' +
           types(o.id) +
           ic('next', 14),
         'mon:' + o.id,
@@ -2642,7 +2731,7 @@
           `<div class="dxCard dxSpots">${m.habitats.map((t) => '<div class="dxSpot">' + ic('pin', 14) + '<span>' + esc(t) + '</span></div>').join('')}</div>`
         : '') +
       (m.evoFrom || m.evoTo.length
-        ? brief('进化链') +
+        ? brief(branches.size ? '进化分支 · 种族值变化' : '进化链') +
           '<div class="dxCard dxEvos">' +
           (m.evoFrom ? evoRow(m.evoFrom, true) : '') +
           m.evoTo.map((o) => evoRow(o, false)).join('') +
@@ -2712,6 +2801,7 @@
     ['go:saved', '队伍夹', 'save', '保存 阵容'],
     ['go:box', '我的 Box', 'box', '存档 导入 同步'],
     ['nav:catch', '神兽对战', navIcons.catch, '精英 异色 闪光 胜率 用时 配队'],
+    ['go:league', '精英联盟', 'medal', '连续战 首通 宝石 联盟配队'],
     ['nav:dex', '图鉴补全', navIcons.dex, '路线 进化 招式'],
     ['nav:grow', '培养计划', 'grow', '评分 预算 宝石'],
   ]
@@ -2733,7 +2823,7 @@
       ({ idle: 'moon', taste: 'box', stones: 'gem', rest: 'catch', offers: 'list' })[k] || 'star',
       desc + ' ' + ({ idle: '挂机 地图 队伍 练级 经验糖果 异色 闪光 金币 离线 在线 收益', taste: '口味 方块', rest: '离线 当前神兽挑战 盖欧卡 定点 投球 抓到 球数 时间 序列', casino: '游戏厅 转轴' }[k] || ''),
     ]),
-    ['go:updates', '版本更新', 'flag', '更新公告 版本公告 更新日志 攻略更新 新功能 1.2.0 1.1.0 0.6.41'],
+    ['go:updates', '版本更新', 'flag', '更新公告 版本公告 更新日志 攻略更新 新功能 1.2.0 1.1.0 0.6.42'],
     legendTool,
   ]
   const toolIcon = (action, icon, size) =>
@@ -3119,11 +3209,15 @@
     {
       ver: '1.2.0',
       tag: '当前版本',
-      sub: '规则基线 0.6.41',
-      title: '全玩法实战工具与图鉴规划升级',
+      sub: '规则基线 0.6.42',
+      title: '地下换洞、精英联盟与六区活动',
       intro:
-        '围绕日常减负与阵容深挖全面升级，补齐自由试阵、地下十二洞逐洞测算、培育屋一体化和六区异色加成规划。',
+        '核对空位和碎片再决定是否换洞。精英联盟可看整轮胜率，方块首领和糖果工厂可按当前可用成员选队。',
       items: [
+        [
+          '适配游戏 0.6.42',
+          '新增二十万训练家活动领取进度与进化分支对比。更新交换地区判断、培育屋锁定和跨区树果。新版进度文件可直接导入手册。',
+        ],
         [
           '自选试阵',
           '支持从我的 Box 自由组队，或从任意推荐队伍一键带入试阵；可随时调整站位、开关禁招、切换口味或模拟满练，估算神兽对战、每周备战、糖果工厂、方块首领、地下通道与每日团战六大场景的胜率及耗时。',
@@ -3142,7 +3236,7 @@
         ],
         [
           '910 形态实战评分与数据校准',
-          '同步 0.6.41 全图鉴面板与等级招式规则，按神兽、地下通道、对战塔、糖果工厂四维实战表现重算综合榜、分项榜与推荐口味，联动培养材料预算。',
+          '核对 0.6.42 图鉴面板与等级招式规则，保留神兽、地下通道、对战塔、糖果工厂四项实战评分与推荐口味，联动培养材料预算。',
         ],
         [
           '日常与更多玩法升级',
@@ -3214,7 +3308,7 @@
       '<div class="upBannerMain">' +
       '<div class="upMeta">' +
       pill('手册 v' + esc(version), true) +
-      pill('游戏规则 0.6.41') +
+      pill('游戏规则 0.6.42') +
       buildLabel() +
       '</div>' +
       '<h3>龙猫来了 · 中文版本更新公告</h3>' +
@@ -3313,6 +3407,18 @@
       header('每周备战', Weekly.tabs(S, uiApi), 'shine') +
       Weekly.page(S, { ...uiApi, b, loadView, register: (...args) => clickRows.push(teamSet(...args)) - 1 }),
     ledger: catchMain,
+    league: () => {
+      const state = extra.league
+      const rows = Live.earnRows(S.box, S.clock).filter(r => r.kind === 'league')
+      const selected = rows.find(r => r.id === state.region) || rows.find(r => r.open && r.nextTier) || rows[0]
+      state.region = selected.id
+      state.tier ||= selected.nextTier || selected.best || 1
+      const job = B.league(state.region, state.tier, state.scope, false, state.train)
+      return header('精英联盟', savedAction() + toolboxAction(), 'medal') +
+        '<div class="page">' + Duels.league({
+          S, rows, state, job, region, stage, type, esc, b, emptyBox, loadView, lineup, name, cost,
+        }) + '</div>'
+    },
     ranks: () => toolPage('精灵评分', headAction('grow', '培养计划', 'nav:grow')),
     swap: () => toolPage('交换推荐', headAction('list', '已挂订单', 'go:offers')),
     review: caveView,
@@ -3329,7 +3435,7 @@
         b(ic('shine', 20) + '补全计划' + ic('arrow', 17), 'dexBrowse', 'headAction dxLaunch'),
         'dex',
         '六区进度 · 异色加成',
-      ) + '<div class="page"><div data-dex-plan></div></div>',
+      ) + '<div class="page">' + festivalCard(true) + '<div data-dex-plan></div></div>',
     saved,
     arena: () =>
       header(
@@ -3507,6 +3613,8 @@
     if (!S.box) filter = 'all'
     else if (panel === 'ledger' && !id) filter = S.targets.some((t) => !t.reg) ? 'missing' : 'all'
     extra.candy = {}
+    extra.bloc = {}
+    extra.league = { scope: 'ready' }
     render(true)
     radarScan()
   }
@@ -3752,7 +3860,7 @@
   }
   function file() {
     const fields = [
-      ['主存档', 'gachamon-save-v1', '配队、捕获、孵蛋和地下通道都需要它。'],
+      ['主存档', 'gachamon-save-v1', '支持 JSON 或 TXT。导入手册只用于分析，不覆盖游戏。游戏内恢复请到设置 › 账号，导入前的进度在原浏览器保留 14 天。'],
       ['好友卡', 'pokecatch-cloud-friends', '留空只用存档里已有的借员。'],
       ['活动日历', 'pokecatch.dayfile', '留空可能缺糖果属性、方块首领和每日或周二团战名单。'],
     ]
@@ -4048,6 +4156,9 @@
       // close event and erase the new form as soon as it opens.
       pop.close()
     }
+    if (k === 'festivalInfo') return festivalDetails()
+    if (k === 'help42' && helpText[panel]) return modal(esc(roles[panel] || '玩法') + ' · 使用指南',
+      '<div class="guide42"><p>' + helpText[panel] + '</p><small>游戏规则 0.6.42 · 手册模拟结果仅供参考</small></div>')
     if (k === 'mon' && panel === 'dexPlan') {
       const { coverage } = DexGuide.progress()
       dexFilter =
@@ -4258,6 +4369,25 @@
         if (panel !== 'candy') return
         extra.candy.filter = a || 'all'
         return sheet(true)
+      case 'leagueRegion':
+      case 'leagueTier':
+      case 'leagueScope':
+      case 'leagueStart':
+      case 'leagueTrain': {
+        if (panel !== 'league') return
+        const state = extra.league
+        state.train = k === 'leagueTrain'
+        if (k === 'leagueRegion') Object.assign(state, { region: a, tier: 0 })
+        if (k === 'leagueTier') state.tier = n
+        if (k === 'leagueScope') state.scope = a
+        if (k === 'leagueStart' || state.train)
+          B.league(state.region, state.tier, state.scope, true, state.train)
+        return sheet(true)
+      }
+      case 'dailyScope':
+        if (!['candy', 'bloc'].includes(panel)) return
+        extra[panel].nowOnly = a === 'ready'
+        return sheet(true)
       case 'candyStart':
         if (panel !== 'candy') return
         B.daily('candy', { ...extra.candy, start: true })
@@ -4267,7 +4397,7 @@
         if (panel !== 'candy' || !Live.dailyMeta.types.includes(a) || curType === a) return
         const byType = { ...extra.candy.byType }
         if (curType) byType[curType] = extra.candy.stage || 0
-        extra.candy = { type: a, stage: byType[a] || 0, byType }
+        extra.candy = { nowOnly: extra.candy.nowOnly, type: a, stage: byType[a] || 0, byType }
         sheet(true)
         return document.querySelector('[data-do="' + code + '"]')?.focus({ preventScroll: true })
       }
@@ -4283,7 +4413,7 @@
       case 'candyStep': {
         if (panel !== 'candy') return
         const curType = extra.candy.type || S.candy,
-          baseInfo = curType && B.candyInfo ? B.candyInfo(curType) : null,
+          baseInfo = curType && B.candyInfo ? B.candyInfo(curType, extra.candy.nowOnly) : null,
           j = B.daily('candy', extra.candy),
           r = j?.result,
           cur =
@@ -4320,7 +4450,7 @@
         return document.querySelector('[data-do="' + code + '"]')?.focus({ preventScroll: true })
       case 'blocStart':
         if (panel !== 'bloc') return
-        B.daily('bloc', { start: true })
+        B.daily('bloc', { ...extra.bloc, start: true })
         return sheet(true)
       case 'batch': {
         const personal = hasLocalRoute()
@@ -4366,7 +4496,7 @@
           .forEach((k) =>
             B.daily(
               k,
-              k === 'bloc' ? { start: true } : k === 'candy' ? { ...extra.candy, start: true } : extra[k],
+              k === 'bloc' ? { ...extra.bloc, start: true } : k === 'candy' ? { ...extra.candy, start: true } : extra[k],
               1,
             ),
           )
@@ -4388,11 +4518,19 @@
       }
       case 'retry':
         B.stop(seenJob)
-        if (panel === 'bloc') B.daily('bloc', { start: true })
+        if (panel === 'league') {
+          const state = extra.league
+          B.league(state.region, state.tier, state.scope, true, state.train)
+        }
+        if (panel === 'bloc') B.daily('bloc', { ...extra.bloc, start: true })
         if (panel === 'candy') B.daily('candy', { ...extra.candy, start: true })
         break
       case 'cancel':
         B.stop(seenJob)
+        if (panel === 'league') {
+          extra.league.train = false
+          return sheet(true)
+        }
         if (panel === 'candy' || panel === 'bloc') {
           seenJob = null
           return sheet(true)

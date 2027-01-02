@@ -10,7 +10,8 @@
     power: '现有能力',
   }
   const scopes = { all: '全图鉴', owned: '我的 Box', training: '待培养', maxed: '已满练', missing: '未持有' }
-  const forms = { all: '全部', ordinary: '不含传说', legendary: '传说', mega: '超级' }
+  const rarities = { '': '全部', common: '普通', uncommon: '少见', rare: '稀有', legendary: '传说', supreme: '至尊', unique: '唯一' }
+  const defaultForms = { rarity: '', form: 'all', megaMode: 'all' }
   const paths = {
     normal: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     fire: 'M13 2q1 6-3 9L7 7Q-2 20 12 22Q26 19 13 2zM11 21q-2-3 2-7 4 4 1 7',
@@ -232,7 +233,7 @@
       col: mode !== 'tower' && ratings.scoreKeys[mode]?.[options.col] != null ? +options.col : -1,
       scope:
         hasBox && Object.hasOwn(scopes, options.scope) ? options.scope : mode === 'power' ? 'owned' : 'all',
-      form: 'all',
+      ...defaultForms,
       types: activeTypes(options.type) ? [options.type] : [],
       unit: options.member ?? null,
       watch: false,
@@ -291,7 +292,23 @@
          <label class="rkFind">${ic('find', 16)}<input type="search" data-rank-query placeholder="搜索精灵或编号" aria-label="搜索精灵"></label>
         </div>
         <div class="rkBar" data-rank-bar></div>
-        <div class="rkControls" data-rank-controls></div>
+        <div class="rkControls">
+          <div class="rkForms">
+            <div class="rkRarity" role="group" aria-label="稀有度">${Object.entries(rarities)
+              .map(([key, label]) => button('rarity', key, label, false))
+              .join('')}</div>
+            <div class="rkRules">
+              <div role="group" aria-label="传说与至尊"><span>传说与至尊</span>
+                ${button('form', 'legendary', '只看', false)}${button('form', 'ordinary', '隐藏', false)}
+              </div>
+              <div role="group" aria-label="Mega" title="含原始回归"><span>Mega</span>
+                ${button('mega', 'only', '只看', false)}${button('mega', 'hide', '隐藏', false)}
+              </div>
+              <button type="button" data-rank-clear-forms aria-label="重置稀有度和形态" hidden>重置</button>
+            </div>
+          </div>
+          <small data-rank-legend></small>
+        </div>
         <div data-rank-target></div>
       </div>
       <div data-rank-main></div>
@@ -303,6 +320,8 @@
     </div>`
     const host = root.querySelector('[data-rank-host]')
     const main = host.querySelector('[data-rank-main]')
+    const formButtons = host.querySelectorAll('.rkForms [aria-pressed]')
+    const hasFormFilter = () => state.rarity || state.form !== 'all' || state.megaMode !== 'all'
     let rows = []
 
     function filters() {
@@ -325,9 +344,13 @@
         (list?.length
           ? `<button type="button" data-rank-scenes aria-expanded="${state.scenes}">${state.col < 0 ? '选' + target : esc(sceneLabel)}${ic('down', 14)}</button>`
           : '')
-      host.querySelector('[data-rank-controls]').innerHTML = `<div class="rkForms">${Object.entries(forms)
-        .map(([k, title]) => button('form', k, title, state.form === k))
-        .join('')}</div><small>${legend}</small>`
+      for (const btn of formButtons) {
+        const { rankRarity, rankForm, rankMega } = btn.dataset
+        btn.setAttribute('aria-pressed', (state.form === 'all' && state.rarity === rankRarity) ||
+          state.form === rankForm || state.megaMode === rankMega)
+      }
+      host.querySelector('[data-rank-clear-forms]').hidden = !hasFormFilter()
+      host.querySelector('[data-rank-legend]').textContent = legend
       host.querySelector('[data-rank-target]').innerHTML =
         !state.scenes || !list?.length
           ? ''
@@ -405,7 +428,8 @@
         ...state,
         typeMatch: 'all',
         powerOf: Live.powerOf,
-        filter: (r) => matches(Book.get(r.id), q),
+        filter: (r) => (state.megaMode !== 'hide' || !r.mega) && matches(Book.get(r.id), q),
+        mega: state.megaMode === 'only',
       }
       if (isDex()) opts.scope = 'all'
       const pool = isDex() ? [] : members
@@ -451,6 +475,8 @@
     }
 
     function board() {
+      if (!rows.length && hasFormFilter())
+        return '<div class="rkEmpty">没有符合条件的精灵。' + button('clear-forms', '', '重置稀有度和形态') + '</div>'
       return `<div class="rkTiles">${elements
         .map((t) => {
           const list = rows.filter((r) => r.types?.includes(t.key) || Book.get(r.id).typesZh.includes(t.zh))
@@ -848,13 +874,6 @@
         state.unit = null
         return refresh()
       }
-      if ('rankForm' in d || 'rankCol' in d) {
-        if ('rankCol' in d) state.col = +d.rankCol
-        if ('rankForm' in d) state.form = d.rankForm
-        state.scenes = false
-        resetLimit()
-        return refresh()
-      }
       if (d.do) return
       if (d.rankMon) return api.mon(+d.rankMon)
       if (d.rankBudget) return api.budget(+d.rankBudget)
@@ -886,7 +905,22 @@
       }
       state.scenes = false
       resetLimit()
-      if (d.rankFilter) {
+      if ('rankCol' in d) {
+        state.col = +d.rankCol
+        refresh()
+      } else if ('rankRarity' in d || d.rankForm) {
+        // An exact tier and the broader legend group are alternatives.
+        state.form = d.rankForm && d.rankForm !== state.form ? d.rankForm : 'all'
+        state.rarity = d.rankRarity || ''
+        refresh()
+      } else if (d.rankMega) {
+        state.megaMode = state.megaMode === d.rankMega ? 'all' : d.rankMega
+        refresh()
+      } else if ('rankClearForms' in d) {
+        Object.assign(state, defaultForms)
+        refresh()
+        formButtons[0]?.focus({ preventScroll: true })
+      } else if (d.rankFilter) {
         state.scope = d.rankFilter
         refresh()
       } else if ('rankWatch' in d) {
@@ -920,7 +954,7 @@
         refresh()
       } else if ('rankReset' in d) {
         hideQuery()
-        Object.assign(state, { scope: 'all', types: [], watch: false, form: 'all', mode: 'overall', col: -1 })
+        Object.assign(state, { scope: 'all', types: [], watch: false, ...defaultForms, mode: 'overall', col: -1 })
         refresh()
       }
     })

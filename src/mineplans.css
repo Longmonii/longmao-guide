@@ -647,3 +647,77 @@ details#mineChoices[open] > summary {
     display: none;
   }
 }
+
+.mrBudget, .mrReroll {
+  background: #f7f3fc;
+  color: #59486b;
+  border-radius: 12px;
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mrBudget summary, .mrReroll summary {
+  cursor: pointer;
+  color: #594178;
+}
+.mrBudget span {
+  display: inline-block;
+  margin-right: 12px;
+}
+.mrBudget .mrLocked {
+  color: #766a82;
+}
+.mrBudget small, .mrReroll small {
+  display: block;
+  color: #695876;
+  font-size: 12px;
+}
+.mrBudget[open] summary, .mrReroll .mrScenarios {
+  margin-bottom: 6px;
+}
+.mrReroll h4 {
+  color: #493260;
+  font-size: 14px;
+  margin: 0;
+}
+.mrReroll h4 span {
+  display: inline-block;
+  color: #176555;
+  font-weight: 600;
+}
+.mrScenarios {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 6px;
+}
+.mrScenarios > div {
+  background: white;
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.mrScenarios b {
+  margin-left: 9px;
+  color: #64359b;
+  font-size: 16px;
+}
+.mrReroll p {
+  margin: 3px 0;
+}
+@container routes (max-width: 680px) {
+  .mrScenarios {
+    grid-template-columns: 1fr;
+  }
+  .mrScenarios > div {
+    padding: 5px 9px;
+  }
+  .mrScenarios small {
+    display: inline-block;
+    margin-right: 8px;
+  }
+  .mrScenarios b {
+    margin-right: 10px;
+  }
+}

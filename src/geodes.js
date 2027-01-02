@@ -33,6 +33,7 @@
       live.sent,
       live.day,
       live.caves,
+      live.caveReroll,
       live.caveEnds,
       live.loans,
       live.loanSource,
@@ -578,6 +579,7 @@
           '开始至尊推演',
           'pmRefresh',
         ) +
+        (window.islandBridge ? button('average', '比较换洞收益') : '') +
         '</div></div>'
       return
     }
@@ -586,7 +588,7 @@
       result = view.result
     const body = `<div class="pmHead">
       ${gem}<div><h2>至尊晶洞 · 存档推演</h2><small>${result?.now ? '计算于 ' + caveClock(result.now) + ' · 页面未刷新前保留结果 · ' : ''}同步新进度后自动失效</small></div>
-      <div class="pmButtons">${button('disable', '关闭推演')}${window.islandBridge ? '' : button('average', '长期均值 ↓')}
+      <div class="pmButtons">${button('disable', '关闭推演')}${button('average', window.islandBridge ? '比较换洞收益' : '长期均值 ↓')}
         ${
           active
             ? view.id

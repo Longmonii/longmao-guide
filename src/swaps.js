@@ -230,6 +230,12 @@
       if (row.demand === 3 && !row.approx) return '最高需求，120 分钟内保底匹配。平均等待按四档市场速度估算。'
       return '异色挂单有效 3 小时，按四档市场速度的出现比例估算。'
     }
+    function sideLabel(row) {
+      return row.side ? (row.switchSide ? '切到' : '当前在') + (Book.region[row.side] || '原地区') + '侧' : ''
+    }
+    function quotaLabel(q) {
+      return q ? `该档异色今日可挂 ${q.left}/${q.cap} · 已成交 ${q.done} · 挂单占用 ${q.held}` : ''
+    }
     function hero(row, first, maximum) {
       const p = plan.routes.find((p) => p.id === row.want)
       const messages = notes([
@@ -248,6 +254,7 @@
      <small>${memory.shiny ? '异色' : '普通'} · ${esc(Book.region[meta(row.want).region] || '')} </small>
     </div>
    </div>
+   ${brief(notes([row.side && sideLabel(row) + '，使用该侧金币和道具', quotaLabel(row.quota)]))}
    ${pathUI(p, row)}
    <div class="sw-metrics">
     <div><small>${maximum > 0 && row.chance === maximum ? '最高系统匹配率' : '系统匹配率'}</small><b>${rate(row.chance)}</b></div>
@@ -276,7 +283,7 @@
       .slice(0, shown)
       .map((row, i) =>
         button(
-          `<span>${picture(row.give, 42)}<span><b>${name(row.give)}${row.protected ? badge('慎选', 'sw-care') : ''}</b><small>${rowLabel(row)}${Number.isInteger(row.index) ? ' · #' + (row.index + 1) : ''}</small></span></span>
+          `<span>${picture(row.give, 42)}<span><b>${name(row.give)}${row.protected ? badge('慎选', 'sw-care') : ''}</b><small>${rowLabel(row)}${row.side ? ' · ' + esc(sideLabel(row)) : ''}${Number.isInteger(row.index) ? ' · #' + (row.index + 1) : ''}</small></span></span>
       <span>${picture(row.want, 37)}<span>${name(row.want)}</span></span>
       <strong>${rate(row.chance)}</strong><span>${wait(row.minutes)}</span>`,
           'row',
@@ -310,7 +317,7 @@
        .slice(0, 6)
        .map(
          (r) =>
-           `<div>${picture(r.give, 36)}<b>${name(r.give)}</b>${ic('arrow', 13)}${name(r.want)}<small>${esc(r.blocked.join(' · '))}</small></div>`,
+           `<div>${picture(r.give, 36)}<b>${name(r.give)}</b>${ic('arrow', 13)}${name(r.want)}<small>${esc(notes([sideLabel(r), r.blocked, quotaLabel(r.quota)]).join(' · '))}</small></div>`,
        )
        .join('')}
    </details>`
@@ -340,7 +347,7 @@
           : ''
         main = lead + hero(chosen, chosen === allowed[0] && sort === 'default', best.chance)
       } else {
-        const why = notes([target.reason, selectedPath?.blocked, selectedPath?.warnings, banned[0]?.blocked])
+        const why = notes([target.reason, selectedPath?.blocked, selectedPath?.warnings, banned[0]?.blocked, quotaLabel(banned[0]?.quota)])
         main = `${pathUI(selectedPath)}<div class="sw-empty"><b>${target.eligible ? '暂无可送出的精灵' : '暂时无法交换'}</b>${brief(why.length ? why : ['换个目标或试试其他路线'])}</div>`
       }
       result.innerHTML = `<section class="sw-card sw-plan">${targetHeader(target)}${paths()}${main}${brief(notes([plan.notices]))}</section>${allowed.length > 1 ? rowsUI(allowed) : ''}${blockedUI(banned)}`

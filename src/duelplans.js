@@ -362,5 +362,17 @@
     for (const panel of host.querySelectorAll('[data-duel-party]'))
       panel.hidden = panel.dataset.duelParty !== code
   }
-  globalThis.DuelPlans = { choose, lender, options, view, damageShares, damageBar, feeding }
+  function blocRanks(change, { cost, esc }) {
+    if (!change.ranks?.length) return ''
+    const rows = change.ranks.map(r => {
+      const diff = Math.round(r.delta * 1000) / 10
+      const delta = r.current ? '' : '（' + (diff > 0 ? '+' : '') + diff + ' 个百分点）'
+      return '<div class="leagueNote"><strong>R' + r.rank + ' Lv.' + r.level + (r.chosen ? ' · 方案' : '') +
+        '</strong> · ' + esc(cost(r.bill.used) || '无需材料') + '<p>原队 ' + Duels.rate(r.prob) +
+        delta + ' · 重排 ' + Duels.rate(r.best.value) + '</p></div>'
+    }).join('')
+    return '<details class="details"><summary>逐阶到达率与本只累计投入</summary>' +
+      '<p class="leagueHint">其余成员按本方案培养，括号内为固定站位比上一行的变化。</p>' + rows + '</details>'
+  }
+  globalThis.DuelPlans = { blocRanks, choose, lender, options, view, damageShares, damageBar, feeding }
 })()

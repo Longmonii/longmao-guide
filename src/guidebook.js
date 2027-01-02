@@ -529,7 +529,7 @@ const Book = (() => {
   function versionOf() {
     if (version) return version
     const source = JSON.stringify([
-      'duels-time-6',
+      'duels-time-7',
       globalThis.document?.querySelector?.('meta[name="handbook-engine"]')?.content,
       S.box,
       S.info?.seq?.map((x) => [x.tag, x.used]),
@@ -557,7 +557,8 @@ const Book = (() => {
     for (let i = 0; i < inv.length; i++) h = (Math.imul(33, h) ^ inv.charCodeAt(i)) | 0
     return (candyVersion = base + ':' + h)
   }
-  const candyKey = (t, st = 0) => ['candy', day(), t, st || 0].join('-')
+  const candyPrefix = (t, nowOnly) => ['candy', day(), nowOnly ? 'ready' : 'all', t, ''].join('-')
+  const candyKey = (t, st = 0, nowOnly = false) => candyPrefix(t, nowOnly) + (st || 0)
   function loadLocalScans(ver) {
     if (localScans && localScansVersion === ver) return localScans
     localScansVersion = ver
@@ -714,9 +715,9 @@ const Book = (() => {
     if (isCandy && j.opt.type) {
       const cp = j.result.checkpoint?.stage || 0,
         nextAuto = j.result.growth?.next?.stage || 0
-      if (!j.opt.checkpoint && cp > 0) writeCachedScan(candyKey(j.opt.type, cp), entry)
+      if (!j.opt.checkpoint && cp > 0) writeCachedScan(candyKey(j.opt.type, cp, j.opt.nowOnly), entry)
       else if (j.opt.checkpoint > 0 && nextAuto === j.opt.checkpoint && !j.result.growth?.recommended?.met)
-        writeCachedScan(candyKey(j.opt.type, 0), entry)
+        writeCachedScan(candyKey(j.opt.type, 0, j.opt.nowOnly), entry)
     }
   }
   let onUpdate = () => {}
@@ -949,11 +950,11 @@ const Book = (() => {
     S[field] = value
     S.blocFrom = '手动选择'
   }
-  function candyInfo(t = S.candy) {
+  function candyInfo(t = S.candy, nowOnly = false) {
     ensureClock()
     if (!S.box || !Live.dailyMeta.types.includes(t)) return null
     const d = day(),
-      prefix = 'candy-' + d + '-' + t + '-',
+      prefix = candyPrefix(t, nowOnly),
       ver = candyVersionOf(),
       cached = new Set()
     let sample = null,
@@ -968,7 +969,7 @@ const Book = (() => {
       if (!st || (nextAuto === st && !res.growth?.recommended?.met)) cached.add(0)
     }
     for (const j of jobs.values()) {
-      if (j.opt.mode === 'candy' && j.opt.type === t && j.opt.day === d && j.result)
+      if (j.opt.mode === 'candy' && j.opt.type === t && j.opt.day === d && !!j.opt.nowOnly === !!nowOnly && j.result)
         addRes(j.opt.checkpoint || 0, j.result)
     }
     for (const [k, entry] of memScans.entries()) {
@@ -1007,19 +1008,20 @@ const Book = (() => {
     }
   }
   function daily(k, o = {}, priority = 2) {
+    const nowOnly = o.nowOnly === true
     ensureClock()
     if (k === 'bloc') {
       if (!Live.dailyMeta.bosses.includes(S.boss) || !Live.dailyMeta.flavors.includes(S.flavor)) return null
-      const key = ['bloc', S.blocDay, S.boss, S.flavor].join('-')
+      const key = ['bloc', S.blocDay, S.boss, S.flavor, nowOnly ? 'ready' : 'all'].join('-')
       if (o.start !== true) return jobs.get(key) || null
-      return request(key, { mode: 'bloc', boss: S.boss, flavor: S.flavor, checkpoint: 0 }, priority)
+      return request(key, { mode: 'bloc', boss: S.boss, flavor: S.flavor, checkpoint: 0, nowOnly }, priority)
     }
     if (k === 'candy') {
       const t = o.type || S.candy
       if (!S.box || !Live.dailyMeta.types.includes(t)) return null
       const st = o.stage || 0,
         d = day(),
-        key = candyKey(t, st)
+        key = candyKey(t, st, nowOnly)
       const direct = jobs.get(key)
       if (direct) return direct
       for (const job of jobs.values()) {
@@ -1027,6 +1029,7 @@ const Book = (() => {
           job.opt.mode === 'candy' &&
           job.opt.type === t &&
           job.opt.day === d &&
+          !!job.opt.nowOnly === nowOnly &&
           job.result &&
           ((st > 0 && !job.opt.checkpoint && job.result.checkpoint?.stage === st) ||
             (!st && job.result.growth?.next?.stage === job.opt.checkpoint && !job.result.growth?.recommended?.met))
@@ -1040,6 +1043,7 @@ const Book = (() => {
           key,
           opt: {
             mode: 'candy',
+            nowOnly,
             type: t,
             checkpoint: st,
             day: d,
@@ -1057,6 +1061,7 @@ const Book = (() => {
         key,
         {
           mode: 'candy',
+          nowOnly,
           type: t,
           checkpoint: st,
           personalGrowth: { ratings: ratingsForGrowth(), planWithoutInventory: true },
@@ -1132,6 +1137,23 @@ const Book = (() => {
     focusCaves,
     boss,
     bossKey,
+    league(id, tier, scope, start = false, train = false) {
+      ensureClock()
+      const key = ['league', day(), id, tier, scope, train].join('-')
+      if (!start) return jobs.get(key) || null
+      return request(key, {
+        mode: 'earn',
+        entries: [{ id, tier }],
+        preview: true,
+        practice: true,
+        nowOnly: scope !== 'all',
+        useLoans: scope !== 'own',
+        fullLoans: scope === 'all',
+        blockedFriends: read('research', {}).blocked || [],
+        ladders: train,
+        night: S.clock.night,
+      }, 3)
+    },
     versionOf,
     clearScans,
     weekly(opt) {

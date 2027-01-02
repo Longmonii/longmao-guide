@@ -56,7 +56,7 @@
   function mount(root, S, { esc, sprite, ic, types, eggId }) {
     if (!root) return
     const { fmt, pct, name } = Book
-    const now = Date.now()
+    const now = S.info?.tick || Date.now()
     const realPen = normalizePen(S.info?.nursery || null)
     const hasBox = !!S.box?.mons?.length
     const virtualPen =
@@ -222,7 +222,7 @@
         .map((idx) => {
           const m = p.active[idx]
           if (m) {
-            const eff = Live.supportEffect(m.id, m.rank, m.shiny) || ''
+            const eff = Live.supportEffect(m.id, m.rank, m.shiny, p.active[1 - idx]?.id) || ''
             return `<div class="npMiniChip is-sup">${sprite(m.id, 34, m.shiny)}<div><b><i>辅助 ${idx + 1}</i>${petName(m)} R${m.rank}</b><small>${esc(eff)} · ${remaining(m)}</small></div></div>`
           }
           if (idx >= p.support) return `<div class="npMiniChip is-idle"><small>辅助 ${idx + 1} · 2,500 分解锁</small></div>`
@@ -258,10 +258,12 @@
             <div><small>靛莓果</small><b class="is-berry">${fmt(berries)}<span>颗</span></b></div>
           </div>
         </div>
+        ${p.migration ? `<p class="npHint">${esc(p.migration)}</p>` : ''}
         <div class="npDutyGrid">
           <div class="npDutySup">${supSlots}${laySlot}</div>
           <div class="npDutyTrain">${traineeSlots}</div>
         </div>
+        ${p.active.length ? '<small class="npHint">锁定时间按同步时刻计算。取回辅助会中断效果，正在搜寻的产物进度会清零。</small>' : ''}
       </section>`
     }
 
@@ -807,7 +809,7 @@
       ]
       return `<div class="npStack">
         <div class="npRuleStrip">
-          <div><strong>✦ 异色与锁定</strong><small>仅<b>异色百变怪</b>加闪率（普通走 0 占槽位）；仅孵蛋系/比克提尼/蒂安希锁 <b>4h</b>。</small></div>
+          <div><strong>✦ 异色与锁定</strong><small>仅<b>异色百变怪</b>加闪率（普通走 0 占槽位）；异色百变怪、护士、提升出生等级的辅助、比克提尼和蒂安希锁 <b>4h</b>。</small></div>
           <div><strong>梦幻 (#151) 复制</strong><small>经验、糖果、晶洞、树果、金币 ×2；不可配百变怪、护士、时拉比。</small></div>
           <div><strong>比克提尼 (#494) 升阶</strong><small>经验、产出、树果、护士、异色百变怪 +1 阶（含 R5→R6）。</small></div>
         </div>

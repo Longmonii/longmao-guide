@@ -1,4 +1,4 @@
-// 0.6.401 SOLO • public market statistics, manual Box projection only.
+// 0.6.42 SOLO • public market statistics, manual Box projection only.
 ;(() => {
   'use strict'
   const market = new Map(Engine.TRADE_SPECIES.map((m) => [m.id, m]))
@@ -119,7 +119,7 @@
       info = Book.S.info || {}
     const swap = info.swap || {}
     const stock = (box?.mons || [])
-      .map((m, index) => ({ ...m, index }))
+      .map((m, index) => ({ ...m, index, away: info.seq?.[index]?.away ?? m.away }))
       .filter((m) => m.source !== 'loan' && !!m.shiny === shiny)
     const have = new Set(stock.map((m) => m.id))
     const registered = new Set(
@@ -130,12 +130,11 @@
     const pending = swap.pending?.length >= waiting.length ? swap.pending : waiting
     const capacities = info.atlas?.trades
     const today = info.tick && french.format(info.tick)
-    const remaining = capacities?.caps?.map(
-      (cap, i) =>
-        cap -
-        (today && capacities.day === today ? capacities.ns?.[i] || 0 : 0) -
-        pending.filter((p) => p.shiny && p.today !== false && tier(p.id) === i).length,
-    )
+    const quota = capacities?.caps?.map((cap, i) => {
+      const done = today && capacities.day === today ? capacities.ns?.[i] || 0 : 0
+      const held = pending.filter(p => p.shiny && p.today !== false && tier(p.id) === i).length
+      return { cap, done, held, left: Math.max(0, cap - done - held) }
+    })
 
     const pools = new Map()
     for (const m of [...stock, ...pending.filter((p) => !!p.shiny === shiny)]) {
@@ -153,7 +152,7 @@
       registered,
       open,
       pending,
-      remaining,
+      quota,
       pools,
       models: new Map(),
     }
@@ -305,6 +304,18 @@
     }
     return excess(true) > excess(false)
   }
+  function family(id) {
+    while (dex.get(id)?.evoFrom?.id) id = dex.get(id).evoFrom.id
+    return id
+  }
+  function canGain(id, give, ctx) {
+    const root = family(id)
+    return ctx.box.mons.some((m, index) => {
+      const f = ctx.info.seq?.[index]
+      return index !== give.index && m.source !== 'loan' && !f?.capped && m.level < 100 &&
+        (!ctx.info.split || !!(f?.away ?? m.away) === !!give.away) && family(m.id) === root
+    })
+  }
   function rowFor(m, r, ctx, copies) {
     const { info, swap } = ctx
     const flags = info.seq?.[m.index] || {}
@@ -335,16 +346,20 @@
     if (m.source === 'under') blocked.push('地下派遣中')
     if (m.source === 'daycare') {
       if (flags.held) blocked.push('培育屋支援锁定')
-      else warnings.push('将离开培育屋')
+      else warnings.push(flags.support ? '取回后辅助效果停止，搜寻进度清零' : '取回后停止培育屋训练')
     }
     if (!Number.isFinite(flags.quality)) warnings.push('个体值按中位估算')
     if (ctx.pending.length >= 3) blocked.push('挂单已满')
-    if (ctx.shiny && ctx.remaining?.[t] <= 0) blocked.push('今日异色额度已用完')
+    const quota = ctx.shiny && ctx.quota?.[t]
+    if (quota && !quota.left)
+      blocked.push(quota.done >= quota.cap ? '今日该档异色额度已用完' : '在途挂单已占用该档剩余异色额度')
     if (ctx.pending.some((x) => x.want === r.id && !!x.shiny === ctx.shiny)) warnings.push('已挂同一目标')
+    const side = info.split && swap.to ? (m.away ? swap.to : swap.from) : null
     if (info.split) {
-      const away = dex.get(r.id)?.region === swap.to
-      if (!swap.to || away !== !!m.away || !!m.away !== (dex.get(m.id)?.region === swap.to))
-        warnings.push('分区中，需核对两只是否可在同侧交换')
+      const base = market.get(r.id)?.baseId || r.id
+      if (!side || !swap.shared) warnings.push('分区资料不完整，请重新同步')
+      else if (!swap.shared.includes(base) && (dex.get(base)?.region === swap.to) !== !!m.away)
+        blocked.push('跨侧不可交换，本侧无法换入' + name(r.id))
     }
     const budget = flags.otherSide ? swap.otherMoney : info.money
     const total = r.evoCost === null ? null : r.evoCost + fee
@@ -357,9 +372,14 @@
     if (auto && transforms && r.path.length === 1) blocked.push('换入会自动进化为' + name(auto))
     if (auto && !transforms && r.path.length > 1 && ctx.open) blocked.push('同色进化型已满，无法自动进化')
     const dup = overflow(transforms ? auto : r.id, ctx, m)
-    if (dup === true) blocked.push('同色家族已满，换入会转为经验')
+    if (dup === true) blocked.push(canGain(transforms ? auto : r.id, m, ctx)
+      ? '同色家族已满，换入会转为经验'
+      : '同色家族已满，本侧家族已满级，无经验收益')
     else if (dup === null) warnings.push('需确认同色家族空位')
     return {
+      side,
+      switchSide: !!side && !!flags.otherSide,
+      quota: quota || null,
       index: m.index,
       give: m.id,
       want: r.id,
@@ -406,7 +426,8 @@
         a.index - b.index,
     )
     if (ctx.box && !ctx.swap.open) notices.push('部分保护项和库存未知，请核对游戏确认页')
-    if (shiny && !ctx.remaining) notices.push('请核对今日异色额度')
+    if (shiny && !ctx.quota) notices.push('请核对今日异色额度')
+    if (ctx.pending.length) notices.push('在途挂单 ' + ctx.pending.length + ' / 3，结算后请重新同步')
     return { ...describe(id, ctx), shiny: !!shiny, routes, rows, notices }
   }
   globalThis.SwapMath = { targets, plan }

@@ -856,3 +856,44 @@
 .saveFields .bad { color:#ae2852 }
 .saveFields footer button { flex:none; min-width:112px }
 .saveFields footer button:disabled { opacity:.48; cursor:default }
+
+/* 0.6.42 · 限时活动、进化对比与各页指南 */
+.festival42 {
+  padding: 9px 16px;
+  margin: 0 0 14px;
+  border-radius: 18px;
+  border: 1px solid #efcfb4;
+  color: #593857;
+  background: linear-gradient(105deg,#fff4ce 0%,#fff6f2 55%,#f6ecff);
+}
+.festivalTop { display:flex; align-items:center; gap:12px; }
+.festivalTop > div { flex:1; min-width:0; }
+.festivalTop strong { font-size:16px; }
+.festivalTop small { display:block; color:#825b5e; margin-top:4px; font-size:13px; }
+.festivalTop img { filter:drop-shadow(0 3px 1px #ae613223); }
+.festival42 p { margin:4px 0; font-size:13px; }
+.festivalRegions { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; margin:6px 0 4px; }
+.festivalRegions > div { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px 6px;
+  padding:8px 3px; font-size:12px; border-radius:12px; background:#ffffffbd; color:#735e73; }
+.festivalRegions .fg-ready { background:#ffde9d; color:#7e4013; }
+.festivalRegions .fg-claimed { background:#d9f3e9; color:#196858; }
+.festivalRegions small { width:100%; text-align:center; font-size:11px; }
+.guide42 { padding:4px 20px 22px; line-height:1.75; color:#59415d; font-size:15px; }
+.guide42 .festivalRegions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#journey .help42 { vertical-align:middle; display:inline-flex; align-items:center; justify-content:center;
+  color:#7447a0; border:1px solid #e8daf5; background:#f9f5ff; border-radius:9px;
+  width:26px; height:26px; padding:0; margin-left:7px; }
+#journey .help42:hover { background:#eadcfa; }
+#journey .evolution42 { display:flex; flex-wrap:wrap; margin-top:5px; gap:4px 10px; font-size:12px; color:#715775; white-space:normal; }
+.evolution42 b { color:#147656; }
+.evolution42 em { color:#ad4253; font-style:normal; }
+.berry42 { background:#ffeed9; padding:10px; color:#884a18; border-radius:12px; }
+@media (max-width: 850px) {
+  .festivalRegions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .festival42 { padding:8px 10px; margin-bottom:10px; }
+  .festivalTop { gap:6px; }
+  .festivalTop strong { font-size:14px; }
+  .festivalTop small { font-size:11px; }
+  .festivalTop img { width:36px; height:36px; }
+  #journey .festivalTop .chip { padding:6px 8px; font-size:12px; flex-shrink:0; }
+}

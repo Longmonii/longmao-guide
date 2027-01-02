@@ -697,3 +697,30 @@
     gap: 4px 6px;
   }
 }
+
+.leagueGrid, .leagueLegs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.leagueGrid.tiers { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+#journey .leagueGrid button, .leagueLegs span {
+  background: var(--paper);
+  color: #694397;
+  text-align: center;
+  border: 1px solid var(--line);
+  padding: 9px 2px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+#journey .leagueGrid button.on { color: white; background: #7651ac; border-color: #7651ac }
+.leagueGrid small, .leagueLegs small, .leagueLegs b { display: block; margin-top: 4px }
+#journey .leagueGrid button.on small { color: white }
+.leagueNote { padding: 12px; border-radius: 12px; background: #f5edff; margin-bottom: 12px }
+.leagueNote p, .leagueHint { font-size: 13px; line-height: 1.6; color: var(--soft); margin: 5px 0 }
+.leagueHint { margin-bottom: 12px }
+.leagueLegs { grid-template-columns: repeat(auto-fit, minmax(75px, 1fr)); font-size: 13px }
+@media (max-width: 600px) {
+  .leagueGrid, .leagueLegs { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}

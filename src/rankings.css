@@ -1001,20 +1001,63 @@
   color: #806d8f;
 }
 .rankScene .rkForms {
-  gap: 4px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.rankScene :where(.rkRarity, .rkRules, .rkRules > div) {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.rankScene .rkRules {
+  gap: 10px;
+  font-size: 12px;
+  color: #705c78;
+  white-space: nowrap;
+}
+.rankScene .rkRules > div {
+  border: 1px solid var(--rk-line);
+  border-radius: 11px;
+  padding: 2px;
+  background: #fff;
+}
+.rankScene .rkRules span {
+  padding: 0 7px;
+  font-weight: 650;
+  border-right: 1px solid var(--rk-line);
 }
 #journey .rkForms button {
-  padding: 5px 13px;
+  padding: 5px 10px;
+  min-height: 32px;
   color: #705c78;
   font-size: 13px;
   border-radius: 9px;
 }
-#journey .rkForms button[aria-pressed='true'],
+#journey .rkRules button {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 8px;
+}
 #journey .rkForms button:hover {
-  background: white;
-  box-shadow: inset 0 0 0 1px #ddbee7;
-  color: #713e96;
+  background: var(--rk-mist);
+}
+#journey .rkForms button[aria-pressed='true'] {
+  background: #efe3fc;
+  color: #67358f;
   font-weight: 700;
+}
+#journey .rkRules :is([data-rank-form='ordinary'], [data-rank-mega='hide'])[aria-pressed='true'] {
+  background: #fce5eb;
+  color: #9d365a;
+}
+#journey .rkRules [data-rank-clear-forms] {
+  color: var(--rk-orchid);
+  padding-inline: 2px;
+}
+#journey .rkRules [data-rank-clear-forms][hidden] {
+  display: block;
+  visibility: hidden;
 }
 #journey [data-rank-scenes],
 #journey .rkTargets button {
@@ -1145,6 +1188,38 @@
     gap: 6px;
   }
 }
+@container (max-width:765px) {
+  #journey .rkForms {
+    width: 100%;
+    gap: 6px;
+  }
+  #journey .rkRarity {
+    width: 100%;
+  }
+  #journey .rkRarity button {
+    flex: 1;
+    padding: 4px 0;
+    font-size: 12px;
+  }
+  #journey .rkRules {
+    width: 100%;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #journey .rkRules span {
+    padding: 0 5px;
+  }
+  #journey .rkRules button {
+    padding-inline: 5px;
+    min-height: 30px;
+  }
+}
+@container (max-width:315px) {
+  #journey .rkRules span,
+  #journey .rkRules button {
+    padding-inline: 3px;
+  }
+}
 @container (max-width:665px) {
   #journey .rkBoards {
     width: 100%;
@@ -1196,15 +1271,6 @@
   }
   #journey .rkToolbar {
     gap: 6px;
-  }
-  #journey .rkForms {
-    width: 100%;
-    justify-content: space-between;
-  }
-  #journey .rkForms button {
-    flex: auto;
-    padding: 4px 6px;
-    font-size: 12px;
   }
   #journey .rkControls small {
     font-size: 11px;

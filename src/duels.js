@@ -384,7 +384,74 @@
     const summary = `<div class="duSummary"><b>${esc(status())}</b>${progressText}</div>`
     return { summary, content, rows, progress, row }
   }
+  function league({ S, rows, state, job, region, stage, type, esc, b, emptyBox, loadView, lineup, name, cost }) {
+    const row = rows.find(x => x.id === state.region) || rows.find(x => x.open && x.nextTier) || rows[0]
+    const tier = state.tier || row.nextTier || row.best || 1
+    const reward = row.rewards[tier - 1]
+    const title = region[row.id] + ' · 精英 ' + stage[tier]
+    const button = (action, text, on) =>
+      '<button type="button" data-do="' + action + '" class="' + (on ? 'on' : '') +
+      '" aria-pressed="' + !!on + '">' + text + '</button>'
+    const regions = rows.map(x => button('leagueRegion:' + x.id, region[x.id] + '<small>' +
+      (x.pending ? '宝石待领' : x.best == null ? '未同步' : !x.open ? '未开放' : x.nextTier ? '下一阶 ' + stage[x.nextTier] : '已通关') +
+      '</small>', x.id === row.id)).join('')
+    const tiers = row.rewards.map(r => button('leagueTier:' + r.tier, stage[r.tier] + '<small>' +
+      (r.state === 'pending' ? '待领' : r.state === 'claimed' ? '已领' : r.tier === row.nextTier && row.open ? '首通' : '预演') +
+      '</small>', tier === r.tier)).join('')
+    const current = row.open && tier === row.nextTier
+    const note = reward.state === 'pending' ? '已通关，去游戏内选取宝石。'
+      : reward.state === 'claimed' ? '已通关' + (reward.type ? '，已选' + esc(type(reward.type)) + '系宝石' : '') + '。'
+      : row.best == null ? '同步完整进度后可核对开放条件。'
+      : !row.open ? (row.gate === 'under' ? '需先解锁地下通道。' : '需先通关本区联盟。')
+      : !current ? '先通关第 ' + stage[row.nextTier] + ' 阶。' : '本阶可挑战。'
+    let html = '<div class="leagueGrid" role="group" aria-label="选择联盟地区">' + regions +
+      '</div><div class="leagueGrid tiers" role="group" aria-label="选择挑战阶数">' + tiers +
+      '</div><section class="leagueNote"><strong>' + title + '</strong> · ' + note +
+      '<p>首通可选 1 颗三级宝石' + (reward.frame ? '，另得头像框' : '') + '。可选属性为' +
+      reward.types.map(k => esc(type(k))).join('、') + '。</p></section>'
+    if (!S.box) return html + emptyBox()
+    const scopes = [['ready', '当前可借'], ['own', '仅自有'], ['all', '全名单预演']]
+    html += '<div class="duBar"><div class="duScope" role="group" aria-label="出战范围">' +
+      scopes.map(([key,label]) => button('leagueScope:' + key, label, key === state.scope)).join('') +
+      '</div>' + (!job ? b(current ? '开始配队' : '预演本阶', 'leagueStart', 'primary') : '') + '</div>'
+    const full = state.scope === 'all'
+    html += '<p class="leagueHint">' + (full ? '预演含地下、寄放成员和忽略今日额度的好友卡。' : '仅用当前在盒成员。') +
+      (!current ? '仅预演，非当前首通阶不可借用。' : state.scope === 'own' ? '不借用好友卡。' : '可借 1 只。') +
+      '全队最多 1 只超级进化、1 只传说或幻之精灵。</p>'
+    if (!job) return html
+    if (!job.result) return html + loadView(job)
+    const r = job.result.data[0]
+    if (!r?.team) return html + '<p class="empty">' + esc(r?.reason || '暂无可用阵容') + '</p>'
+    const time = r.wins ? '平均通关 ' + duration(r.paceSeconds) : '本批未通关'
+    const loan = r.team.some(m => m.source === 'loan')
+    const fastest = [r, ...r.alternatives].filter(x => x.paceSeconds > 0).sort((a,b) => a.paceSeconds - b.paceSeconds)[0]
+    html += '<div class="outcome"><div><small>' + r.legs.length + ' 连战通关率 · ' + r.wins + ' / ' + r.n +
+      '</small><strong>' + rate(r.value) + '</strong><p>单次 ' + duration(r.avgBattleSeconds) + ' · ' + time +
+      '</p></div></div><p class="leagueHint">按 ×3 估算，平均通关含失败重试。各场显示从开局连胜至此的比例。</p>' +
+      '<div class="leagueLegs">' + r.legs.map((l,i) =>
+        '<span>第 ' + (i+1) + ' 战<b>' + rate(l.wins/r.n) + '</b><small>' +
+        (l.attempts ? '本场败 ' + (l.attempts-l.wins) + ' 次' : '未到达') + '</small></span>').join('') + '</div>' +
+      lineup(r.team, title + (loan ? ' · 借用' : ' · 自有'), esc(r.loanReason || ''), false, r)
+    const alternative = (x, label) => '<details class="details"><summary>' + label + ' · ' + rate(x.value) +
+      ' · 平均通关 ' + duration(x.paceSeconds) + '</summary>' + lineup(x.team, title + ' · ' + label, '', false, x) + '</details>'
+    if (loan) html += alternative(r.owned, '自有队对照')
+    if (fastest && fastest !== r && fastest.paceSeconds < r.paceSeconds &&
+        (!loan || fastest.paceSeconds !== r.owned.paceSeconds)) html += alternative(fastest, '省时备选')
+    if (r.ladders?.length) {
+      html += '<h3>单只培养 · 重新配队</h3><p class="leagueHint">逐只单独计算，消耗从当前练度累计。推荐标记要求材料足够且提升超过抽样误差。</p>'
+      for (const member of r.ladders) {
+        html += '<details class="details"><summary>' + esc(name(member.id)) + ' · #' + (member.i + 1) + '</summary>' +
+          member.rows.slice(1).map(x => '<div class="leagueNote"><strong>R' + x.rank + ' Lv.' + x.level +
+            (x.chosen ? ' · 推荐' : '') + '</strong> · 原队 ' + rate(x.value) + ' · 重配 ' + rate(x.best.value) +
+            (x.best.team.some(m => m.i === member.i) ? '' : '（未上阵）') + '<p>消耗 ' + esc(cost(x.bill.used) || '无') +
+            (x.bill.affordable ? '' : ' · 还缺 ' + esc(cost(x.bill.missing) || '材料') ) + '</p></div>').join('') + '</details>'
+      }
+    } else if (r.ladderReason) html += '<p class="leagueHint">' + esc(r.ladderReason) + '</p>'
+    else if (r.wins < r.n) html += b('比较逐阶培养', 'leagueTrain', 'chip')
+    return html
+  }
   globalThis.Duels = {
+    league,
     extract,
     recommended,
     decision,

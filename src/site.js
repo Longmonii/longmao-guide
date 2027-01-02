@@ -26,7 +26,8 @@ const Site = (() => {
       }
     }
     const raw = parse(main, '主存档')
-    const save = parse(raw?.['gachamon-save-v1'] ?? raw?.save ?? raw, '主存档')
+    const save = parse(raw?.['gachamon-save-v1'] ?? raw?.save ?? raw?.data ?? raw, '主存档')
+    if (save?.fmt != null && save.fmt !== 2) throw Error('主存档压缩版本暂不支持，请保留原文件。')
     const wrapped = raw !== save
     const friends = parse(cards?.trim() || (wrapped ? raw.friendsCache ?? raw.friends ?? raw['pokecatch-cloud-friends'] : null), '好友卡')
     const day = parse(calendar?.trim() || (wrapped ? raw.dayfile ?? raw.day ?? raw['pokecatch.dayfile'] : null), '活动日历')
